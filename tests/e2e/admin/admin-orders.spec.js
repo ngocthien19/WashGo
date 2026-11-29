@@ -1,10 +1,11 @@
+import { paymentOverviewFixture } from '../../../src/test/fixtures/paymentOverview'
 import { expectQuietDismissal } from '../helpers/modalDismissal'
 import { expect, test } from '@playwright/test'
 import { setupAdminOrders, orderId, merchantId, serviceId } from '../helpers/adminOrderSession'
 
-test('Admin payment overview distinguishes recorded fees from unavailable cash and points', async ({ page }) => {
+test('Admin payment overview refreshes points and total with an unchanged order revision', async ({ page }) => {
   const state = await setupAdminOrders(page, { status: 8, merchant: true })
-  Object.assign(state.orders[0], { finalAmount: 240000, overdueFeeTotal: 400000, storageFeeTotal: 100000 })
+  state.overview = paymentOverviewFixture(orderId)
   const paymentCalls = []
   page.on('request', request => {
     if (request.url().includes('/payment/')) {
@@ -13,10 +14,13 @@ test('Admin payment overview distinguishes recorded fees from unavailable cash a
   })
   await page.goto(`/admin/orders/${orderId}`)
   const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Payment summary', exact: true }) })
-  await expect(panel.getByText('Service amount before points')).toBeVisible({ timeout: 20000 })
-  await expect(panel.getByText('Recorded overdue/storage fees')).toBeVisible()
-  await expect(panel.getByText('Not confirmed', { exact: true })).toHaveCount(2)
-  await expect(panel.getByText('— / —')).toBeVisible()
+  await expect(panel.getByText('Service amount')).toBeVisible({ timeout: 20000 })
+  await expect(panel.getByText('Points used (800 points)')).toBeVisible()
+  await expect(panel.getByText('Total outstanding', { exact: true }).locator('..')).toContainText('239,200')
+  Object.assign(state.overview.totals, { dataStatus: 'Partial', cashOutstandingAfterPoints: 240000, cashTargetTotal: 240000 })
+  state.overview.heldPointsApplicable = 0
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await expect(panel.getByText('Total outstanding', { exact: true }).locator('..')).toContainText('240,000')
   expect(paymentCalls).toEqual([])
   expect(state.writes).toHaveLength(0)
 })
@@ -27,6 +31,34 @@ test('Admin order header omits status descriptions while keeping deadline contro
   await expect(page.getByRole('heading', { name: 'WG-ADMIN-01', exact: true })).toBeVisible()
   await expect(page.getByText('Processing is finished. Await confirmed customer payment for laundry charges.', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Order deadlines', exact: true })).toBeVisible()
+})
+
+test('staff overview access failure can retry without using Customer payment APIs', async ({ page }) => {
+  const state = await setupAdminOrders(page, { status: 8, merchant: true })
+  state.overviewError = 404
+  state.overview = paymentOverviewFixture(orderId)
+  await page.goto(`/admin/orders/${orderId}`)
+  const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Payment summary', exact: true }) })
+  await expect(panel.getByRole('alert')).toBeVisible({ timeout: 20000 })
+  await expect(panel.getByText('Points used (800 points)')).toHaveCount(0)
+  state.overviewError = 0
+  await panel.getByRole('button', { name: 'Try again', exact: true }).click()
+  await expect(panel.getByText('Points used (800 points)')).toBeVisible()
+  expect(state.calls.some(call => call.path.startsWith('/payment/'))).toBe(false)
+  expect(state.writes).toHaveLength(0)
+})
+
+test('Admin order list uses the compact server balance without a request per row', async ({ page }) => {
+  const state = await setupAdminOrders(page, { status: 8, merchant: true })
+  state.orders[0].paymentOverview = paymentOverviewFixture(orderId).totals
+  await page.goto('/admin/orders')
+  const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'WG-ADMIN-01', exact: true }) })
+  await expect(row).toContainText('239,200', { timeout: 20000 })
+  Object.assign(state.orders[0].paymentOverview, { dataStatus: 'RequiresReview', cashOutstandingAfterPoints: null, cashPaid: null, cashTargetTotal: null })
+  await page.reload()
+  await expect(row).toContainText('Not confirmed')
+  await expect(row).toContainText('Payment requires reconciliation')
+  expect(state.calls.some(call => call.path.endsWith('/payment-overview'))).toBe(false)
 })
 
 test('backend sync: expired deposit cancellation reviews fees and sends guarded reason once', async ({ page }) => {
@@ -290,7 +322,7 @@ test('captured timeline preserves server sequence and displays assignment snapsh
   expect(state.writes).toHaveLength(0)
 })
 
- test('modal dismissal does not reload the page or its data', async ({ page }) => {
+test('modal dismissal does not reload the page or its data', async ({ page }) => {
   const state = await setupAdminOrders(page, { status: 1 }); state.orders[0].isDepositExpired = true
   await page.goto(`/admin/orders/${orderId}`)
   await expectQuietDismissal(page, async () => {

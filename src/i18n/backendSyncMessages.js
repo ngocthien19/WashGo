@@ -1,9 +1,9 @@
 export const vi = {
   orderPaymentOverview: {
-    title: 'Tóm tắt thanh toán', serviceValue: 'Tiền dịch vụ trước điểm thưởng',
-    recordedStorageFee: 'Phí quá hạn/lưu giữ đã ghi nhận', storagePaid: 'Phí quá hạn/lưu giữ đã thanh toán',
-    cancellationFee: 'Phí hủy', cancellationPaid: 'Phí hủy đã thanh toán', points: 'Điểm thưởng sử dụng', unknown: 'Chưa xác định',
-    incomplete: 'Chưa có bảng kê điểm thưởng và tiền mặt đầy đủ cho đơn này. Giá trị dịch vụ chưa phải tổng tiền còn phải thanh toán; phí lưu giữ có thể tiếp tục phát sinh.'
+    title: 'Tóm tắt thanh toán', serviceValue: 'Tiền dịch vụ', points: 'Điểm thưởng sử dụng',
+    appliedPoints: 'Điểm thưởng sử dụng ({{points}} điểm)', unknown: 'Chưa xác định',
+    loading: 'Đang tải bảng kê thanh toán…', partial: 'Bảng kê chưa đủ dữ liệu xác nhận.',
+    review: 'Thanh toán cần đối soát; chưa xác nhận tổng tiền sau điểm.'
   },
   receiptUi: { rate: 'Đánh giá', report: 'Báo cáo' },
   paymentResultDetails: { orderCode: 'Mã đơn hàng', amount: 'Số tiền giao dịch' },
@@ -55,10 +55,10 @@ export const vi = {
 }
 export const en = {
   orderPaymentOverview: {
-    title: 'Payment summary', serviceValue: 'Service amount before points',
-    recordedStorageFee: 'Recorded overdue/storage fees', storagePaid: 'Overdue/storage fees paid',
-    cancellationFee: 'Cancellation fee', cancellationPaid: 'Cancellation fee paid', points: 'Points used', unknown: 'Not confirmed',
-    incomplete: 'A complete points and cash breakdown is not yet available for this order. The service amount is not the total outstanding balance; storage fees may continue to accrue.'
+    title: 'Payment summary', serviceValue: 'Service amount', points: 'Points used',
+    appliedPoints: 'Points used ({{points}} points)', unknown: 'Not confirmed',
+    loading: 'Loading payment breakdown…', partial: 'Some payment data is not confirmed.',
+    review: 'Payment requires reconciliation; the total after points is not confirmed.'
   },
   receiptUi: { rate: 'Rate', report: 'Report' },
   paymentResultDetails: { orderCode: 'Order code', amount: 'Transaction amount' },

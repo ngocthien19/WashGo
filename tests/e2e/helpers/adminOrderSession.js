@@ -1,4 +1,5 @@
 import { adminUpgradeMocks } from './adminUpgradeMocks'
+import { noPointsOverviewFixture } from '../../../src/test/fixtures/paymentOverview'
 import { merchantSession } from './merchantSession.js'
 import { mockOrderActions, mockStatusCounts } from './merchantOrderData.js'
 
@@ -20,6 +21,13 @@ export async function setupAdminOrders(page, options = {}) {
     const ok = data => route.fulfill({ json: { succeeded: true, data } })
     const fail = (status = 500) => route.fulfill({ status, json: { succeeded: false, message: 'admin.invalidResponse' } })
     const paged = (rows, filter) => route.fulfill({ json: { succeeded: true, list: rows.slice((filter.page - 1) * filter.take, filter.page * filter.take), total: rows.length, currentPage: filter.page } })
+    if (path.endsWith('/payment-overview')) {
+      if (state.overviewError) {
+        return fail(state.overviewError)
+      }
+      const order = state.orders.find(row => row.id === path.split('/')[2])
+      return order ? ok(state.overview || noPointsOverviewFixture(order)) : fail(404)
+    }
     if (await adminUpgradeMocks(route, state, [{ id: merchantId, name: 'Test Laundry', status: 1 }])) {
       return
     }

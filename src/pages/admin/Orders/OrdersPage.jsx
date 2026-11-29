@@ -1,3 +1,4 @@
+import OrderPaymentBalance from '~/components/orders/OrderPaymentBalance'
 import useOrderRealtime from '~/hooks/useOrderRealtime'
 import CancelExpiredDialog from './components/CancelExpiredDialog'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -22,7 +23,7 @@ import Reveal from '~/components/motion/Reveal'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { adminOrderApi } from '~/apis/admin/adminOrderApi'
 import { ADMIN_ROUTES, ORDER_STATUS_OPTIONS, ORDER_SORT_OPTIONS, PAYMENT_STATUSES, ORDER_STATUSES } from '~/utils/config/constants'
-import { formatCurrency, formatDateTime, formatDurationMinutes, formatNumber } from '~/utils/format/formats'
+import { formatDateTime, formatDurationMinutes, formatNumber } from '~/utils/format/formats'
 import { TAKE, readAdminOrdersQuery, writeAdminOrdersQuery, listFilter, scopeFilter, waitingFilter } from './ordersModel'
 import MerchantAssignmentDialog from './components/MerchantAssignmentDialog'
 
@@ -312,7 +313,7 @@ export default function OrdersPage() {
                       key={key}
                       className={`${headerBg} py-4 ${key === 'locker' ? 'min-w-[340px]' : key === 'merchant' ? 'min-w-[250px]' : key === 'customer' ? 'min-w-[220px]' : ''}`}
                     >
-                      {t(key === 'amount' ? 'orderPaymentOverview.serviceValue' : key === 'commissionRate' ? 'merchant.sync.commissionRate' : `admin.orderManagement.columns.${key}`)}
+                      {t(key === 'amount' ? 'combined.total' : key === 'commissionRate' ? 'merchant.sync.commissionRate' : `admin.orderManagement.columns.${key}`)}
                     </TableHead>
                   ))}
                   <TableHead className={`${headerBg} sticky right-0 z-20 w-24 border-l border-border text-center`}>
@@ -454,7 +455,10 @@ export default function OrdersPage() {
                             <PaymentStatus status={row.paymentStatus} />
                           </TableCell>
                           <TableCell className="font-semibold tabular-nums">
-                            {formatCurrency(row.finalAmount)}
+                            <OrderPaymentBalance
+                              totals={row.paymentOverview}
+                              compact
+                            />
                           </TableCell>
                           <TableCell className="font-semibold tabular-nums">
                             {row.commissionStatus !== 'Missing' && Number.isFinite(row.commissionRateApplied) && row.commissionRateApplied >= 0 && row.commissionRateApplied <= 100 ? `${formatNumber(row.commissionRateApplied)}%` : '—'}

@@ -1,3 +1,4 @@
+import { paymentOverviewFixture, noPointsOverviewFixture } from '../../../src/test/fixtures/paymentOverview'
 import { expectQuietDismissal } from '../helpers/modalDismissal'
 import { mockOrderActions, mockStatusCounts } from '../helpers/merchantOrderData'
 import { expect, test } from '@playwright/test'
@@ -6,10 +7,10 @@ import { merchantSession } from '../helpers/merchantSession'
 const id = '11111111-1111-4111-8111-111111111111'
 const shipperId = '22222222-2222-4222-8222-222222222222'
 
-test('Merchant payment overview distinguishes recorded fees from unavailable cash and points', async ({ page }) => {
+test('Merchant payment overview uses staff points and totals on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const state = await setup(page, { status: 8 })
-  Object.assign(state.order, { finalAmount: 240000, overdueFeeTotal: 400000, storageFeeTotal: 100000 })
+  state.overview = paymentOverviewFixture(id)
   const paymentCalls = []
   page.on('request', request => {
     if (request.url().includes('/payment/')) {
@@ -18,13 +19,19 @@ test('Merchant payment overview distinguishes recorded fees from unavailable cas
   })
   await page.goto(`/merchant/orders/${id}`)
   const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Payment summary', exact: true }) })
-  await expect(panel.getByText('Service amount before points')).toBeVisible({ timeout: 20000 })
-  await expect(panel.getByText('Overdue/storage fees paid')).toBeVisible()
-  await expect(panel.getByText('Not confirmed', { exact: true })).toHaveCount(2)
-  await expect(panel.getByText('— / —')).toBeVisible()
+  await expect(panel.getByText('Service amount')).toBeVisible({ timeout: 20000 })
+  await expect(panel.getByText('Points used (800 points)')).toBeVisible()
+  await expect(panel.getByText('Total outstanding', { exact: true }).locator('..')).toContainText('239,200')
+  await expect(panel.getByText(/Paid:/)).toContainText('239,200')
   expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
   expect(paymentCalls).toEqual([])
   expect(state.writes).toHaveLength(0)
+  state.order.paymentOverview = state.overview.totals
+  const reads = state.calls.filter(path => path.endsWith('/payment-overview')).length
+  await page.goto('/merchant/orders')
+  const row = page.getByRole('row').filter({ hasText: 'WG-ORDER-123' })
+  await expect(row).toContainText('239,200')
+  expect(state.calls.filter(path => path.endsWith('/payment-overview'))).toHaveLength(reads)
 })
 
 test('dispatch accepts a busy queue below the limit and refreshes a capacity race without retry', async ({ page }) => {
@@ -141,6 +148,9 @@ async function setup(page, options = {}) {
     const path = new URL(req.url()).pathname.replace(/^\/api/, '')
     state.calls.push(path)
     const ok = (data) => route.fulfill({ json: { succeeded: true, data } })
+    if (path === `/wash-order/${id}/payment-overview`) {
+      return ok(state.overview || noPointsOverviewFixture(state.order))
+    }
     if (path === '/auth/me') {
       return ok({ id: 'merchant-test', fullName: 'Alex Store Owner', role: 'Merchant', email: 'merchant@example.test' })
     }
@@ -530,7 +540,7 @@ test('Merchant uses enriched order images and actual finances without catalog or
   expect(state.writes).toHaveLength(0)
 })
 
- test('modal dismissal does not reload the page or its data', async ({ page }) => {
+test('modal dismissal does not reload the page or its data', async ({ page }) => {
   await setup(page, { status: 9, paymentStatus: 2 })
   await page.goto(`/merchant/orders/${id}`)
   await expectQuietDismissal(page, async () => {

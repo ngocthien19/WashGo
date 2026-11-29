@@ -99,6 +99,7 @@ export default function OrderDetailPage() {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <OrderStatus status={order.status} />
+              <PaymentStatus status={order.paymentStatus} />
               {' '}
               {(order.allowedActions?.canConfirmActuals === true || merchantOrderApi.pendingActuals(order.id)) && (
                 <Button
@@ -234,36 +235,37 @@ export default function OrderDetailPage() {
                 </ul>
                 <OrderActualsInfo order={order} />
               </Panel>
+              {(order.paymentDeadline || order.pickupDeadline || order.overdueTypes?.some(type => ['DepositExpired', 'PaymentOverdue', 'PickupOverdue'].includes(type))) && (
+                <div className="rounded-2xl border border-border bg-card p-5">
+                  <dl className="my-5 space-y-3">
+                    {[['paymentDeadline', order.paymentDeadline], ['pickupDeadline', order.pickupDeadline]].filter(([, value]) => value).map(([key, value]) => (
+                      <div key={key}>
+                        <dt className="text-sm text-muted-foreground">
+                          {t(`merchant.orderSync.${key}`)}
+                        </dt>
+                        <dd className="mt-1 font-semibold">
+                          {formatDateTime(value)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {order.overdueTypes?.filter((type) => ['DepositExpired', 'PaymentOverdue', 'PickupOverdue'].includes(type)).map((type) => (
+                    <p
+                      key={type}
+                      className="mb-3 rounded-xl bg-amber-500/10 p-3 text-sm font-semibold text-amber-800 dark:text-amber-200"
+                    >
+                      {t(`merchant.orderSync.overdue.${type}`)}
+                    </p>
+                  ))}
+                </div>
+              )}
               <Panel
                 icon={ReceiptText}
                 title={t('orderPaymentOverview.title')}
               >
-                <OrderCommission order={order} />
-                <dl className="my-5 space-y-3">
-                  {[['paymentDeadline', order.paymentDeadline], ['pickupDeadline', order.pickupDeadline]].filter(([, value]) => value).map(([key, value]) => (
-                    <div key={key}>
-                      <dt className="text-sm text-muted-foreground">
-                        {t(`merchant.orderSync.${key}`)}
-                      </dt>
-                      <dd className="mt-1 font-semibold">
-                        {formatDateTime(value)}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                {order.overdueTypes?.filter((type) => ['DepositExpired', 'PaymentOverdue', 'PickupOverdue'].includes(type)).map((type) => (
-                  <p
-                    key={type}
-                    className="mb-3 rounded-xl bg-amber-500/10 p-3 text-sm font-semibold text-amber-800 dark:text-amber-200"
-                  >
-                    {t(`merchant.orderSync.overdue.${type}`)}
-                  </p>
-                ))}
-                <div className="mb-5">
-                  <PaymentStatus status={order.paymentStatus} />
-                </div>
                 <OrderPaymentOverview order={order} />
               </Panel>
+              <OrderCommission order={order} />
               <Panel
                 icon={Package}
                 title={t('merchant.orders.label')}

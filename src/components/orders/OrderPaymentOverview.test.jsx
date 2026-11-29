@@ -1,30 +1,72 @@
-import { beforeEach, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import i18n from '~/i18n'
 import { formatCurrency } from '~/utils/format/formats'
-import OrderPaymentOverview from './OrderPaymentOverview'
+import { paymentOverviewFixture } from '~/test/fixtures/paymentOverview'
+import { orderPaymentOverviewApi } from '~/apis/orders/orderPaymentOverviewApi'
+import OrderPaymentOverview, { OrderPaymentOverviewContent } from './OrderPaymentOverview'
+import OrderPaymentBalance from './OrderPaymentBalance'
 
+vi.mock('~/apis/orders/orderPaymentOverviewApi', async importOriginal => ({ ...await importOriginal(), orderPaymentOverviewApi: { get: vi.fn() } }))
+const id = '10000000-0000-4000-8000-000000000001'
 beforeEach(async () => {
+  vi.clearAllMocks()
   await i18n.changeLanguage('en')
 })
-it('shows recorded fees without presenting service value as a net cash total', () => {
-  render(<OrderPaymentOverview order={{ finalAmount: 240000, overdueFeeTotal: 400000, storageFeeTotal: 100000, cancelFeeAmount: 15000, cancelFeePaidAmount: 5000 }} />)
-  for (const amount of [240000, 400000, 100000, 15000, 5000]) {
-    expect(screen.getByText(formatCurrency(amount))).toBeVisible()
-  }
-  expect(screen.getByText('Total outstanding').parentElement).toHaveTextContent('Not confirmed')
-  expect(screen.getByText('Points used').parentElement).toHaveTextContent('Not confirmed')
-  expect(screen.queryByText(formatCurrency(640000))).not.toBeInTheDocument()
-  expect(screen.getByText('— / —')).toBeVisible()
+it('shows held points and the same net cash target as the server without marking them paid', () => {
+  render(<OrderPaymentOverviewContent value={paymentOverviewFixture(id)} />)
+  expect(screen.getByText('Points used (800 points)')).toBeVisible()
+  expect(screen.getByText('Total outstanding').parentElement).toHaveTextContent(formatCurrency(239200))
+  expect(screen.getByText(/Paid:/)).toHaveTextContent(`${formatCurrency(0)} / ${formatCurrency(239200)}`)
+  expect(screen.queryByText('All current charges are settled.')).not.toBeInTheDocument()
 })
-it('does not infer gateway cash or redeemed points from commission collections or Paid status', () => {
-  render(<OrderPaymentOverview order={{ finalAmount: 240000, paymentStatus: 2, collectedLaundryAmount: 240000, commissionAmount: 48000 }} />)
-  expect(screen.getAllByText('Not confirmed')).toHaveLength(2)
-  expect(screen.queryByText(formatCurrency(48000))).not.toBeInTheDocument()
-  expect(screen.getByText('— / —')).toBeVisible()
+it('keeps fees outside the session in the server total rather than using the session cash amount', () => {
+  const value = paymentOverviewFixture(id)
+  value.obligations[1] = { ...value.obligations[1], applicability: 'Recorded', due: 400000, outstanding: 400000 }
+  Object.assign(value.totals, { grossOutstanding: 640000, cashOutstandingAfterPoints: 639200, cashTargetTotal: 639200 })
+  render(<OrderPaymentOverviewContent value={value} />)
+  expect(screen.getByText('Total outstanding').parentElement).toHaveTextContent(formatCurrency(639200))
+  expect(screen.queryByText('Overdue/storage fees')).not.toBeInTheDocument()
 })
-it('distinguishes zero recorded fees from missing amounts', () => {
-  render(<OrderPaymentOverview order={{ finalAmount: 45000, overdueFeeTotal: 0 }} />)
-  expect(screen.getByText('Recorded overdue/storage fees').parentElement).toHaveTextContent(formatCurrency(0))
-  expect(screen.getByText('Overdue/storage fees paid').parentElement).toHaveTextContent('—')
+it('retains held points but uses the gross amount when the BE says held points are not applicable', () => {
+  const value = paymentOverviewFixture(id, { heldPointsApplicable: 0 })
+  Object.assign(value.totals, { dataStatus: 'Partial', cashOutstandingAfterPoints: 240000, cashTargetTotal: 240000 })
+  render(<OrderPaymentOverviewContent value={value} />)
+  expect(screen.queryByText('Points used (800 points)')).not.toBeInTheDocument()
+  expect(screen.getByText('Total outstanding').parentElement).toHaveTextContent(formatCurrency(240000))
+  expect(screen.getByText('Points used (0 points)')).toBeVisible()
+})
+it('shows review and null cash values without treating them as zero on list and detail balances', () => {
+  const value = paymentOverviewFixture(id).totals
+  Object.assign(value, { dataStatus: 'RequiresReview', cashOutstandingAfterPoints: null, cashPaid: null, cashTargetTotal: null })
+  render(<OrderPaymentBalance
+    totals={value}
+    compact
+  />)
+  expect(screen.getAllByText(/Not confirmed/).length).toBeGreaterThan(0)
+  expect(screen.queryByText(formatCurrency(0))).not.toBeInTheDocument()
+  expect(screen.getByText(/Payment requires reconciliation/)).toBeVisible()
+})
+it('uses net redeemed points after returns and keeps the summary to three rows', () => {
+  const value = paymentOverviewFixture(id, { points: { held: 0, redeemed: 800, pendingReturn: 100, returned: 200, rewardsReversed: 10, netRedeemed: 600 }, heldPointsApplicable: 0, obligationSettled: true })
+  Object.assign(value.totals, { grossOutstanding: 0, cashOutstandingAfterPoints: 0, cashPaid: 239200, cashTargetTotal: 239200 })
+  render(<OrderPaymentOverviewContent value={value} />)
+  expect(screen.getByText('Points used (600 points)')).toBeVisible()
+  expect(screen.getByText('Total outstanding').parentElement).toHaveTextContent(formatCurrency(0))
+  expect(screen.getByText(/Paid:/)).toHaveTextContent(`${formatCurrency(239200)} / ${formatCurrency(239200)}`)
+  expect(document.querySelector('details')).toBeNull()
+  expect(screen.getAllByRole('term')).toHaveLength(2)
+})
+it('retries only the overview and refreshes payment data even when the parent order revision is unchanged', async () => {
+  orderPaymentOverviewApi.get.mockRejectedValueOnce(new Error('Temporary failure')).mockResolvedValue(paymentOverviewFixture(id))
+  const { rerender } = render(<OrderPaymentOverview order={{ id, revision: 1 }} />)
+  expect(await screen.findByRole('alert')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByText('Points used (800 points)')).toBeVisible()
+  const next = paymentOverviewFixture(id)
+  Object.assign(next.totals, { cashOutstandingAfterPoints: 240000, cashTargetTotal: 240000 })
+  orderPaymentOverviewApi.get.mockResolvedValue(next)
+  rerender(<OrderPaymentOverview order={{ id, revision: 1 }} />)
+  await waitFor(() => expect(screen.getByText('Total outstanding').parentElement).toHaveTextContent(formatCurrency(240000)))
+  expect(orderPaymentOverviewApi.get).toHaveBeenCalledTimes(3)
 })

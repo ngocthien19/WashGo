@@ -1,3 +1,4 @@
+import OrderPaymentBalance from '~/components/orders/OrderPaymentBalance'
 import useOrderRealtime from '~/hooks/useOrderRealtime'
 import Reveal from '~/components/motion/Reveal'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -23,7 +24,7 @@ import { readMerchantOrdersQuery, writeMerchantOrdersQuery, buildMerchantOrdersF
 import OrderDateFilter from './components/OrderDateFilter'
 import OrderSummary from './components/OrderSummary'
 import { MERCHANT_ROUTES, ORDER_STATUS_OPTIONS, ORDER_SORT_OPTIONS, PAYMENT_STATUSES } from '~/utils/config/constants'
-import { formatCurrency, formatDateTime, formatNumber } from '~/utils/format/formats'
+import { formatDateTime, formatNumber } from '~/utils/format/formats'
 import { PAGE_SIZE, assignmentTask } from './orderModel'
 import OrderActionDialog from './components/OrderActionDialog'
 import { notify } from '~/utils/notifications/notifications'
@@ -196,7 +197,7 @@ export default function OrdersPage() {
                       key={key}
                       className={`${headerBg} ${key === 'locker' ? 'min-w-[340px]' : key === 'actions' ? 'sticky right-0 z-20 w-24 border-l border-border text-center' : ''}`}
                     >
-                      {t(key === 'total' ? 'orderPaymentOverview.serviceValue' : key === 'commissionRate' ? 'merchant.orderView.commissionRate' : `merchant.orders.${key}`)}
+                      {t(key === 'total' ? 'combined.total' : key === 'commissionRate' ? 'merchant.orderView.commissionRate' : `merchant.orders.${key}`)}
                     </TableHead>
                   ))}
                 </TableRow>
@@ -273,7 +274,10 @@ export default function OrdersPage() {
                       {order.actualWeightKg == null ? t('customer.orders.notWeighed') : `${order.actualWeightKg} kg`}
                     </TableCell>
                     <TableCell className="whitespace-nowrap font-bold">
-                      {formatCurrency(order.finalAmount)}
+                      <OrderPaymentBalance
+                        totals={order.paymentOverview}
+                        compact
+                      />
                     </TableCell>
                     <TableCell className="whitespace-nowrap font-semibold">
                       {order.commissionStatus !== 'Missing' && Number.isFinite(order.commissionRateApplied) && order.commissionRateApplied >= 0 && order.commissionRateApplied <= 100 ? `${formatNumber(order.commissionRateApplied)}%` : '—'}
