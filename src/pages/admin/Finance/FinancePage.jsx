@@ -218,7 +218,7 @@ export default function FinancePage() {
           />
         ) : (
           <>
-            <PointsFundingSummary value={resource.data} />
+            {!['revenue', 'commissions'].includes(query.tab) && <PointsFundingSummary value={resource.data} />}
             {report && (
               <>
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -303,18 +303,25 @@ export default function FinancePage() {
             {query.tab === 'commissions' && (
               <section className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-3">
-                  {['netRevenue', 'commissionAmount', 'payoutAmount'].map(key => (
+                  {['netRevenue', 'commissionAmount', 'payoutAmount'].map((key, index) => (
                     <StatCard
                       key={key}
-                      icon={Wallet}
+                      icon={[TrendingUp, Banknote, Wallet][index]}
                       label={t(`admin.finance.fields.${key}`)}
                       value={resource.data.commissionComplete === false && key !== 'netRevenue' ? '—' : formatCurrency(resource.data[key])}
+                      className={[
+                        'border-l-blue-500 [&_h2]:text-blue-700 [&_p]:text-blue-700 dark:[&_h2]:text-blue-300 dark:[&_p]:text-blue-300',
+                        'border-l-violet-500 [&_h2]:text-violet-700 [&_p]:text-violet-700 dark:[&_h2]:text-violet-300 dark:[&_p]:text-violet-300',
+                        'border-l-emerald-500 [&_h2]:text-emerald-700 [&_p]:text-emerald-700 dark:[&_h2]:text-emerald-300 dark:[&_p]:text-emerald-300'
+                      ][index]}
+                      iconClassName={[
+                        'bg-blue-500/10 text-blue-700 dark:text-blue-300',
+                        'bg-violet-500/10 text-violet-700 dark:text-violet-300',
+                        'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                      ][index]}
                     />
                   ))}
                 </div>
-                <p className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm leading-relaxed text-amber-800 dark:text-amber-200">
-                  {t('admin.finance.commissionHint')}
-                </p>
                 <FinanceTable
                   key={params.toString()}
                   rows={resource.data.list}
@@ -325,11 +332,16 @@ export default function FinancePage() {
                   columns={[{ key: 'merchant', label: 'admin.complaints.merchant', className: 'min-w-72', render: merchantCell }, ...['grossRevenue', 'refundedAmount', 'netRevenue', 'commissionAmount', 'payoutAmount'].map(moneyColumn), { key: 'orders', label: 'admin.finance.orders', render: row => formatNumber(row.paidOrderCount) }, { key: 'actions', label: 'customer.incidents.actions', render: row => (
                     <Button
                       variant="secondary"
-                      className="h-11 px-4"
+                      size="icon"
+                      className="size-11 rounded-xl"
+                      aria-label={t('admin.finance.detail')}
+                      tooltip={t('admin.finance.detail')}
                       onClick={() => setModal({ kind: 'commissionDetail', value: row })}
                     >
-                      <Eye size={18} />
-                      {t('admin.finance.detail')}
+                      <Eye
+                        size={18}
+                        aria-hidden="true"
+                      />
                     </Button>
                   ) }]}
                 />

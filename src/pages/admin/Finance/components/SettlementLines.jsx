@@ -22,9 +22,11 @@ export default function SettlementLines({ id, initial }) {
       </h2>
       {!data ? <ResourceFeedback {...resource} /> : (
         <>
-          <p className={`rounded-xl p-4 text-sm ${data.isSnapshot ? 'bg-primary/5 text-muted-foreground' : 'bg-amber-500/10 text-amber-800 dark:text-amber-200'}`}>
-            {t(data.isSnapshot ? 'admin.sync.snapshotLines' : 'admin.sync.legacyLines')}
-          </p>
+          {!data.isSnapshot && (
+            <p className="rounded-xl bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-200">
+              {t('admin.sync.legacyLines')}
+            </p>
+          )}
           <FinanceTable
             rows={data.list}
             rowKey={row => row.orderId}
