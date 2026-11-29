@@ -44,7 +44,8 @@ export default function DateRangeFilter({ from, to, onApply, label = 'merchant.o
               value={draft[key]}
               min="1970-01-02"
               onChange={(event) => {
-                setDraft({ ...draft, [key]: event.target.value }); setError(false)
+                const value = event.target.value
+                setDraft(current => ({ ...current, [key]: value })); setError(false)
               }}
               className="h-11 min-w-0 rounded-xl text-base text-foreground [color-scheme:light] dark:[color-scheme:dark]"
             />

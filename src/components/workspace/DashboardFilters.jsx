@@ -88,8 +88,9 @@ export default function DashboardFilters({ range, onChange, showClear = true, sh
             <Popover.Description className="mt-3 text-sm leading-relaxed text-muted-foreground">
               {t('merchant.sync.customDateHelp')}
             </Popover.Description>
+            {/* Reset on opening/closing, preserving edits while a preset navigation finishes. */}
             <DateRangeFilter
-              key={`${range.from}-${range.to}-${custom}`}
+              key={String(custom)}
               from={range.from}
               to={range.to}
               label="merchant.sync.dashboardPeriod"

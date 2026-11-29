@@ -1,5 +1,6 @@
 import { merchantSession } from '../helpers/merchantSession'
 import { expect, test } from '@playwright/test'
+import { noPointsOverviewFixture } from '../../../src/test/fixtures/paymentOverview'
 
 const orderId = '11111111-1111-4111-8111-111111111111'
 const uploadId = '22222222-2222-4222-8222-222222222222'
@@ -143,6 +144,9 @@ async function setup(page, options = {}) {
         return list([], counts[body.status] || 0)
       }
       return list([{ id: orderId, orderCode: 'WG-MERCHANT-123', merchantOrderCode: 'BT-001', status: 4, serviceNames: ['Everyday wash'], lockerName: 'Ben Thanh Locker', createdOn: 1794009600 }], 28)
+    }
+    if (path === `/wash-order/${orderId}/payment-overview`) {
+      return data(noPointsOverviewFixture({ id: orderId, finalAmount: 85000 }))
     }
     if (path === `/wash-order/${orderId}`) {
       return data({ id: orderId, orderCode: 'WG-MERCHANT-123', status: 4, lockerName: 'Ben Thanh Locker', boxNumber: '3', finalAmount: 85000, createdOn: 1794009600, items: [{ id: 'item-1', serviceName: 'Everyday wash', quantity: 1, subTotal: 85000 }] })
