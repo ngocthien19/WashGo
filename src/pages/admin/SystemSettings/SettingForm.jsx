@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
@@ -109,12 +110,17 @@ export default function SettingForm({ group, data, onDirty, onBusy, onSaved }) {
                       htmlFor={field.key}
                       className="block text-sm font-medium"
                     >
-                      {t(`admin.settings.fields.${field.key}`)}
+                      <span>
+                        {t(`admin.settings.fields.${field.key}`)}
+                        <RequiredMark />
+                      </span>
                     </label>
                     <div className="relative">
                       <Input
                         {...register(field.key)}
                         id={field.key}
+                        aria-label={t(`admin.settings.fields.${field.key}`)}
+                        aria-required="true"
                         type="number"
                         min={field.min}
                         max={field.max}
@@ -224,7 +230,10 @@ export default function SettingForm({ group, data, onDirty, onBusy, onSaved }) {
                       className="rounded-xl border border-border p-4"
                     >
                       <dt className="text-sm font-medium">
-                        {t(`admin.settings.fields.${field.key}`)}
+                        <span>
+                          {t(`admin.settings.fields.${field.key}`)}
+                          <RequiredMark />
+                        </span>
                       </dt>
                       <dd className="mt-2 flex flex-wrap items-center gap-3 text-base">
                         <span className="text-muted-foreground">

@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { adminFinanceApi } from '~/apis/admin/adminFinanceApi'
 import { reconcileSchema } from '../financeModel'
 import { useCallback, useRef, useState } from 'react'
@@ -86,7 +87,10 @@ function ReconcileDialog({ row, onClose, onSaved }) {
         className="space-y-4"
       >
         <label className="grid gap-2">
-          {t('admin.reconcile.rate')}
+          <span>
+            {t('admin.reconcile.rate')}
+            <RequiredMark />
+          </span>
           <Input
             aria-label={t('admin.reconcile.rate')}
             aria-invalid={!!form.formState.errors['rate']}
@@ -106,7 +110,10 @@ function ReconcileDialog({ row, onClose, onSaved }) {
           </FormError>
         </label>
         <label className="grid gap-2">
-          {t('admin.reconcile.evidence')}
+          <span>
+            {t('admin.reconcile.evidence')}
+            <RequiredMark />
+          </span>
           <textarea
             aria-label={t('admin.reconcile.evidence')}
             aria-invalid={!!form.formState.errors['evidence']}
@@ -137,7 +144,10 @@ function ReconcileDialog({ row, onClose, onSaved }) {
               />
             )}
           />
-          {t('admin.reconcile.confirm')}
+          <span>
+            {t('admin.reconcile.confirm')}
+            <RequiredMark />
+          </span>
         </label>
         <FormError
           id={`commissionreview-${'confirmed'}-error`}

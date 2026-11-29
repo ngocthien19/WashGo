@@ -248,9 +248,18 @@ export default function FinanceRecordDialog({ kind, value: original, period, onC
                     <label className="grid gap-3 text-sm font-medium">
                       <span>
                         {t(pointsOnly ? 'loyalty.receiptReference' : reference ? 'admin.finance.reference' : 'admin.finance.reviewNote')}
+                        {kind !== 'approve' && (
+                          <span
+                            aria-hidden="true"
+                            className="ml-1 text-destructive"
+                          >
+                            *
+                          </span>
+                        )}
                       </span>
                       {reference ? (
                         <Input
+                          aria-required="true"
                           aria-invalid={!!errors['text']}
                           aria-describedby={errors['text'] ? `financerecorddialog-${'text'}-error` : undefined}
                           {...register('text')}
@@ -261,6 +270,7 @@ export default function FinanceRecordDialog({ kind, value: original, period, onC
                         />
                       ) : (
                         <textarea
+                          aria-required={kind !== 'approve'}
                           aria-invalid={!!errors['text']}
                           aria-describedby={errors['text'] ? `financerecorddialog-${'text'}-error` : undefined}
                           {...register('text')}

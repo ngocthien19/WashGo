@@ -257,6 +257,7 @@ function StatusDialog({ merchant, onClose, onSaved }) {
                       aria-describedby={reasonTouched && (!reason.trim() || reason.trim().length > 1000) ? 'merchant-lock-reason-error' : undefined}
                       onBlur={() => setReasonTouched(true)}
                       required
+                      aria-label={t('admin.merchants.reason')}
                       maxLength={1000}
                       value={reason}
                       placeholder={t('admin.merchants.reasonPlaceholder')}

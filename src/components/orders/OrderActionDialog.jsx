@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Truck, MapPin, CircleCheck, Package } from 'lucide-react'
@@ -225,7 +226,10 @@ export default function OrderActionDialog({ action, order: currentOrder, onClose
               {action === 'weigh' && (
                 <label className="block space-y-2 text-base font-medium">
                   <span>
-                    {t('merchant.orders.weightInput')}
+                    <span>
+                      {t('merchant.orders.weightInput')}
+                      <RequiredMark />
+                    </span>
                   </span>
                   <Input
                     type="number"
@@ -233,6 +237,7 @@ export default function OrderActionDialog({ action, order: currentOrder, onClose
                     max="1000"
                     step="0.01"
                     required
+                    aria-label={t('merchant.orders.weightInput')}
                     value={weight}
                     onChange={(event) => {
                       setWeight(event.target.value); setValidation(current => ({ ...current, weight: false }))

@@ -1,9 +1,10 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 import ResourceImage from '~/components/ResourceThumbnail/ResourceImage'
 import FormError from '~/components/ui/FormError'
 import { useCallback, useRef, useState } from 'react'
-import { useForm, Controller } from 'react-hook-form'
+import { useForm, Controller, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useTranslation } from 'react-i18next'
 import { Save, X, Camera, UserRound, ShieldCheck } from 'lucide-react'
@@ -29,6 +30,7 @@ function ShipperForm({ shipper, onClose, onSaved, onBusy }) {
   const [updateIntent, setUpdateIntent] = useState(() => edit ? pendingUpdates.get(shipper.id) : null)
   const [activeTaskCount, setActiveTaskCount] = useState(edit ? shipper.activeTaskCount : 0)
   const { register, control, handleSubmit, setError: setFieldError, formState: { errors } } = useForm({ resolver: yupResolver(shipperSchema), context: { activeTaskCount }, defaultValues: { fullName: shipper?.fullName || '', phone: shipper?.phone || '', email: shipper?.email || '', vehicleType: shipper?.vehicleType || 1, vehiclePlate: shipper?.vehiclePlate || '', identityNumber: shipper?.identityNumber || '', isActive: shipper?.isActive ?? true, maxActiveTasks: edit ? shipper.maxActiveTasks ?? '' : SHIPPER_TASK_LIMIT.default } })
+  const vehicleType = useWatch({ control, name: 'vehicleType' })
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(updateIntent ? 'merchant.shippers.uncertain' : '')
   const [uncertain, setUncertain] = useState(!!updateIntent)
@@ -153,12 +155,14 @@ function ShipperForm({ shipper, onClose, onSaved, onBusy }) {
                 className="mb-2 block text-base font-medium"
               >
                 {t(`merchant.shippers.${key}`)}
-                {['fullName', 'phone', 'email'].includes(key) && <span className="ml-1 text-destructive">*</span>}
+                {(['fullName', 'phone', 'email'].includes(key) || key === 'vehiclePlate' && Number(vehicleType) !== 3) && <RequiredMark />}
               </label>
               <Input
                 aria-describedby={errors[key] ? `shippereditor-${key}-error` : undefined}
                 placeholder={t(`merchant.shippers.placeholders.${key}`)}
                 id={`shipper-${key}`}
+                aria-label={t(`merchant.shippers.${key}`)}
+                aria-required={['fullName', 'phone', 'email'].includes(key) || key === 'vehiclePlate' && Number(vehicleType) !== 3}
                 type={key === 'email' ? 'email' : 'text'}
                 autoComplete="off"
                 {...register(key)}

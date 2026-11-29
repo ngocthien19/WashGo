@@ -4,8 +4,9 @@ import { Eye, EyeOff } from 'lucide-react'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { cn } from '~/lib/utils'
+import RequiredMark from './RequiredMark'
 
-export default function FormField({ label, name, register, error, type = 'text', hint, className, ...props }) {
+export default function FormField({ label, name, register, error, type = 'text', hint, className, required = false, ...props }) {
   const { t } = useTranslation()
   const [visible, setVisible] = useState(false)
   const isPassword = type === 'password'
@@ -17,6 +18,7 @@ export default function FormField({ label, name, register, error, type = 'text',
         className="mb-2 block text-sm font-medium"
       >
         {t(label)}
+        <RequiredMark required={required} />
       </label>
       <div className="relative">
         <Input
@@ -24,6 +26,9 @@ export default function FormField({ label, name, register, error, type = 'text',
           type={isPassword && visible ? 'text' : type}
           {...register(name)}
           {...props}
+          required={required}
+          aria-required={required || undefined}
+          aria-label={t(label)}
           placeholder={props.placeholder ? t(props.placeholder) : undefined}
           className={cn('h-12 rounded-lg bg-card px-3.5 text-sm', isPassword && 'pr-12', className)}
           aria-invalid={!!error}

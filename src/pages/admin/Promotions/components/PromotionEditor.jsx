@@ -87,7 +87,7 @@ export default function PromotionEditor({ value, onClose, onSaved }) {
                 >
                   <span>
                     {t(`admin.promotions.fields.${key}`)}
-                    {['code', 'discountValue', 'minOrderAmount', 'startAt', 'endAt'].includes(key) && <span className="ml-1 text-destructive">*</span>}
+                    {['code', 'discountType', 'discountValue', 'minOrderAmount', 'startAt', 'endAt'].includes(key) && <span className="ml-1 text-destructive">*</span>}
                   </span>
                   {key === 'discountType' ? (
                     <Controller

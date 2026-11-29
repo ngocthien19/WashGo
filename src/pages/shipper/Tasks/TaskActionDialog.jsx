@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import StorageOrderPanel from '~/components/storage/StorageOrderPanel'
 import { useRef, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
@@ -156,9 +157,6 @@ function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown 
               </div>
               {mode === 'pin' ? (
                 <div>
-                  <p className="mb-3 text-sm font-medium">
-                    {t('shipper.tasks.pin')}
-                  </p>
                   <Controller
                     name="pinCode"
                     control={control}
@@ -180,6 +178,10 @@ function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown 
                 </div>
               ) : (
                 <>
+                  <p className="text-sm font-medium">
+                    QR
+                    <RequiredMark />
+                  </p>
                   <QrScanInput
                     disabled={pending || blocked || unknown}
                     hasCode={Boolean(qrCode)}

@@ -89,6 +89,7 @@ export default function AccountEditor({ account, manageAdmins, onClose, onSaved 
           {field('email', 'email', !editing, { maxLength: 100, disabled: editing || disabled, autoComplete: 'email' })}
           <SelectField
             label={t('accounts.fields.role')}
+            required
             showLabel
             value={role}
             onValueChange={value => form.setValue('role', value)}
@@ -269,6 +270,7 @@ function MerchantPicker({ value, onChange, disabled }) {
         <>
           <SelectField
             label={t('accounts.fields.merchantId')}
+            required
             showLabel
             value={value}
             onValueChange={next => {

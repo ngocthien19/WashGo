@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import ActionConfirmationDialog from '~/components/ActionConfirmationDialog'
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -86,7 +87,10 @@ export default function ServiceRecordDialog({ id, kind, onClose, onSaved, mercha
       {action === 'reject' && (
         <label className="grid gap-3 text-sm font-medium">
           <span>
-            {t('merchant.services.rejectionReason')}
+            <span>
+              {t('merchant.services.rejectionReason')}
+              <RequiredMark />
+            </span>
           </span>
           <Input
             aria-label={t('merchant.services.rejectionReason')}
@@ -207,7 +211,10 @@ export default function ServiceRecordDialog({ id, kind, onClose, onSaved, mercha
                   )}
                   {value.rejectionReason && (
                     <p className="whitespace-pre-wrap rounded-xl bg-red-500/10 p-4 text-base text-red-700 dark:text-red-300">
-                      {t('merchant.services.rejectionReason')}
+                      <span>
+                        {t('merchant.services.rejectionReason')}
+                        <RequiredMark />
+                      </span>
                       :
                       {' '}
                       {value.rejectionReason}

@@ -15,6 +15,8 @@ export default function AuthForm({ schema, fields = [], renderFields, onSubmit, 
     formState: { errors, isSubmitting }
   } = useForm({ resolver: yupResolver(schema), defaultValues })
 
+  const schemaFields = schema.describe().fields
+
   const submit = async (values) => {
     clearErrors('root')
     try {
@@ -39,6 +41,7 @@ export default function AuthForm({ schema, fields = [], renderFields, onSubmit, 
           <FormField
             key={field.name}
             {...field}
+            required={schemaFields[field.name]?.optional === false}
             className="text-base"
             register={register}
             error={errors[field.name]}

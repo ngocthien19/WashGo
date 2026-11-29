@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import ReturnLockerInfo from './ReturnLockerInfo'
 import useDepositDeadline from '~/hooks/customer/useDepositDeadline'
 import { isCancelledLockerPickup } from '~/components/customer/orders/orderWorkflow'
@@ -310,9 +311,6 @@ export default function LockerActionDialog({ order, deposit, onClose, onUpdated 
                     </RadioGroup>
                     {mode === 'pin' ? (
                       <div className="space-y-2">
-                        <p className="text-sm font-medium">
-                          {t('customer.orders.scan.enterPin')}
-                        </p>
                         <OtpInput
                           masked
                           autoComplete="off"
@@ -326,15 +324,21 @@ export default function LockerActionDialog({ order, deposit, onClose, onUpdated 
                       </div>
                     )
                       : (
-                        <QrScanInput
-                          onCode={acceptQr}
-                          onClear={() => {
-                            setQr('')
-                            setError('')
-                          }}
-                          disabled={busy || unknown}
-                          hasCode={!!qr}
-                        />
+                        <>
+                          <p className="text-sm font-medium">
+                            QR
+                            <RequiredMark />
+                          </p>
+                          <QrScanInput
+                            onCode={acceptQr}
+                            onClear={() => {
+                              setQr('')
+                              setError('')
+                            }}
+                            disabled={busy || unknown}
+                            hasCode={!!qr}
+                          />
+                        </>
                       )}
                   </>
                 )}

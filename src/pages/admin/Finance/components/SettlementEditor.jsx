@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
@@ -92,7 +93,10 @@ export default function SettlementEditor({ merchants, defaultMerchant, onClose, 
             >
               <label className="grid gap-3 text-base font-medium sm:col-span-2">
                 <span>
-                  {t('admin.complaints.merchant')}
+                  <span>
+                    {t('admin.complaints.merchant')}
+                    <RequiredMark />
+                  </span>
                 </span>
                 <Controller
                   name="merchantId"
@@ -125,7 +129,10 @@ export default function SettlementEditor({ merchants, defaultMerchant, onClose, 
                   className="grid gap-3 text-base font-medium"
                 >
                   <span>
-                    {t(`merchant.orders.${key}Day`)}
+                    <span>
+                      {t(`merchant.orders.${key}Day`)}
+                      <RequiredMark />
+                    </span>
                   </span>
                   <Input
                     aria-invalid={!!errors[key]}

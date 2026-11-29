@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { useOrderChangedSinceOpen } from '~/hooks/useOrderRealtime'
 import { useCallback, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -124,7 +125,10 @@ export default function CancelExpiredDialog({ id, onClose, onSaved }) {
                 className="space-y-4"
               >
                 <label className="grid gap-2">
-                  {t('admin.sync.cancelReason')}
+                  <span>
+                    {t('admin.sync.cancelReason')}
+                    <RequiredMark />
+                  </span>
                   <Input
                     aria-label={t('admin.sync.cancelReason')}
                     aria-invalid={!!errors['reason']}
@@ -148,7 +152,10 @@ export default function CancelExpiredDialog({ id, onClose, onSaved }) {
                     {...register('confirmed')}
                     className="mt-1 size-5"
                   />
-                  {t('admin.sync.cancelConfirm')}
+                  <span>
+                    {t('admin.sync.cancelConfirm')}
+                    <RequiredMark />
+                  </span>
                 </label>
                 <FormError
                   id={`cancelexpireddialog-${'confirmed'}-error`}
