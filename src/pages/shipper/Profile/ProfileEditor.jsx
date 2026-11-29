@@ -1,5 +1,6 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { useRef, useState } from 'react'
-import { useForm, Controller } from 'react-hook-form'
+import { useForm, Controller, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useTranslation } from 'react-i18next'
 import { UserRound, Save, Mail, Phone, Truck, Bike, Camera } from 'lucide-react'
@@ -18,6 +19,7 @@ import { profileSchema, profileSnapshot, profilePayload } from './profileModel'
 export default function ProfileEditor({ profile, onClose, onSaved }) {
   const { t } = useTranslation()
   const { register, control, handleSubmit, formState: { errors } } = useForm({ resolver: yupResolver(profileSchema), defaultValues: { fullName: profile.fullName, phone: profile.phone || '', vehicleType: profile.vehicleType, vehiclePlate: profile.vehiclePlate || '' } })
+  const vehicleType = useWatch({ control, name: 'vehicleType' })
   const avatar = useImages(1, profile.avatarUrl ? [profile.avatarUrl] : [])
   const [pending, setPending] = useState(false)
   const [blocked, setBlocked] = useState(shipperWorkspaceApi.hasPendingProfile(profile.id))
@@ -150,10 +152,15 @@ export default function ProfileEditor({ profile, onClose, onSaved }) {
                         className="shrink-0 text-primary"
                         aria-hidden="true"
                       />
-                      {t(`merchant.shippers.${key}`)}
+                      <span>
+                        {t(`merchant.shippers.${key}`)}
+                        <RequiredMark required={key !== 'vehiclePlate' || Number(vehicleType) !== 3} />
+                      </span>
                     </label>
                     <Input
                       id={`shipper-${key}`}
+                      aria-label={t(`merchant.shippers.${key}`)}
+                      aria-required={key !== 'vehiclePlate' || Number(vehicleType) !== 3}
                       {...register(key)}
                       className="h-12 text-base"
                       aria-invalid={!!errors[key]}
@@ -180,7 +187,10 @@ export default function ProfileEditor({ profile, onClose, onSaved }) {
                       className="shrink-0 text-primary"
                       aria-hidden="true"
                     />
-                    {t('merchant.shippers.vehicleType')}
+                    <span>
+                      {t('merchant.shippers.vehicleType')}
+                      <RequiredMark />
+                    </span>
                   </label>
                   <Controller
                     name="vehicleType"
@@ -190,6 +200,7 @@ export default function ProfileEditor({ profile, onClose, onSaved }) {
                         aria-describedby={errors.vehicleType ? 'profileeditor-vehicleType-error' : undefined}
                         aria-invalid={!!errors['vehicleType']}
                         id="shipper-vehicle"
+                        required
                         label={t('merchant.shippers.vehicleType')}
                         value={field.value}
                         onValueChange={field.onChange}

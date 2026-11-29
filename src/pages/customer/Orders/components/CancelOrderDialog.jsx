@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { useOrderChangedSinceOpen } from '~/hooks/useOrderRealtime'
 import { useCallback, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -146,7 +147,10 @@ export default function CancelOrderDialog({ orderId, onClose, onCancelled, payIm
                 )}
                 <label className="block space-y-2">
                   <span className="text-sm font-medium">
-                    {t('customer.orders.cancel.reason')}
+                    <span>
+                      {t('customer.orders.cancel.reason')}
+                      <RequiredMark />
+                    </span>
                   </span>
                   <textarea
                     aria-label={t('customer.orders.cancel.reason')}

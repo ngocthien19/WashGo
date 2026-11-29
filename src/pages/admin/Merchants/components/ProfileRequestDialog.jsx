@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import ProfileRequestDetails from '~/components/merchant-profile/ProfileRequestDetails'
 import ProfileRequestStatus from '~/components/merchant-profile/ProfileRequestStatus'
 import CoverageBlockedNotice from '~/components/orders/CoverageBlockedNotice'
@@ -105,7 +106,10 @@ export default function ProfileRequestDialog({ id, onClose, onSaved }) {
               {value.status === 1 && rejecting && (
                 <label className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50/50 p-4 text-base font-semibold dark:border-rose-400/20 dark:bg-rose-400/5">
                   <span>
-                    {t('admin.merchants.reason')}
+                    <span>
+                      {t('admin.merchants.reason')}
+                      <RequiredMark />
+                    </span>
                     {' '}
                     <span className="text-destructive">*</span>
                   </span>

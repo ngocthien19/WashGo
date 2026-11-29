@@ -1,4 +1,5 @@
 import FormError from '~/components/ui/FormError'
+import RequiredMark from '~/components/ui/RequiredMark'
 import useImages from '~/hooks/useImages'
 import ImagePicker from '~/components/ImagePicker'
 import { useCallback, useRef, useState } from 'react'
@@ -164,11 +165,13 @@ export default function ComplaintActionDialog({ id, kind, onClose, onSaved }) {
                 <label className="grid gap-3 text-sm font-medium">
                   <span>
                     {t(kind === 'pay' ? 'customer.incidents.reference' : kind === 'reject' ? 'admin.complaints.rejectReason' : 'customer.incidents.resolution')}
+                    <RequiredMark />
                   </span>
                   {kind === 'pay' ? (
                     <Input
                       aria-describedby={errors['reference'] ? `complaintactiondialog-${'reference'}-error` : undefined}
                       {...register('reference')}
+                      aria-required="true"
                       aria-label={t('customer.incidents.reference')}
                       aria-invalid={!!errors.reference}
                       maxLength={120}
@@ -179,6 +182,7 @@ export default function ComplaintActionDialog({ id, kind, onClose, onSaved }) {
                     <textarea
                       aria-describedby={errors['note'] ? `complaintactiondialog-${'note'}-error` : undefined}
                       {...register('note')}
+                      aria-required="true"
                       aria-label={t(kind === 'reject' ? 'admin.complaints.rejectReason' : 'customer.incidents.resolution')}
                       aria-invalid={!!errors.note}
                       maxLength={2000}
@@ -227,6 +231,7 @@ export default function ComplaintActionDialog({ id, kind, onClose, onSaved }) {
                     <label className="grid gap-3 text-sm font-medium">
                       <span>
                         {t('admin.complaints.level')}
+                        <RequiredMark />
                       </span>
                       <Controller
                         name="compensationLevel"
@@ -236,6 +241,7 @@ export default function ComplaintActionDialog({ id, kind, onClose, onSaved }) {
                             aria-describedby={errors.compensationLevel ? 'complaintactiondialog-compensationLevel-error' : undefined}
                             aria-invalid={!!errors['compensationLevel']}
                             label={t('admin.complaints.level')}
+                            aria-required="true"
                             value={String(field.value)}
                             onValueChange={next => field.onChange(Number(next))}
                             options={[0, ...(settings.data ? [1, 2, 3, 4] : [])].map(next => ({ value: String(next), label: `${t(`admin.complaints.levels.${next}`)}${next > 0 ? ` (${settings.data[compensationKeys[next - 1]]}%)` : ''}` }))}
@@ -254,10 +260,12 @@ export default function ComplaintActionDialog({ id, kind, onClose, onSaved }) {
                         <label className="grid gap-3 text-sm font-medium">
                           <span>
                             {t('customer.incidents.itemValue')}
+                            <RequiredMark />
                           </span>
                           <Input
                             aria-describedby={errors['itemValue'] ? `complaintactiondialog-${'itemValue'}-error` : undefined}
                             {...register('itemValue')}
+                            aria-required="true"
                             aria-label={t('customer.incidents.itemValue')}
                             aria-invalid={!!errors.itemValue}
                             type="number"

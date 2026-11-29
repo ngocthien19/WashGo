@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LockKeyhole, LockKeyholeOpen, Trash2, UsersRound } from 'lucide-react'
@@ -175,13 +176,20 @@ export default function ShipperAccountAction({ action: initialAction, shippers, 
             )}
             <label className="flex flex-col gap-3 text-base font-semibold">
               <span>
-                {t('merchant.shipperSync.reason')}
+                <span>
+                  {t('merchant.shipperSync.reason')}
+                  <RequiredMark
+                    required={action !== 'unlock'}
+                    aria-label={t('merchant.shipperSync.reason')}
+                  />
+                </span>
                 {action !== 'unlock' && <span className="ml-1 text-destructive">*</span>}
               </span>
               <textarea
                 rows={3}
                 maxLength={500}
                 required={action !== 'unlock'}
+                aria-label={t('merchant.shipperSync.reason')}
                 disabled={pending || unknown}
                 value={reason}
                 onChange={(event) => {

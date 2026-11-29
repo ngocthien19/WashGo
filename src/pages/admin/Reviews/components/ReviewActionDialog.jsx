@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useForm, Controller } from 'react-hook-form'
@@ -145,7 +146,10 @@ export default function ReviewActionDialog({ rows, bulk = false, initialOperatio
           )}
           {hidden && (
             <label className="grid gap-2 text-base font-medium">
-              {t('admin.reviews.reason')}
+              <span>
+                {t('admin.reviews.reason')}
+                <RequiredMark />
+              </span>
               <textarea
                 aria-describedby={form.formState.errors['reason'] ? `reviewactiondialog-${'reason'}-error` : undefined}
                 aria-label={t('admin.reviews.reason')}

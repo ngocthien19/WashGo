@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { useTranslation } from 'react-i18next'
 import { useRef } from 'react'
 import { Input } from '~/components/ui/input'
@@ -39,6 +40,10 @@ export default function OtpInput({ value = '', onChange, onBlur, inputRef, error
 
   return (
     <div className="mb-5">
+      <p className="mb-2 text-sm font-medium">
+        {t(label)}
+        <RequiredMark />
+      </p>
       <div
         className="grid grid-cols-6 gap-2"
         role="group"
@@ -60,6 +65,7 @@ export default function OtpInput({ value = '', onChange, onBlur, inputRef, error
             autoComplete={index === 0 ? autoComplete : 'off'}
             maxLength={OTP_CONFIG.CODE_LENGTH}
             aria-label={t(digitLabel, { value1: index + 1 })}
+            aria-required="true"
             aria-invalid={!!error}
             aria-describedby={error ? 'otp-error' : undefined}
             className="h-12 rounded-lg bg-background px-0 text-center text-xl font-medium sm:h-14"

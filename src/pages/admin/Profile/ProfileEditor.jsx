@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { UserRound } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -96,7 +97,10 @@ export default function ProfileEditor({ user, onClose, onSaved }) {
                   key={key}
                   className="grid gap-2"
                 >
-                  {t(`admin.profile.${key}`)}
+                  <span>
+                    {t(`admin.profile.${key}`)}
+                    <RequiredMark required={key === 'fullName'} />
+                  </span>
                   <Input
                     aria-invalid={!!errors[key]}
                     aria-describedby={errors[key] ? `profileeditor-${key}-error` : undefined}

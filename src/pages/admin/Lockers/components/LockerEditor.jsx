@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { hasCoordinates } from '~/utils/format/formats'
 import { lazy, Suspense, useCallback, useRef, useState } from 'react'
@@ -154,7 +155,7 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
                       >
                         <span>
                           {t(`admin.lockers.fields.${key}`)}
-                          {['name', 'address', 'city'].includes(key) && <span className="ml-1 text-destructive">*</span>}
+                          {['name', 'address', 'city', 'latitude', 'longitude'].includes(key) && <span className="ml-1 text-destructive">*</span>}
                         </span>
                         <Input
                           aria-describedby={errors[key] ? `lockereditor-${key}-error` : undefined}
@@ -180,7 +181,10 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
                     ))}
                     <label className="grid gap-3 text-sm font-medium">
                       <span>
-                        {t('merchant.lockers.type')}
+                        <span>
+                          {t('merchant.lockers.type')}
+                          <RequiredMark />
+                        </span>
                       </span>
                       <SelectField
                         label={t('merchant.lockers.type')}
@@ -192,7 +196,10 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
                     {locker && (
                       <label className="grid gap-3 text-sm font-medium">
                         <span>
-                          {t('merchant.lockers.status')}
+                          <span>
+                            {t('merchant.lockers.status')}
+                            <RequiredMark />
+                          </span>
                         </span>
                         <SelectField
                           label={t('merchant.lockers.status')}
@@ -350,7 +357,10 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
                   </p>
                   <label className="grid gap-3 text-sm">
                     <span>
-                      {t('merchant.lockers.totalBoxes')}
+                      <span>
+                        {t('merchant.lockers.totalBoxes')}
+                        <RequiredMark />
+                      </span>
                     </span>
                     <Input
                       aria-invalid={!!errors['boxCount']}
@@ -374,7 +384,10 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
                   </label>
                   <label className="grid gap-3 text-sm">
                     <span>
-                      {t('admin.lockers.defaultBoxSize')}
+                      <span>
+                        {t('admin.lockers.defaultBoxSize')}
+                        <RequiredMark />
+                      </span>
                     </span>
                     <SelectField
                       label={t('admin.lockers.defaultBoxSize')}

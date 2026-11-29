@@ -206,7 +206,11 @@ test('revenue uses server date/Merchant scope and downloads the CSV response', a
 test('commissions show the server breakdown and current rate as a reference', async ({ page }) => {
   await setup(page)
   await page.goto('/admin/finance?tab=commissions')
-  await page.getByRole('button', { name: 'View details', exact: true }).click()
+  const view = page.getByRole('button', { name: 'View details', exact: true })
+  await expect(view).toHaveText('')
+  await view.hover()
+  await expect(page.getByRole('tooltip')).toHaveText('View details')
+  await view.click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Current Merchant rate: 20%')
   await expect(dialog).toContainText('72,000')

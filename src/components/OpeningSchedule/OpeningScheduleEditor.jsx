@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { Controller } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '~/components/ui/button'
@@ -37,7 +38,10 @@ export default function OpeningScheduleEditor({ control }) {
                     key={key}
                     className="grid gap-2 text-sm font-medium"
                   >
-                    {t(`schedule.${key}`)}
+                    <span>
+                      {t(`schedule.${key}`)}
+                      <RequiredMark />
+                    </span>
                     <Input
                       aria-label={t(`schedule.${key}`)}
                       placeholder="HH:mm"

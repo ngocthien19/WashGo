@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { useOrderChangedSinceOpen } from '~/hooks/useOrderRealtime'
 import ShipperSelection from '~/components/shippers/ShipperSelection'
 import { customerPaymentApi } from '~/apis/customer/customerPaymentApi'
@@ -169,7 +170,10 @@ export default function StorageActionDialog({ order, cycle, action, role, taskId
               )}
               {(role === 'Admin' || action === 'exception') && (
                 <label className="grid gap-2">
-                  {t('storage.reason')}
+                  <span>
+                    {t('storage.reason')}
+                    <RequiredMark />
+                  </span>
                   <textarea
                     aria-label={t('storage.reason')}
                     aria-invalid={!!errors['reason']}
@@ -188,7 +192,10 @@ export default function StorageActionDialog({ order, cycle, action, role, taskId
               )}
               {['handover', 'verify-legacy'].includes(action) && (
                 <label className="grid gap-2">
-                  {t(action === 'handover' ? 'storage.receiptOptional' : 'storage.proof')}
+                  <span>
+                    {t(action === 'handover' ? 'storage.receiptOptional' : 'storage.proof')}
+                    <RequiredMark required={action === 'verify-legacy'} />
+                  </span>
                   <Input
                     aria-label={t(action === 'handover' ? 'storage.receiptOptional' : 'storage.proof')}
                     aria-invalid={!!errors[action === 'handover' ? 'receiptReference' : 'verificationReference']}
@@ -206,6 +213,10 @@ export default function StorageActionDialog({ order, cycle, action, role, taskId
               )}
               {credential && (
                 <>
+                  <p className="text-sm font-medium">
+                    {mode === 'pin' ? 'PIN' : 'QR'}
+                    <RequiredMark />
+                  </p>
                   <SelectField
                     label={t('storage.credential')}
                     value={mode}
@@ -223,6 +234,7 @@ export default function StorageActionDialog({ order, cycle, action, role, taskId
                       autoComplete="off"
                       maxLength={6}
                       aria-label="PIN"
+                      aria-required="true"
                       {...register('pinCode')}
                     />
                   ) : (
@@ -231,6 +243,7 @@ export default function StorageActionDialog({ order, cycle, action, role, taskId
                         aria-invalid={!!errors['qrCode']}
                         aria-describedby={errors.qrCode ? 'storage-credential-error' : undefined}
                         aria-label="QR"
+                        aria-required="true"
                         autoComplete="off"
                         maxLength={500}
                         {...register('qrCode')}
@@ -258,7 +271,10 @@ export default function StorageActionDialog({ order, cycle, action, role, taskId
                   {...register('confirmed')}
                 />
                 <span>
-                  {t('storage.confirmed')}
+                  <span>
+                    {t('storage.confirmed')}
+                    <RequiredMark />
+                  </span>
                 </span>
               </label>
               <FormError

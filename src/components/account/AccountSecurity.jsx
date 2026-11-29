@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import TablePagination from '~/components/Pagination/TablePagination'
 import { ShieldCheck, KeyRound, MonitorSmartphone, LogOut, LogIn, Clock3, CalendarClock } from 'lucide-react'
 import TruncatedText from '~/components/TruncatedText'
@@ -78,7 +79,10 @@ function PasswordDialog({ onClose, onSaved }) {
                   key={key}
                   className="grid gap-2"
                 >
-                  {t(`admin.workspaceSync.${key}`)}
+                  <span>
+                    {t(`admin.workspaceSync.${key}`)}
+                    <RequiredMark />
+                  </span>
                   <Input
                     aria-invalid={!!errors[key]}
                     aria-describedby={errors[key] ? `accountsecurity-${key}-error` : undefined}

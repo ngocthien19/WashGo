@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
@@ -37,6 +38,7 @@ export default function OrderActualsDialog({ order: currentOrder, onClose, onSav
       items: lines.map(item => ({ orderItemId: item.id, actualQuantity: remembered?.body.items.find(line => line.orderItemId === item.id)?.actualQuantity ?? item.actualQuantity ?? item.quantity })), note: remembered?.body.note || '' }
   })
   const values = useWatch({ control })
+  const noteRequired = values.items?.some(item => Number(item.actualQuantity) !== lines.find(line => line.id === item.orderItemId)?.quantity) || false
   const fingerprint = JSON.stringify(actualsInput(values, order))
   const preview = quote?.fingerprint === fingerprint ? quote.data : null
   const complete = () => {
@@ -197,6 +199,7 @@ export default function OrderActualsDialog({ order: currentOrder, onClose, onSav
                   <label className="mt-3 grid gap-2 text-base font-medium">
                     <span>
                       {t('actuals.actual')}
+                      <RequiredMark />
                       {' '}
                       (
                       {t(`actuals.units.${item.unitSnapshot || 'unknown'}`)}
@@ -208,6 +211,8 @@ export default function OrderActualsDialog({ order: currentOrder, onClose, onSav
                       max="1000"
                       step="1"
                       className="h-12 text-base"
+                      aria-label={`${t('actuals.actual')} (${t(`actuals.units.${item.unitSnapshot || 'unknown'}`)})`}
+                      aria-required="true"
                       aria-invalid={!!errors.items?.[index]?.actualQuantity}
                       aria-describedby={`actuals-line-${index}`}
                       {...register(`items.${index}.actualQuantity`)}
@@ -229,7 +234,10 @@ export default function OrderActualsDialog({ order: currentOrder, onClose, onSav
               {hasWeight(order) && (
                 <label className="grid gap-2 text-base font-medium">
                   <span>
-                    {t('actuals.weight')}
+                    <span>
+                      {t('actuals.weight')}
+                      <RequiredMark />
+                    </span>
                   </span>
                   <Input
                     type="number"
@@ -237,6 +245,8 @@ export default function OrderActualsDialog({ order: currentOrder, onClose, onSav
                     max="1000"
                     step="0.01"
                     className="h-12 text-base"
+                    aria-label={t('actuals.weight')}
+                    aria-required="true"
                     aria-invalid={!!errors.actualWeightKg}
                     aria-describedby="actuals-weight-error"
                     {...register('actualWeightKg')}
@@ -252,10 +262,13 @@ export default function OrderActualsDialog({ order: currentOrder, onClose, onSav
               <label className="grid gap-2 text-base font-medium">
                 <span>
                   {t('actuals.note')}
+                  <RequiredMark required={noteRequired} />
                 </span>
                 <textarea
                   rows={3}
                   maxLength={500}
+                  aria-label={t('actuals.note')}
+                  aria-required={noteRequired}
                   aria-invalid={!!errors.note}
                   aria-describedby="actuals-note-error"
                   className="w-full rounded-xl border border-input bg-background p-3 text-base focus-visible:outline-primary"

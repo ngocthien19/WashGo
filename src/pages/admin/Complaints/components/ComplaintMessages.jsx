@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import TablePagination from '~/components/Pagination/TablePagination'
 import { useCallback, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -134,7 +135,10 @@ export default function ComplaintMessages({ incident, onChanged }) {
         >
           <label className="grid gap-3 text-sm font-medium">
             <span>
-              {t('customer.sync.messageContent')}
+              <span>
+                {t('customer.sync.messageContent')}
+                <RequiredMark />
+              </span>
             </span>
             <textarea
               aria-describedby={errors['content'] ? `complaintmessages-${'content'}-error` : undefined}

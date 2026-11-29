@@ -1,3 +1,4 @@
+import RequiredMark from '~/components/ui/RequiredMark'
 import { useTranslation } from 'react-i18next'
 import { useEffect } from 'react'
 import UserAvatar from '~/components/UserAvatar/UserAvatar'
@@ -27,7 +28,10 @@ export default function ShipperSelection({ resource, value, onChange, disabled }
       disabled={disabled}
     >
       <legend className="mb-3 flex w-full flex-wrap items-center justify-between gap-2 text-base font-semibold">
-        {t('merchant.orders.chooseShipper')}
+        <span>
+          {t('merchant.orders.chooseShipper')}
+          <RequiredMark />
+        </span>
         <span className="text-sm font-medium text-muted-foreground">
           {t('merchant.shippers.eligibleCount', { count: resource.data.filter(canAssignShipper).length })}
         </span>

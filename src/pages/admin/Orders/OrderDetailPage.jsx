@@ -128,6 +128,7 @@ export default function OrderDetailPage() {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <OrderStatus status={order.status} />
+              <PaymentStatus status={order.paymentStatus} />
               {canAssignMerchant(order) && (
                 <Button
                   variant="outline-violet"
@@ -376,18 +377,18 @@ export default function OrderDetailPage() {
                 title={t('orderPaymentOverview.title')}
                 icon={Wallet}
               >
-                <PaymentStatus status={order.paymentStatus} />
                 <OrderPaymentOverview order={order} />
-                <OrderCommission order={order} />
-                {(order.overdueTypes || []).map(type => (
-                  <p
-                    key={type}
-                    className="mt-3 rounded-lg bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300"
-                  >
-                    {t(`merchant.orderSync.overdue.${type}`, { defaultValue: type })}
-                  </p>
-                ))}
               </Panel>
+              <OrderCommission order={order} />
+              {(order.overdueTypes || []).map(type => (
+                <p
+                  key={type}
+                  className="mt-3 rounded-lg bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300"
+                >
+                  {t(`merchant.orderSync.overdue.${type}`, { defaultValue: type })}
+                </p>
+              ))}
+
             </div>
           </div>
           {action === 'merchant' && (
