@@ -292,7 +292,7 @@ test('weighing gates processing, server-confirmed price is shown, and processing
   await dialog.getByRole('button', { name: 'Confirm update', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   expect(state.writes[0].body).toMatchObject({ weightKg: 6.25, expectedRevision: 1, expectedStatus: 3, operationId: expect.any(String) })
-  await expect(page.getByText('70,000', { exact: false })).toBeVisible()
+  await expect(page.getByRole('definition').filter({ hasText: '70,000' })).toBeVisible()
   await page.getByRole('button', { name: 'Update processing', exact: true }).click()
   await expect(dialog.getByRole('combobox', { name: 'Next status', exact: true })).toContainText('Washing')
   await dialog.getByRole('button', { name: 'Confirm update', exact: true }).click()
