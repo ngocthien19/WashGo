@@ -1,6 +1,37 @@
 import { test, expect } from '@playwright/test'
 import { setupAdmin as setup } from '../helpers/adminSession'
 
+test('real order codes replace masked references for orders incidents and refunds across audit surfaces', async ({ page }) => {
+  const state = await setup(page, { dark: true })
+  const sources = [
+    ['Order', '/wash-order', '22222222-2222-4222-8222-222222222222', 'WG2611281001'],
+    ['Incident', '/incident', '33333333-3333-4333-8333-333333333333', 'WG2611281002'],
+    ['RefundRequest', '/payment/refund-requests', '44444444-4444-4444-8444-444444444444', 'WG2611281003']
+  ]
+  for (const [, path, id, orderCode] of sources) {
+    await page.route(`**/api${path}/${id}`, route => route.fulfill({ json: { succeeded: true, data: { id, orderCode } } }))
+  }
+  state.activities = sources.map(([resourceType, , resourceId], index) => ({ ...state.activity, id: `55555555-5555-4555-8555-${String(index).padStart(12, '0')}`, module: 'Order', action: 'CancelExpiredDeposit', resourceType, resourceId, resourceCode: 'WG[number]', reason: 'Phone [number]' }))
+  await page.goto('/admin/profile')
+  const activity = page.getByRole('heading', { name: 'Recent activity', exact: true }).locator('../..')
+  for (const [, , , code] of sources) {
+    await expect(activity.getByText(code, { exact: true })).toBeVisible()
+  }
+  await expect(activity).not.toContainText('WG[number]')
+  await activity.getByRole('button', { name: 'Activity details', exact: true }).first().click()
+  await expect(page.getByRole('dialog')).toContainText(sources[0][3])
+  await expect(page.getByRole('dialog')).toContainText('Phone [number]')
+  await page.keyboard.press('Escape')
+  await page.goto('/admin/settings?tab=audit')
+  const table = page.getByRole('table', { name: 'Activity log', exact: true })
+  for (const [, , , code] of sources) {
+    await expect(table.getByText(code, { exact: true })).toBeVisible()
+  }
+  await table.getByRole('button', { name: 'Activity details', exact: true }).first().click()
+  await expect(page.getByRole('dialog')).toContainText(sources[0][3])
+  await expect(page.getByRole('dialog')).not.toContainText('WG[number]')
+})
+
 test('review order codes resolve in personal and system audit and compact pagination stays on one line', async ({ page }) => {
   const state = await setup(page, { dark: true })
   const reviewId = '22222222-2222-4222-8222-222222222222'
