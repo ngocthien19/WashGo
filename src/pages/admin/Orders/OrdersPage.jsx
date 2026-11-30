@@ -1,3 +1,4 @@
+import OrderCommissionRate from '~/components/orders/OrderCommissionRate'
 import OrderPaymentBalance from '~/components/orders/OrderPaymentBalance'
 import useOrderRealtime from '~/hooks/useOrderRealtime'
 import CancelExpiredDialog from './components/CancelExpiredDialog'
@@ -23,7 +24,7 @@ import Reveal from '~/components/motion/Reveal'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { adminOrderApi } from '~/apis/admin/adminOrderApi'
 import { ADMIN_ROUTES, ORDER_STATUS_OPTIONS, ORDER_SORT_OPTIONS, PAYMENT_STATUSES, ORDER_STATUSES } from '~/utils/config/constants'
-import { formatDateTime, formatDurationMinutes, formatNumber } from '~/utils/format/formats'
+import { formatDateTime, formatDurationMinutes } from '~/utils/format/formats'
 import { TAKE, readAdminOrdersQuery, writeAdminOrdersQuery, listFilter, scopeFilter, waitingFilter } from './ordersModel'
 import MerchantAssignmentDialog from './components/MerchantAssignmentDialog'
 
@@ -461,7 +462,7 @@ export default function OrdersPage() {
                             />
                           </TableCell>
                           <TableCell className="font-semibold tabular-nums">
-                            {row.commissionStatus !== 'Missing' && Number.isFinite(row.commissionRateApplied) && row.commissionRateApplied >= 0 && row.commissionRateApplied <= 100 ? `${formatNumber(row.commissionRateApplied)}%` : '—'}
+                            <OrderCommissionRate order={row} />
                           </TableCell>
                         </>
                       )}

@@ -1,4 +1,4 @@
-import OrderPaymentOverview from '~/components/orders/OrderPaymentOverview'
+import OrderPaymentOverview, { OrderPaymentOverviewContent } from '~/components/orders/OrderPaymentOverview'
 import OrderActualsInfo from '~/components/orders/OrderActualsInfo'
 import OrderItemActuals from '~/components/orders/OrderItemActuals'
 import { actualQuantity, actualSubTotal } from '~/utils/orders/orderActuals'
@@ -373,13 +373,19 @@ export default function OrderDetailPage() {
                 </ul>
                 <OrderActualsInfo order={order} />
               </Panel>
-              <Panel
-                title={t('orderPaymentOverview.title')}
-                icon={Wallet}
-              >
-                <OrderPaymentOverview order={order} />
-              </Panel>
-              <OrderCommission order={order} />
+              <OrderPaymentOverview order={order}>
+                {value => (
+                  <>
+                    <Panel
+                      title={t('orderPaymentOverview.title')}
+                      icon={Wallet}
+                    >
+                      <OrderPaymentOverviewContent value={value} />
+                    </Panel>
+                    <OrderCommission finance={value.merchantFinance} />
+                  </>
+                )}
+              </OrderPaymentOverview>
               {(order.overdueTypes || []).map(type => (
                 <p
                   key={type}

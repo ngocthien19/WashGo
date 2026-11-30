@@ -8,6 +8,13 @@ import OrderPaymentBalance from './OrderPaymentBalance'
 
 export function OrderPaymentOverviewContent({ value }) {
   const { t } = useTranslation()
+  if (value.totals.dataStatus === 'MerchantLedgerOnly') {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t('commissionLedger.restricted')}
+      </p>
+    )
+  }
   const known = Number.isSafeInteger(value.heldPointsApplicable) && Number.isSafeInteger(value.points.netRedeemed) && value.points.netRedeemed >= 0
   const applied = known ? value.heldPointsApplicable + value.points.netRedeemed : null
   const money = amount => Number.isFinite(amount) ? formatCurrency(amount) : t('orderPaymentOverview.unknown')
@@ -38,7 +45,7 @@ export function OrderPaymentOverviewContent({ value }) {
   )
 }
 
-export default function OrderPaymentOverview({ order }) {
+export default function OrderPaymentOverview({ order, children }) {
   const load = useCallback(signal => orderPaymentOverviewApi.get(order.id, signal), [order.id])
   // Payments and fees can change even when the refreshed order revision is unchanged.
   const resource = useCatalogResource(load, order)
@@ -50,5 +57,5 @@ export default function OrderPaymentOverview({ order }) {
       />
     )
   }
-  return <OrderPaymentOverviewContent value={resource.data} />
+  return children ? children(resource.data) : <OrderPaymentOverviewContent value={resource.data} />
 }

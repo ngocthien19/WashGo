@@ -1,4 +1,4 @@
-import { paymentOverviewFixture, noPointsOverviewFixture } from '../../../src/test/fixtures/paymentOverview'
+import { paymentOverviewFixture, noPointsOverviewFixture, merchantFinanceFixture } from '../../../src/test/fixtures/paymentOverview'
 import { expectQuietDismissal } from '../helpers/modalDismissal'
 import { mockOrderActions, mockStatusCounts } from '../helpers/merchantOrderData'
 import { expect, test } from '@playwright/test'
@@ -509,6 +509,8 @@ test('Merchant detail mirrors the layout with contacts, drop-off/pickup and high
 test('Merchant uses enriched order images and actual finances without catalog or shipper lookups', async ({ page }) => {
   const state = await setup(page)
   Object.assign(state.order, { lockerImageUrls: ['/order-deposit.svg'], returnLockerId: shipperId, returnLockerName: 'Return Station', returnLockerImageUrls: ['/order-return.svg'], shipperId, shipperName: 'Assigned Driver', shipperEmail: 'assigned@example.test', commissionRateApplied: 0, commissionStatus: 'Locked', commissionAmount: 0, merchantNetAmount: 50000, commissionBaseAmount: 50000, collectedLaundryAmount: 40000, refundedAmount: 10000, commissionOnCollected: 0, merchantPayoutOnCollected: 30000, financialStatus: 'Adjusted', services: [{ serviceId: 'service', serviceName: 'Everyday wash', serviceThumbnailUrl: '/order-service.svg' }] })
+  state.overview = noPointsOverviewFixture(state.order)
+  state.overview.merchantFinance = merchantFinanceFixture({ commission: 0, payout: 30000, settlementStatus: 'Adjusted', commissionSnapshot: { status: 'Locked', base: 50000, rate: 0, commission: 0, afterCommission: 50000, merchantDeduction: 0, feeCommissionCollected: 0, lockedAt: '2026-11-29T10:00:00Z', version: 1 }, storageShare: null })
   state.order.items[0].serviceImageUrls = ['/order-service.svg']
   state.order.lockerAddress = '123 Test Street'
   state.order.timeline.push({ id: 'created', status: 1, actorRole: 'Customer', actorName: 'Customer', timestamp: 1794009400, note: null }, { id: 'deposited', status: 2, actorRole: 'Customer', actorName: 'Customer', timestamp: 1794009500, note: null })
@@ -535,7 +537,7 @@ test('Merchant uses enriched order images and actual finances without catalog or
   await expect(page.getByRole('img', { name: 'Return Station', exact: true })).toHaveAttribute('src', /order-return.svg$/)
   await expect(page.getByText('0%', { exact: true })).toBeVisible()
   await expect(page.getByText('Adjusted for refunds', { exact: true })).toBeVisible()
-  await expect(page.getByText('Earnings on collections after refunds', { exact: true }).locator('..')).toContainText('30,000')
+  await expect(page.getByText('Merchant share', { exact: true }).locator('..')).toContainText('30,000')
   expect(state.calls.some(path => path.startsWith('/locker/') || path.startsWith('/merchant-service/') || path.startsWith('/shipper/'))).toBe(false)
   expect(state.writes).toHaveLength(0)
 })
@@ -546,4 +548,30 @@ test('modal dismissal does not reload the page or its data', async ({ page }) =>
   await expectQuietDismissal(page, async () => {
     await page.getByRole('button', { name: 'Confirm ready for dispatch', exact: true }).click()
   })
+})
+
+test('Merchant sees the locked total basis, storage share and server payout without duplicate overview reads', async ({ page }) => {
+  const state = await setup(page)
+  state.overview = paymentOverviewFixture(id, { merchantFinance: merchantFinanceFixture() })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`/merchant/orders/${id}`)
+  const ledger = page.getByRole('region', { name: 'Order commission', exact: true })
+  await expect(ledger.getByText('Commission basis', { exact: true }).locator('..')).toContainText('545,000')
+  await expect(ledger.getByText('Merchant share', { exact: true }).locator('..')).toContainText('436,000')
+  await expect(ledger.getByText('Recorded Merchant share', { exact: true }).locator('..')).toContainText('400,000')
+  expect(state.calls.filter(path => path.endsWith('/payment-overview'))).toHaveLength(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('Merchant ledger-only projection hides customer totals and retains only its recorded finance', async ({ page }) => {
+  const state = await setup(page)
+  state.overview = paymentOverviewFixture(id, { serviceValueBeforePoints: null, servicePricingState: 'Restricted', obligations: [], sessions: [], currentSessionId: null, heldPointsApplicable: null, merchantFinance: merchantFinanceFixture() })
+  Object.assign(state.overview.totals, { dataStatus: 'MerchantLedgerOnly', cashOutstandingAfterPoints: null, cashPaid: null, cashTargetTotal: null })
+  const loaded = page.waitForResponse(response => response.url().endsWith(`/wash-order/${id}/payment-overview`) && response.status() === 200)
+  await page.goto(`/merchant/orders/${id}`)
+  await loaded
+  await expect(page.getByText('Only financial entries recorded for your shop are available.', { exact: true })).toBeVisible()
+  await expect(page.getByText('Merchant share', { exact: true }).locator('..')).toContainText('436,000')
+  await expect(page.getByText('Total outstanding', { exact: true })).toHaveCount(0)
+  await expect(page.getByText(/Points used/)).toHaveCount(0)
 })
