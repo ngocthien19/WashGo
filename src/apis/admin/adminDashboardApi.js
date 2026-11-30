@@ -16,6 +16,9 @@ const page = ({ data }) => {
   return data
 }
 export function validateRevenue(value) {
+  if (!['storageFeeCommission', 'storageFeePlatformRevenue'].every(key => value?.[key] === undefined || Number.isFinite(value[key]))) {
+    throw invalid()
+  }
   if (!['totalRevenue', 'laundryRevenue', 'storageFeeRevenue', 'cancellationFeeRevenue', 'refundedAmount'].every((key) => Number.isFinite(value?.[key])) || !count(value.paidOrderCount)
     || !Array.isArray(value.daily) || value.daily.some((row) => !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || !Number.isFinite(row.revenue))
     || !Array.isArray(value.byMerchant) || value.byMerchant.some((row) => typeof row.merchantName !== 'string' || !Number.isFinite(row.revenue) || !count(row.paidOrderCount))) {
