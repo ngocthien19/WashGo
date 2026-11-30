@@ -157,25 +157,10 @@ function NotificationSession({ children, store, role, listHref, resolveHref, cat
         retryTimer = setTimeout(start, NOTIFICATION_CONFIG.RETRY_MS)
       }
     })
-    const focus = () => {
-      if (filePickerActive.current) {
-        return
-      }
-      refresh(); orders.revalidate()
-    }
-    const visible = () => {
-      if (document.visibilityState === 'visible') {
-        focus()
-      }
-    }
-    window.addEventListener('focus', focus)
-    document.addEventListener('visibilitychange', visible)
     start()
     return () => {
       disposed = true
       clearTimeout(retryTimer)
-      window.removeEventListener('focus', focus)
-      document.removeEventListener('visibilitychange', visible)
       connection.off(NOTIFICATION_CONFIG.EVENT, received)
       connection.off('notificationState', stateChanged)
       connection.off('orderChanged', orders.changed)
@@ -184,7 +169,7 @@ function NotificationSession({ children, store, role, listHref, resolveHref, cat
       orderManagementApi.clearActualsSession()
       connection.stop().catch(() => {})
     }
-  }, [store, refresh, suppress, orders, filePickerActive])
+  }, [store, refresh, suppress, orders])
   return (
     <NotificationContext.Provider value={{ unread, live, revision, refresh, suppress, listHref, resolveHref, categories, role }}>
       <OrderRealtimeContext.Provider value={orders}>

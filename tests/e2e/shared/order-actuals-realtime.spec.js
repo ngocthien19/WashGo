@@ -1,3 +1,4 @@
+import { noPointsOverviewFixture } from '../../../src/test/fixtures/paymentOverview'
 import { expect, test } from '@playwright/test'
 import { merchantSession } from '../helpers/merchantSession'
 import { mockStatusCounts } from '../helpers/merchantOrderData'
@@ -51,6 +52,9 @@ async function setup(page, role) {
     if (path === '/notification/unread-count') {
       return ok(0)
     }
+    if (path === `/wash-order/${id}/payment-overview`) {
+      return ok(noPointsOverviewFixture(state.order))
+    }
     if (path === `/wash-order/${id}`) {
       state.detailReads++
       return state.denied ? route.fulfill({ status: 404, json: { succeeded: false, message: 'merchant.invalidResponse' } }) : ok({ ...state.order, allowedActions: actions() })
@@ -90,7 +94,7 @@ async function setup(page, role) {
 const detailPath = role => `${role === 'Customer' ? '' : `/${role.toLowerCase()}`}/orders/${id}`
 const listPath = role => `${role === 'Customer' ? '' : `/${role.toLowerCase()}`}/orders`
 
-test('Customer keeps result count, range, refresh and pagination stable during focus revalidation', async ({ page }) => {
+test('Customer does not reload counts or pagination on focus and still refreshes explicitly', async ({ page }) => {
   const state = await setup(page, 'Customer')
   let blocked = false, total = 22, release
   const pending = new Promise(resolve => {
@@ -117,6 +121,9 @@ test('Customer keeps result count, range, refresh and pagination stable during f
   const before = state.listReads
   blocked = true
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await page.waitForTimeout(350)
+  expect(state.listReads).toBe(before)
+  await refresh.click()
   await expect.poll(() => state.listReads).toBeGreaterThan(before)
   await expect(summary).toContainText('22')
   await expect(range).toBeVisible()
@@ -200,3 +207,43 @@ test('Merchant keeps an open actuals draft but blocks confirmation after a live 
   await expect(page.getByRole('heading', { name: 'WG-ACTUALS', exact: true })).toHaveCount(0)
   await expect(page.getByRole('alert').first()).toBeVisible()
 })
+
+for (const role of ['Customer', 'Admin', 'Merchant']) {
+  test(`${role} detail stays loaded when returning from another tab or application`, async ({ page, context }) => {
+    const state = await setup(page, role)
+    await page.goto(detailPath(role))
+    await expect.poll(() => state.connected && state.detailReads >= 2, { timeout: 15000 }).toBe(true)
+    await expect(page.getByRole('heading', { name: role === 'Customer' ? 'Order details WG-ACTUALS' : 'WG-ACTUALS', exact: true })).toBeVisible()
+    // Drain initial requests and the coalesced connection invalidation before measuring focus.
+    await page.waitForTimeout(350)
+    const before = state.detailReads
+    const reads = []
+    const capture = request => {
+      if (request.url().includes('/api/') && request.method() !== 'OPTIONS') {
+        reads.push(request.url())
+      }
+    }
+    page.on('request', capture)
+    const other = await context.newPage()
+    await other.goto('about:blank')
+    await other.bringToFront()
+    await page.bringToFront()
+    await other.close()
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('blur'))
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+      document.dispatchEvent(new Event('visibilitychange'))
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
+      document.dispatchEvent(new Event('visibilitychange'))
+      window.dispatchEvent(new Event('focus'))
+      delete document.visibilityState
+    })
+    await page.waitForTimeout(350)
+    page.off('request', capture)
+    expect(reads).toEqual([])
+    expect(state.detailReads).toBe(before)
+    await expect(page.getByRole('heading', { name: role === 'Customer' ? 'Order details WG-ACTUALS' : 'WG-ACTUALS', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+    await expect.poll(() => state.detailReads).toBeGreaterThan(before)
+  })
+}

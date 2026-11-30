@@ -74,7 +74,7 @@ function FilePickerDraft() {
   )
 }
 
-it.each(['Customer', 'Admin', 'Merchant', 'Shipper'])('does not resync %s on return from a file picker but still resyncs normal focus', async role => {
+it.each(['Customer', 'Admin', 'Merchant', 'Shipper'])('keeps %s data and drafts stable on file picker, tab and application focus changes', async role => {
   vi.useFakeTimers()
   mock.start.mockResolvedValue()
   mock.unread.mockResolvedValue(2)
@@ -113,7 +113,20 @@ it.each(['Customer', 'Admin', 'Merchant', 'Shipper'])('does not resync %s on ret
       expect(screen.getByRole('textbox', { name: 'Draft' })).toBe(draft)
       expect(draft).toHaveValue('Keep this draft')
     }
-    act(() => window.dispatchEvent(new Event('focus')))
+    act(() => {
+      window.dispatchEvent(new Event('blur'))
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+      document.dispatchEvent(new Event('visibilitychange'))
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+      document.dispatchEvent(new Event('visibilitychange'))
+      window.dispatchEvent(new Event('focus'))
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250)
+    })
+    expect(mock.unread.mock.calls.length).toBe(before)
+    expect(screen.getByTestId('order-revision').textContent).toBe(revision)
+    act(() => mock.reconnected())
     await act(async () => {
       await vi.advanceTimersByTimeAsync(250)
     })
@@ -121,6 +134,7 @@ it.each(['Customer', 'Admin', 'Merchant', 'Shipper'])('does not resync %s on ret
     expect(screen.getByTestId('order-revision').textContent).not.toBe(revision)
   } finally {
     view?.unmount()
+    vi.restoreAllMocks()
     vi.useRealTimers()
   }
 })
@@ -186,6 +200,14 @@ it('refreshes a visible Admin inbox when realtime is unavailable without announc
     </Provider>)
     await act(async () => {})
     const before = mock.unread.mock.calls.length
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250)
+    })
+    expect(mock.unread.mock.calls.length).toBe(before)
     mock.unread.mockResolvedValue(2)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(NOTIFICATION_CONFIG.RETRY_MS)
