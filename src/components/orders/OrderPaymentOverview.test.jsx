@@ -9,6 +9,25 @@ import OrderPaymentBalance from './OrderPaymentBalance'
 
 vi.mock('~/apis/orders/orderPaymentOverviewApi', async importOriginal => ({ ...await importOriginal(), orderPaymentOverviewApi: { get: vi.fn() } }))
 const id = '10000000-0000-4000-8000-000000000001'
+it('keeps the payment panel and retry inside it when the overview is unavailable', async () => {
+  await i18n.changeLanguage('en')
+  orderPaymentOverviewApi.get.mockRejectedValueOnce(new Error('Temporary failure')).mockResolvedValue(paymentOverviewFixture(id))
+  render(<OrderPaymentOverview order={{ id, revision: 1 }}>
+    {(value, feedback) => (
+      <section aria-label="Payment summary">
+        <h2>Payment summary</h2>
+        {value ? <OrderPaymentOverviewContent value={value} /> : feedback}
+      </section>
+    )}
+  </OrderPaymentOverview>)
+  const heading = screen.getByRole('heading', { name: 'Payment summary', exact: true })
+  expect(heading).toBeVisible()
+  const alert = await screen.findByRole('alert')
+  expect(heading.parentElement).toContainElement(alert)
+  fireEvent.click(screen.getByRole('button', { name: 'Try again', exact: true }))
+  expect(await screen.findByText('Points used (800 points)')).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Payment summary', exact: true })).toBe(heading)
+})
 beforeEach(async () => {
   vi.clearAllMocks()
   await i18n.changeLanguage('en')
