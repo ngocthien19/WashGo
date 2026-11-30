@@ -50,12 +50,13 @@ export default function OrderPaymentOverview({ order, children }) {
   // Payments and fees can change even when the refreshed order revision is unchanged.
   const resource = useCatalogResource(load, order)
   if (resource.loading || resource.error || !resource.data) {
-    return (
+    const feedback = (
       <ResourceFeedback
         {...resource}
         loadingText="orderPaymentOverview.loading"
       />
     )
+    return children ? children(null, feedback) : feedback
   }
   return children ? children(resource.data) : <OrderPaymentOverviewContent value={resource.data} />
 }

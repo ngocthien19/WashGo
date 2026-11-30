@@ -374,15 +374,15 @@ export default function OrderDetailPage() {
                 <OrderActualsInfo order={order} />
               </Panel>
               <OrderPaymentOverview order={order}>
-                {value => (
+                {(value, feedback) => (
                   <>
                     <Panel
                       title={t('orderPaymentOverview.title')}
                       icon={Wallet}
                     >
-                      <OrderPaymentOverviewContent value={value} />
+                      {value ? <OrderPaymentOverviewContent value={value} /> : feedback}
                     </Panel>
-                    <OrderCommission finance={value.merchantFinance} />
+                    {value && <OrderCommission finance={value.merchantFinance} />}
                   </>
                 )}
               </OrderPaymentOverview>

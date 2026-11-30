@@ -267,6 +267,7 @@ test('order photos, distinct drop-off and pickup panels, and payment badges use 
 test('Admin order presentation keeps overdue filtering grouped and uses stored commission and shipper contact', async ({ page }) => {
   const state = await setupAdminOrders(page, { merchant: true })
   Object.assign(state.orders[0], { commissionRateApplied: 20, commissionStatus: 'Locked', commissionBaseAmount: 50000, commissionAmount: 10000, merchantNetAmount: 40000, collectedLaundryAmount: 50000, refundedAmount: 0, commissionOnCollected: 10000, merchantPayoutOnCollected: 40000, shipperId: '44444444-4444-4444-8444-444444444444', shipperName: 'Test Driver', shipperAvatarUrl: '/mock/driver.png', shipperPhone: '0908888888' })
+  state.overview = paymentOverviewFixture(orderId, { merchantFinance: merchantFinanceFixture({ cashCollected: 50000, netServiceValue: 50000, commission: 10000, payout: 40000, storageShare: null, commissionSnapshot: { status: 'Locked', base: 50000, rate: 20, commission: 10000, afterCommission: 40000, merchantDeduction: 10000, feeCommissionCollected: 0, lockedAt: '2026-11-29T10:00:00Z', version: 1 } }) })
   state.orders[1].commissionRateApplied = 0
   await page.goto('/admin/orders')
   const filters = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Filters', exact: true }) })
