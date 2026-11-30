@@ -1,3 +1,4 @@
+import FeeIncomeSummary from '~/components/finance/FeeIncomeSummary'
 import RecordLink from '~/components/RecordLink'
 import PaymentReconciliations from './components/PaymentReconciliations'
 import PointsFundingSummary from '~/components/finance/PointsFundingSummary'
@@ -248,6 +249,10 @@ export default function FinancePage() {
                       range={query}
                     />
                   </div>
+                  <FeeIncomeSummary
+                    value={report}
+                    platform
+                  />
                   <dl className="grid gap-4 sm:grid-cols-3">
                     {['storageFeeRevenue', 'cancellationFeeRevenue', 'totalRevenue'].map(key => (
                       <div

@@ -1,3 +1,4 @@
+import FeeIncomeSummary from '~/components/finance/FeeIncomeSummary'
 import { useTranslation } from 'react-i18next'
 import { Wallet, AlertTriangle, Plus, Minus, Equal } from 'lucide-react'
 import { formatCurrency } from '~/utils/format/formats'
@@ -36,6 +37,7 @@ export default function ReportFinance({ data }) {
           {t('merchant.reportCoverage.exportNote')}
         </p>
       )}
+      <FeeIncomeSummary value={Object.fromEntries(['storageFeeIncome', 'cancellationFeeIncome'].map(key => [key, data.kpis[key]?.current]))} />
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <dl className="divide-y divide-border rounded-xl border border-border px-4">
           {['grossLaundryRevenue', 'refunds', 'commission', 'merchantPayout'].map((key) => {
@@ -71,7 +73,7 @@ export default function ReportFinance({ data }) {
             {missing ? t('merchant.reportSync.reconcile') : formatCurrency(data.kpis.merchantPayout.current)}
           </p>
           <p className="text-sm text-muted-foreground">
-            {t('merchant.reportSync.flow.formula')}
+            {t('commissionLedger.reportBasis')}
           </p>
         </div>
       </div>

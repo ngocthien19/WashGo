@@ -8,7 +8,8 @@ const invalid = () => new Error('admin.invalidResponse')
 const pick = (value, keys) => Object.fromEntries(keys.filter(key => value[key] !== undefined).map(key => [key, value[key]]))
 const period = value => pick(value, ['merchantId', 'fromDate', 'toDate', 'granularity', 'asOf'])
 const moneyKeys = ['grossRevenue', 'refundedAmount', 'netRevenue', 'commissionRate', 'commissionAmount', 'payoutAmount']
-const commission = value => isId(value?.merchantId) && typeof value.merchantName === 'string' && moneyKeys.every(key => Number.isFinite(value[key])) && Number.isInteger(value.paidOrderCount) && value.paidOrderCount >= 0
+const feeIncome = value => ['storageFeeIncome', 'cancellationFeeIncome'].every(key => value?.[key] === undefined || Number.isFinite(value[key]))
+const commission = value => feeIncome(value) && isId(value?.merchantId) && typeof value.merchantName === 'string' && moneyKeys.every(key => Number.isFinite(value[key])) && Number.isInteger(value.paidOrderCount) && value.paidOrderCount >= 0
 const settlement = value => isId(value?.id) && isId(value.merchantId) && typeof value.merchantName === 'string' && moneyKeys.every(key => Number.isFinite(value[key])) && [1, 2, 3, 4].includes(value.status) && ['periodFrom', 'periodTo'].every(key => Number.isFinite(Date.parse(value[key]))) && Number.isInteger(value.orderCount) && value.orderCount >= 0
 const refund = value => isId(value?.id) && isId(value.orderId) && isId(value.customerId) && [1, 2, 3, 4].includes(value.status) && Number.isFinite(value.amount) && value.amount >= 0 && (value.amount > 0 || Number.isSafeInteger(value.pointsAmount) && value.pointsAmount > 0) && (value.pointsAmount == null || Number.isSafeInteger(value.pointsAmount) && value.pointsAmount >= 0) && (value.rewardPointsReversed == null || Number.isSafeInteger(value.rewardPointsReversed) && value.rewardPointsReversed >= 0) && typeof value.reason === 'string'
 const unwrap = (response, valid) => {
@@ -41,7 +42,7 @@ export const adminFinanceApi = {
   settlement: (item, signal) => authorizedAxios.get(`/finance/settlements/${encodeURIComponent(item.id)}`, { signal }).then(response => unwrap(response, value => settlement(value) && value.id === item.id)),
   lines: async (id, page, signal) => {
     const { data } = await authorizedAxios.get(`/finance/settlements/${encodeURIComponent(id)}/lines`, { params: { page, take: 12 }, signal })
-    if (data?.succeeded !== true || !Array.isArray(data.list) || !Number.isInteger(data.total) || typeof data.isSnapshot !== 'boolean' || typeof data.basis !== 'string' || !Number.isFinite(Date.parse(data.generatedAt)) || data.list.some(row => !isId(row.orderId) || !Number.isFinite(row.collected) || !Number.isFinite(row.refunded))) {
+    if (data?.succeeded !== true || !Array.isArray(data.list) || !Number.isInteger(data.total) || typeof data.isSnapshot !== 'boolean' || typeof data.basis !== 'string' || !Number.isFinite(Date.parse(data.generatedAt)) || data.list.some(row => !isId(row.orderId) || !Number.isFinite(row.collected) || !Number.isFinite(row.refunded) || !feeIncome(row))) {
       throw invalid()
     }
     return data

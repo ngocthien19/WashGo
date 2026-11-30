@@ -32,7 +32,7 @@ const validServices = (items) => Array.isArray(items) && items.length <= 20 && i
   item.serviceId && typeof item.name === 'string' && count(item.rank) && count(item.orderCount) && count(item.previousOrderCount) &&
   Number.isFinite(item.listValue) && (item.orderCountChangePercent === null || Number.isFinite(item.orderCountChangePercent)) && Array.isArray(item.imageUrls))
 const validKpis = (kpis) => kpis && ['grossLaundryRevenue', 'refunds', 'netRevenue', 'commission', 'merchantPayout', 'feesCollected', 'ordersCreated', 'ordersCompleted', 'ordersCancelled'].every((key) => metric(kpis[key])) &&
-  ['ordersCreated', 'ordersCompleted', 'ordersCancelled'].every((key) => count(kpis[key].current) && count(kpis[key].previous)) && count(kpis.ordersWithoutCommissionSnapshot) && validRate(kpis.onTimeRate)
+  ['ordersCreated', 'ordersCompleted', 'ordersCancelled'].every((key) => count(kpis[key].current) && count(kpis[key].previous)) && count(kpis.ordersWithoutCommissionSnapshot) && validRate(kpis.onTimeRate) && ['storageFeeIncome', 'cancellationFeeIncome'].every(key => kpis[key] === undefined || metric(kpis[key]))
 const validReport = (report) => report?.currency === 'VND' && report.timezone === 'Asia/Ho_Chi_Minh' && ['hour', 'day', 'week', 'month'].includes(report.granularity) &&
   validRange(report.current) && validRange(report.previous) && instant(report.asOf) && instant(report.generatedAt) &&
   Date.parse(report.asOf) >= Date.parse(report.current.from) && Date.parse(report.asOf) <= Date.parse(report.current.toExclusive) &&

@@ -4,6 +4,13 @@ import { formatCurrency } from '~/utils/format/formats'
 
 export default function OrderPaymentBalance({ totals, compact = false }) {
   const { t } = useTranslation()
+  if (totals?.dataStatus === 'MerchantLedgerOnly') {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t('commissionLedger.restricted')}
+      </p>
+    )
+  }
   const value = validPaymentTotals(totals) ? totals : null
   const money = amount => Number.isFinite(amount) ? formatCurrency(amount) : t('orderPaymentOverview.unknown')
   return (

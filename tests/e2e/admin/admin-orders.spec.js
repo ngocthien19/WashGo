@@ -1,4 +1,4 @@
-import { paymentOverviewFixture } from '../../../src/test/fixtures/paymentOverview'
+import { paymentOverviewFixture, merchantFinanceFixture } from '../../../src/test/fixtures/paymentOverview'
 import { expectQuietDismissal } from '../helpers/modalDismissal'
 import { expect, test } from '@playwright/test'
 import { setupAdminOrders, orderId, merchantId, serviceId } from '../helpers/adminOrderSession'
@@ -328,4 +328,15 @@ test('modal dismissal does not reload the page or its data', async ({ page }) =>
   await expectQuietDismissal(page, async () => {
     await page.getByRole('button', { name: 'Cancel expired order', exact: true }).click()
   })
+})
+
+test('Admin commission uses the locked net basis even after payment clears the outstanding balance', async ({ page }) => {
+  const state = await setupAdminOrders(page, { status: 8, merchant: true })
+  const finance = merchantFinanceFixture({ commission: 47840, payout: 191360, commissionSnapshot: { status: 'Locked', base: 239200, rate: 20, commission: 47840, afterCommission: 191360, merchantDeduction: 47840, feeCommissionCollected: 0, lockedAt: '2026-11-29T10:00:00Z', version: 1 }, storageShare: null })
+  state.overview = paymentOverviewFixture(orderId, { merchantFinance: finance })
+  Object.assign(state.overview.totals, { cashOutstandingAfterPoints: 0, cashPaid: 239200, cashTargetTotal: 239200 })
+  await page.goto(`/admin/orders/${orderId}`)
+  const ledger = page.getByRole('region', { name: 'Order commission', exact: true })
+  await expect(ledger.getByText('Commission basis', { exact: true }).locator('..')).toContainText('239,200')
+  await expect(ledger.getByText('Value after commission', { exact: true }).locator('..')).toContainText('191,360')
 })

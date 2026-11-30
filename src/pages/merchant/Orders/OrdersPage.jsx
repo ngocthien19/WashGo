@@ -1,3 +1,4 @@
+import OrderCommissionRate from '~/components/orders/OrderCommissionRate'
 import OrderPaymentBalance from '~/components/orders/OrderPaymentBalance'
 import useOrderRealtime from '~/hooks/useOrderRealtime'
 import Reveal from '~/components/motion/Reveal'
@@ -24,7 +25,7 @@ import { readMerchantOrdersQuery, writeMerchantOrdersQuery, buildMerchantOrdersF
 import OrderDateFilter from './components/OrderDateFilter'
 import OrderSummary from './components/OrderSummary'
 import { MERCHANT_ROUTES, ORDER_STATUS_OPTIONS, ORDER_SORT_OPTIONS, PAYMENT_STATUSES } from '~/utils/config/constants'
-import { formatDateTime, formatNumber } from '~/utils/format/formats'
+import { formatDateTime } from '~/utils/format/formats'
 import { PAGE_SIZE, assignmentTask } from './orderModel'
 import OrderActionDialog from './components/OrderActionDialog'
 import { notify } from '~/utils/notifications/notifications'
@@ -280,7 +281,7 @@ export default function OrdersPage() {
                       />
                     </TableCell>
                     <TableCell className="whitespace-nowrap font-semibold">
-                      {order.commissionStatus !== 'Missing' && Number.isFinite(order.commissionRateApplied) && order.commissionRateApplied >= 0 && order.commissionRateApplied <= 100 ? `${formatNumber(order.commissionRateApplied)}%` : '—'}
+                      <OrderCommissionRate order={order} />
                     </TableCell>
                     <TableCell>
                       <div className="flex min-w-48 items-center gap-3">

@@ -27,3 +27,11 @@ export const noPointsOverviewFixture = order => {
   Object.assign(value.totals, { grossOutstanding: order.finalAmount, cashOutstandingAfterPoints: order.finalAmount, cashTargetTotal: order.finalAmount })
   return value
 }
+
+export const merchantFinanceFixture = (patch = {}) => ({
+  cashCollected: 545000, cashRefunded: 0, pointsFunded: 0, pointsRefunded: 0,
+  netServiceValue: 45000, commission: 109000, payout: 436000, settlementStatus: 'Collected',
+  commissionSnapshot: { status: 'Locked', base: 545000, rate: 20, commission: 109000, afterCommission: 436000, merchantDeduction: 109000, feeCommissionCollected: 100000, lockedAt: '2026-11-29T10:00:00Z', version: 1 },
+  storageShare: { grossQuoted: 500000, merchantQuoted: 400000, grossCollected: 500000, platformCommissionCollected: 100000, merchantCollected: 400000, merchantSettled: 0 },
+  cancellationShare: null, ...patch
+})
