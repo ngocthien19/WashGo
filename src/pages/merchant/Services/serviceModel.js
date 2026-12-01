@@ -1,18 +1,21 @@
+import { hasTwoDecimals } from '~/utils/validation/decimal'
 import * as yup from 'yup'
 
 export const SERVICE_TAKE = 12
-const optionalAmount = () => yup.number().transform((value, original) => original === '' || original == null ? null : value).nullable().positive().max(100000000).test('precision', '', (value) => value == null || Number.isFinite(value) && Math.abs(value * 100 - Math.round(value * 100)) < 0.000001)
+const optionalAmount = () => yup.number().transform((value, original) => original === '' || original == null ? null : value).nullable().typeError('validationSync.price').positive('validationSync.price').max(100000000, 'validationSync.price').test('precision', 'validationSync.price', function () {
+  return hasTwoDecimals(this.originalValue)
+})
 export const proposalSchema = yup.object({
-  name: yup.string().trim().required().max(200),
-  description: yup.string().trim().max(2000),
-  unitPrice: optionalAmount().required().max(100000000),
+  name: yup.string().trim().required('validationSync.serviceName').max(200, 'validationSync.serviceName'),
+  description: yup.string().trim().max(2000, 'validationSync.max2000'),
+  unitPrice: optionalAmount().required('validationSync.price'),
   pricePerKg: optionalAmount(),
   pricePerItem: optionalAmount(),
-  estimatedDurationHours: yup.number().required().integer().min(1).max(8760),
-  categoryId: yup.string().required().matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
+  estimatedDurationHours: yup.number().typeError('validationSync.duration').required('validationSync.duration').integer('validationSync.duration').min(1, 'validationSync.duration').max(8760, 'validationSync.duration'),
+  categoryId: yup.string().required('validationSync.choice').matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'validationSync.choice').notOneOf(['00000000-0000-0000-0000-000000000000'], 'validationSync.choice'),
   serviceType: yup.mixed().strip(),
-  unit: yup.string().trim().required().max(20),
-  reason: yup.string().trim().max(1000)
+  unit: yup.string().trim().required('validationSync.unit').max(20, 'validationSync.unit'),
+  reason: yup.string().trim().max(1000, 'validationSync.max1000')
 })
 export const serviceSnapshot = (item) => JSON.stringify(['categoryId', 'categoryIsActive', 'effectiveIsActive', 'version', 'canProposeUpdate', 'imageUrls', 'name', 'description', 'unitPrice', 'pricePerKg', 'pricePerItem', 'estimatedDurationHours', 'serviceType', 'unit', 'isActive'].map((key) => item[key]))
 export const serviceSortOptions = { name: ['Name', false], nameDesc: ['Name', true], price: ['UnitPrice', false], priceDesc: ['UnitPrice', true], duration: ['EstimatedDurationHours', false], durationDesc: ['EstimatedDurationHours', true], newest: ['CreatedOn', true] }

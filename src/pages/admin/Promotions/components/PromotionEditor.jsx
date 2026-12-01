@@ -124,7 +124,7 @@ export default function PromotionEditor({ value, onClose, onSaved }) {
                       role="alert"
                       className="text-sm font-normal text-destructive"
                     >
-                      {t('admin.promotions.invalidField')}
+                      {t(errors[key]?.message || 'admin.promotions.invalidField')}
                     </span>
                   )}
                 </label>

@@ -1,3 +1,4 @@
+import { hasTwoDecimals } from '~/utils/validation/decimal'
 import { equivalentSchedule, readSchedule, scheduleSchema } from '~/components/OpeningSchedule/scheduleModel'
 import * as yup from 'yup'
 import { validDay, vietnamToday } from '~/utils/format/dateRange'
@@ -24,22 +25,28 @@ export const safeDocumentUrl = (value) => !value || /^https?:\/\//i.test(value) 
   }
 })() || /^\/uploads\/[a-z0-9/_\-.]+$/i.test(value) && !value.includes('..')
 export const merchantSchema = yup.object({
-  businessName: yup.string().trim().required().max(200),
-  email: yup.string().trim().required().email().max(100),
-  phone: yup.string().trim().required().matches(/^0[0-9]{9}$/),
-  taxCode: yup.string().trim().max(20), businessLicense: yup.string().trim().max(2000),
-  address: yup.string().trim().required().max(500), city: yup.string().trim().required().max(100), district: yup.string().trim().max(100),
-  latitude: yup.number().required().min(-90).max(90), longitude: yup.number().required().min(-180).max(180),
-  openingHours: yup.string().trim().max(1000), openingSchedule: scheduleSchema,
-  depositAmount: yup.number().required().min(0).max(100000000000).test('precision', '', (value) => value == null || Math.abs(value * 100 - Math.round(value * 100)) < 0.00001),
-  commissionRate: optionalNumber().min(0).max(100).test('precision', '', (value) => value == null || Math.abs(value * 100 - Math.round(value * 100)) < 0.00001),
-  serviceRadiusKm: yup.number().required().integer().min(1).max(100), maxCapacity: yup.number().required().integer().min(1).max(100000),
-  contractStartDate: yup.string().test('date', '', (value) => !value || validDay(value)),
-  contractEndDate: yup.string().test('date', '', (value) => !value || validDay(value)).test('range', '', function(value) {
+  businessName: yup.string().trim().required('validationSync.businessName').max(200, 'validationSync.businessName'),
+  email: yup.string().trim().required('validationSync.email').email('validationSync.email').max(100, 'validationSync.email'),
+  phone: yup.string().trim().required('validationSync.phone').matches(/^0[0-9]{9}$/, 'validationSync.phone'),
+  taxCode: yup.string().trim().max(20, 'validationSync.max20'), businessLicense: yup.string().trim().max(2000, 'validationSync.max2000'),
+  address: yup.string().trim().required('validationSync.address').max(500, 'validationSync.address'), city: yup.string().trim().max(100, 'validationSync.max100'), district: yup.string().trim().max(100, 'validationSync.max100'),
+  latitude: yup.number().typeError('validationSync.latitude').required('validationSync.latitude').min(-90, 'validationSync.latitude').max(90, 'validationSync.latitude'), longitude: yup.number().typeError('validationSync.longitude').required('validationSync.longitude').min(-180, 'validationSync.longitude').max(180, 'validationSync.longitude'),
+  openingHours: yup.string().trim().max(1000, 'validationSync.max1000'), openingSchedule: scheduleSchema,
+  depositAmount: yup.number().typeError('validationSync.deposit').required('validationSync.deposit').min(0, 'validationSync.deposit').max(Math.floor(Number.MAX_SAFE_INTEGER / 100), 'validationSync.money').test('precision', 'validationSync.deposit', function () {
+    return hasTwoDecimals(this.originalValue)
+  }),
+  commissionRate: optionalNumber().typeError('validationSync.commission').min(0, 'validationSync.commission').max(100, 'validationSync.commission').test('precision', 'validationSync.commissionPrecision', function () {
+    return hasTwoDecimals(this.originalValue)
+  }),
+  serviceRadiusKm: yup.number().typeError('validationSync.radius').required('validationSync.radius').integer('validationSync.radius').min(1, 'validationSync.radius').max(100, 'validationSync.radius'), maxCapacity: yup.number().typeError('validationSync.capacity').required('validationSync.capacity').integer('validationSync.capacity').min(1, 'validationSync.capacity').max(100000, 'validationSync.capacity'),
+  contractStartDate: yup.string().test('date', 'validationSync.date', (value) => !value || validDay(value)),
+  contractEndDate: yup.string().test('date', 'validationSync.date', (value) => !value || validDay(value)).test('range', 'validationSync.contractDates', function(value) {
     return !value || !this.parent.contractStartDate || value >= this.parent.contractStartDate
   }),
   slaDocUrl: yup.mixed().strip()
-}).test('coordinates', 'admin.merchants.invalidLocation', (value) => value.latitude !== 0 || value.longitude !== 0)
+}).test('coordinates', 'validationSync.coordinates', function (value) {
+  return value.latitude !== 0 || value.longitude !== 0 || this.createError({ path: 'latitude', message: 'validationSync.coordinates' })
+})
 
 export function merchantDefaults(value) {
   return { businessName: value?.businessName || '', email: value?.email || '', phone: value?.phone || '', taxCode: value?.taxCode || '', businessLicense: displayJsonText(value?.businessLicense), address: value?.address || '', district: value?.district || '', city: value?.city || '', latitude: value?.latitude ?? '', longitude: value?.longitude ?? '', openingHours: displayJsonText(value?.openingHours), openingSchedule: readSchedule(value?.openingSchedule), depositAmount: value?.depositAmount ?? 1000000, commissionRate: value?.commissionRate ?? '', serviceRadiusKm: value?.serviceRadiusKm ?? 5, maxCapacity: value?.maxCapacity ?? 50, contractStartDate: contractDay(value?.contractStartDate), contractEndDate: contractDay(value?.contractEndDate) }

@@ -84,7 +84,7 @@ export default function AccountEditor({ account, manageAdmins, onClose, onSaved 
           {command.error}
         </FormError>
         <div className="grid gap-5 sm:grid-cols-2 [&_label]:text-[14px]">
-          {field('fullName', 'text', true, { maxLength: 100 })}
+          {field('fullName', 'text', true, { maxLength: !editing && role === 'Merchant' ? 200 : 100 })}
           {field('phone', 'tel', !editing || ['Customer', 'Shipper'].includes(role), { maxLength: 20, autoComplete: 'tel' })}
           {field('email', 'email', !editing, { maxLength: 100, disabled: editing || disabled, autoComplete: 'email' })}
           <SelectField
@@ -107,7 +107,7 @@ export default function AccountEditor({ account, manageAdmins, onClose, onSaved 
             </fieldset>
             {field('address', 'text', true)}
             <div className="grid gap-5 sm:grid-cols-2">
-              {field('city', 'text', true)}
+              {field('city', 'text', false)}
               {field('serviceRadiusKm', 'number', false, { min: 1, max: 100 })}
               {field('latitude', 'number', true, { step: 'any' })}
               {field('longitude', 'number', true, { step: 'any' })}

@@ -27,14 +27,14 @@ export const lockerSnapshot = locker => JSON.stringify([
   [...(locker.boxes || [])].sort((a, b) => a.id.localeCompare(b.id)).map(b => [b.id, b.boxNumber, b.size, b.status])
 ])
 export const lockerSchema = yup.object({
-  code: yup.mixed().strip(), name: yup.string().trim().required().max(100),
-  address: yup.string().trim().required().max(500), city: yup.string().trim().required().max(100),
-  latitude: yup.number().required().min(-90).max(90), longitude: yup.number().required().min(-180).max(180),
-  lockerType: yup.number().required().oneOf([1, 2]), status: yup.number().required().oneOf([1, 2, 3]),
-  description: yup.string().trim().max(2000), boxCount: yup.number().integer().min(1).max(200).required(),
-  defaultBoxSize: yup.number().required().oneOf([1, 2, 3])
+  code: yup.mixed().strip(), name: yup.string().trim().required('validationSync.lockerName').max(100, 'validationSync.lockerName'),
+  address: yup.string().trim().required('validationSync.address').max(500, 'validationSync.address'), city: yup.string().trim().required('validationSync.city').max(100, 'validationSync.city'),
+  latitude: yup.number().typeError('validationSync.latitude').required('validationSync.latitude').min(-90, 'validationSync.latitude').max(90, 'validationSync.latitude'), longitude: yup.number().typeError('validationSync.longitude').required('validationSync.longitude').min(-180, 'validationSync.longitude').max(180, 'validationSync.longitude'),
+  lockerType: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf([1, 2], 'validationSync.choice'), status: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf([1, 2, 3], 'validationSync.choice'),
+  description: yup.string().trim().max(2000, 'validationSync.max2000'), boxCount: yup.number().typeError('validationSync.boxes').required('validationSync.boxes').integer('validationSync.boxes').min(1, 'validationSync.boxes').max(200, 'validationSync.boxes'),
+  defaultBoxSize: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf([1, 2, 3], 'validationSync.choice')
 }).test('coordinates', '', function (value) {
-  return value.latitude !== 0 || value.longitude !== 0 || this.createError({ path: 'latitude', message: 'forms.invalidValue' })
+  return value.latitude !== 0 || value.longitude !== 0 || this.createError({ path: 'latitude', message: 'validationSync.coordinates' })
 })
 
 export const lockerDefaults = locker => ({

@@ -149,7 +149,7 @@ export default function ServiceEditor({ service, onClose, onSaved }) {
                       id={`serviceeditor-${key}-error`}
                       className="text-xs font-normal text-destructive"
                     >
-                      {t('admin.services.invalidField')}
+                      {t(errors[key]?.message || 'admin.services.invalidField')}
                     </span>
                   )}
                 </label>

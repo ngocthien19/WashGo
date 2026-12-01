@@ -6,6 +6,24 @@ const menu = async (page, action, name = 'Ben Thanh Laundry') => {
   await page.getByRole('button', { name: `Actions for ${name}`, exact: true }).click()
   await page.getByRole('menuitem', { name: action, exact: true }).click()
 }
+
+test('commission validation shows the specific range and precision messages without writing', async ({ page }) => {
+  const state = await setup(page)
+  await page.goto('/admin/merchants')
+  await menu(page, 'Edit merchant')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('tab', { name: 'Contract & SLA', exact: true }).click()
+  const rate = dialog.getByLabel('Platform commission (%)', { exact: true })
+  await rate.fill('101')
+  await dialog.getByRole('button', { name: 'Save information', exact: true }).click()
+  await expect(rate).toHaveAttribute('aria-invalid', 'true')
+  await expect(dialog.locator('#merchanteditor-commissionRate-error')).toHaveText('Commission rate must be between 0 and 100%.')
+  await expect(dialog.getByRole('alert')).toHaveText('Commission rate must be between 0 and 100%.')
+  await rate.fill('20.000000001')
+  await dialog.getByRole('button', { name: 'Save information', exact: true }).click()
+  await expect(dialog.locator('#merchanteditor-commissionRate-error')).toHaveText('Commission rate can have at most 2 decimal places.')
+  expect(state.writes).toHaveLength(0)
+})
 async function fillCreate(page) {
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Open 24/7', { exact: true }).check()
@@ -151,6 +169,8 @@ test('edit preserves service area assignments and omits status, actor and creden
   await dialog.getByLabel('Platform commission (%)', { exact: true }).fill('0')
   await dialog.getByRole('button', { name: 'Save information', exact: true }).click()
   await expect(dialog).toHaveCount(0)
+  await page.getByRole('combobox', { name: 'Search business name, address or phone…', exact: true }).fill('Renamed Laundry')
+  await page.getByRole('combobox', { name: 'Search business name, address or phone…', exact: true }).press('Enter')
   await expect(page.getByText('Renamed Laundry', { exact: true })).toBeVisible()
   const body = state.writes[0].body
   expect(body).toMatchObject({ id: merchantId, serviceAreaIds: null, commissionRate: 0, contractStartDate: '2026-10-31T17:00:00Z' })

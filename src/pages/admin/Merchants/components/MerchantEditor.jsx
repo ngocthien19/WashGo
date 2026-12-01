@@ -24,7 +24,7 @@ const fields = {
   contract: ['depositAmount', 'commissionRate', 'maxCapacity', 'contractStartDate', 'contractEndDate'],
   region: ['address', 'city', 'latitude', 'longitude', 'serviceRadiusKm']
 }
-const required = ['businessName', 'email', 'phone', 'address', 'city', 'latitude', 'longitude', 'depositAmount', 'maxCapacity', 'serviceRadiusKm']
+const required = ['businessName', 'email', 'phone', 'address', 'latitude', 'longitude', 'depositAmount', 'maxCapacity', 'serviceRadiusKm']
 const numeric = ['latitude', 'longitude', 'depositAmount', 'commissionRate', 'maxCapacity', 'serviceRadiusKm']
 const limits = { businessName: 200, email: 100, phone: 20, taxCode: 20, businessLicense: 2000, openingHours: 1000, address: 500, city: 100, district: 100, slaDocUrl: 500 }
 
@@ -108,7 +108,7 @@ export default function MerchantEditor({ merchant, onClose, onSaved }) {
           onSubmit={(event) => handleSubmit(submit, (invalid) => {
             const key = Object.keys(invalid)[0]
             setTab(Object.keys(fields).find((name) => fields[name].includes(key)) || 'region')
-            setError('admin.merchants.invalidFields')
+            setError(invalid[key]?.message || 'admin.merchants.invalidFields')
           })(event)}
           data-dialog-layout
         >
@@ -164,7 +164,7 @@ export default function MerchantEditor({ merchant, onClose, onSaved }) {
                       id={`merchanteditor-${key}-error`}
                       className="text-xs font-normal text-destructive"
                     >
-                      {t('admin.merchants.invalidField')}
+                      {t(errors[key]?.message || 'admin.merchants.invalidField')}
                     </span>
                   )}
                 </label>

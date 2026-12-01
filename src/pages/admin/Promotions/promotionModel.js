@@ -1,3 +1,4 @@
+import { hasTwoDecimals } from '~/utils/validation/decimal'
 import * as yup from 'yup'
 import { dateRangeFilter, validRange, validDay } from '~/utils/format/dateRange'
 import { formatDateTime } from '~/utils/format/formats'
@@ -10,20 +11,22 @@ export const unknownWrite = error => Boolean(error.uncertain || !error.response 
 export const localTime = value => value && Number.isFinite(Date.parse(value)) ? new Date(Date.parse(value) + 7 * 3600000).toISOString().slice(0, 16) : ''
 const utcTime = value => new Date(`${value}:00+07:00`).toISOString()
 const nullable = schema => schema.transform((value, original) => original === '' || original == null ? null : value).nullable()
-const money = () => yup.number().typeError('invalid').min(0).max(Math.floor(Number.MAX_SAFE_INTEGER / 100)).test('precision', 'invalid', value => value == null || Math.abs(value * 100 - Math.round(value * 100)) < 0.01)
+const money = () => yup.number().typeError('validationSync.money').min(0, 'validationSync.money').max(Math.floor(Number.MAX_SAFE_INTEGER / 100), 'validationSync.money').test('precision', 'validationSync.money', function () {
+  return hasTwoDecimals(this.originalValue)
+})
 export const promotionSchema = yup.object({
-  code: yup.string().trim().uppercase().matches(/^[A-Z0-9_-]{3,50}$/).required(),
-  description: yup.string().max(500),
-  discountType: yup.number().oneOf([1, 2]).required(),
-  discountValue: money().moreThan(0).required().when('discountType', { is: 1, then: schema => schema.max(100) }),
-  minOrderAmount: money().required(),
-  maxDiscountAmount: nullable(money().moreThan(0)),
-  startAt: yup.string().required().test('date', 'invalid', value => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value || '') && validDay(value.slice(0, 10)) && Number.isFinite(Date.parse(`${value}:00+07:00`))),
-  endAt: yup.string().required().test('range', 'invalid', function (value) {
+  code: yup.string().trim().uppercase().matches(/^[A-Z0-9_-]{3,50}$/, 'validationSync.promotionCode').required('validationSync.promotionCode'),
+  description: yup.string().max(500, 'validationSync.max500'),
+  discountType: yup.number().typeError('validationSync.choice').oneOf([1, 2], 'validationSync.choice').required('validationSync.choice'),
+  discountValue: money().moreThan(0, 'validationSync.positiveMoney').required('validationSync.required').when('discountType', { is: 1, then: schema => schema.max(100, 'validationSync.discount') }),
+  minOrderAmount: money().required('validationSync.required'),
+  maxDiscountAmount: nullable(money().moreThan(0, 'validationSync.positiveMoney')),
+  startAt: yup.string().required('validationSync.date').test('date', 'validationSync.date', value => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value || '') && validDay(value.slice(0, 10)) && Number.isFinite(Date.parse(`${value}:00+07:00`))),
+  endAt: yup.string().required('validationSync.date').test('range', 'validationSync.promotionDates', function (value) {
     return validDay((value || '').slice(0, 10)) && Number.isFinite(Date.parse(`${value}:00+07:00`)) && value > this.parent.startAt
   }),
-  usageLimit: nullable(yup.number().integer().min(1).max(2147483647)),
-  usageLimitPerCustomer: nullable(yup.number().integer().min(1).max(2147483647)).test('limit', 'invalid', function (value) {
+  usageLimit: nullable(yup.number().typeError('validationSync.usage').integer('validationSync.usage').min(1, 'validationSync.usage').max(2147483647, 'validationSync.usage')),
+  usageLimitPerCustomer: nullable(yup.number().typeError('validationSync.usage').integer('validationSync.usage').min(1, 'validationSync.usage').max(2147483647, 'validationSync.usage')).test('limit', 'validationSync.customerUsage', function (value) {
     return value == null || this.parent.usageLimit == null || value <= this.parent.usageLimit
   }),
   isActive: yup.boolean().required()
