@@ -75,7 +75,7 @@ test('a legacy Merchant must supply a valid structured opening schedule before s
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Business name', { exact: true }).fill('Updated Laundry')
   await dialog.getByRole('button', { name: 'Save information', exact: true }).click()
-  await expect(dialog.getByText(/Select at least one open day/)).toBeVisible()
+  await expect(dialog.getByRole('group', { name: /^Opening hours/ }).getByRole('alert')).toContainText('Select at least one open day')
   expect(state.writes).toHaveLength(0)
   await dialog.getByText('Different hours by day', { exact: true }).click()
   await dialog.getByLabel('Monday', { exact: true }).check()
