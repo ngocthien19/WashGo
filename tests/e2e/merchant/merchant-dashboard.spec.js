@@ -435,6 +435,8 @@ test('merchant map previews and cancels without saving, then applies address and
 })
 
 test('dashboard shows transaction revenue and server SLA actions, isolates failures and refreshes', async ({ page }) => {
+  // The fixture contains November daily buckets; avoid the first-day monthly range becoming hourly.
+  await page.clock.setFixedTime(new Date('2026-11-28T12:00:00+07:00'))
   const state = await setup(page)
   await page.goto('/merchant')
   const revenue = page.getByRole('heading', { name: 'Revenue for this period', exact: true }).locator('..')

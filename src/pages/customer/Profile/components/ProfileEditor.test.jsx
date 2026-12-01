@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Provider } from 'react-redux'
 import { configureStore } from '@reduxjs/toolkit'
 import auth from '~/redux/auth/authSlice'
 import i18n from '~/i18n'
 import { customerProfileApi } from '~/apis/customer/customerProfileApi'
+import { accountSecurityApi } from '~/apis/auth/accountSecurityApi'
 import { TooltipProvider } from '~/components/ui/tooltip'
 import ProfileEditor from './ProfileEditor'
 
@@ -27,6 +28,8 @@ const profile = {
 describe('profile editing', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en')
+    vi.spyOn(accountSecurityApi, 'security').mockResolvedValue({ hasPassword: true, googleLinked: false, twoFactorSupported: false, twoFactorEnabled: false, activeSessions: 1, passwordChangedAt: null })
+    vi.spyOn(accountSecurityApi, 'sessions').mockResolvedValue({ items: [], current: null, total: 0, page: 1, take: 10, hasMore: false })
   })
 
   it('keeps edits after a failed save and synchronizes identity after retry', async () => {
@@ -49,7 +52,8 @@ describe('profile editing', () => {
     await user.clear(screen.getByLabelText('Full name', { exact: true }))
     await user.type(screen.getByLabelText('Full name', { exact: true }), 'Alex Updated')
     await user.click(save)
-    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load or update your profile')
+    const profileForm = within(screen.getByLabelText('Full name', { exact: true }).closest('form'))
+    expect(await profileForm.findByRole('alert')).toHaveTextContent('Unable to load or update your profile')
     expect(screen.getByLabelText('Full name', { exact: true })).toHaveValue('Alex Updated')
     await user.click(save)
     await waitFor(() => expect(save).toBeDisabled())
