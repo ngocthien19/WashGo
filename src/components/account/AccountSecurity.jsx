@@ -1,4 +1,4 @@
-import RequiredMark from '~/components/ui/RequiredMark'
+import FormField from '~/components/ui/FormField'
 import TablePagination from '~/components/Pagination/TablePagination'
 import { ShieldCheck, KeyRound, MonitorSmartphone, LogOut, LogIn, Clock3, CalendarClock } from 'lucide-react'
 import TruncatedText from '~/components/TruncatedText'
@@ -13,7 +13,6 @@ import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 import FormError from '~/components/ui/FormError'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '~/components/ui/dialog'
 import { Button } from '~/components/ui/button'
-import { Input } from '~/components/ui/input'
 import { getApiError } from '~/utils/http/apiError'
 import { notify } from '~/utils/notifications/notifications'
 import { formatDateTime } from '~/utils/format/formats'
@@ -75,31 +74,19 @@ function PasswordDialog({ onClose, onSaved }) {
               className="space-y-4"
             >
               {['currentPassword', 'newPassword', 'confirmNewPassword'].map(key => (
-                <label
+                <FormField
                   key={key}
-                  className="grid gap-2"
-                >
-                  <span>
-                    {t(`admin.workspaceSync.${key}`)}
-                    <RequiredMark />
-                  </span>
-                  <Input
-                    aria-invalid={!!errors[key]}
-                    aria-describedby={errors[key] ? `accountsecurity-${key}-error` : undefined}
-                    {...register(key)}
-                    aria-label={t(`admin.workspaceSync.${key}`)}
-                    type="password"
-                    maxLength={128}
-                    autoComplete={key === 'currentPassword' ? 'current-password' : 'new-password'}
-                    className="h-12 text-base"
-                  />
-                  <FormError
-                    id={`accountsecurity-${key}-error`}
-                    inline
-                  >
-                    {errors[key]?.message}
-                  </FormError>
-                </label>
+                  name={key}
+                  register={register}
+                  label={`admin.workspaceSync.${key}`}
+                  placeholder={`admin.workspaceSync.${key}Placeholder`}
+                  type="password"
+                  required
+                  error={errors[key]}
+                  maxLength={128}
+                  autoComplete={key === 'currentPassword' ? 'current-password' : 'new-password'}
+                  className="text-base"
+                />
               ))}
               <label className="flex items-start gap-3">
                 <input
@@ -148,6 +135,7 @@ export default function AccountSecurity({ revision = 0 }) {
   const [passwordOpen, setPasswordOpen] = useState(false), [target, setTarget] = useState(null), [busy, setBusy] = useState(false), [blocked, setBlocked] = useState(false), [error, setError] = useState('')
   const lock = useRef(false)
   const refresh = () => {
+    setPage(1)
     security.retry(); sessions.retry()
   }
   const revoke = async () => {
@@ -170,7 +158,7 @@ export default function AccountSecurity({ revision = 0 }) {
   return (
     <section
       data-pagination-scope
-      className="mt-7 min-w-0 space-y-5 rounded-xl border border-border pb-5"
+      className="mt-7 min-w-0 space-y-5 rounded-xl border border-border bg-card pb-5"
     >
       <h2 className="flex items-center gap-3 rounded-t-xl border-b border-primary/15 bg-primary/5 p-5 text-lg font-bold">
         <ShieldCheck className="size-5 text-primary" />

@@ -45,9 +45,9 @@ export default function WorkStatusControl({ profile, onUpdated }) {
     }
   }
   return (
-    <div className="space-y-3">
+    <>
       <Button
-        className="h-11"
+        className={`h-11 px-5 ${status === 3 ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300 dark:bg-amber-500/10 dark:hover:bg-amber-500/20' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20'}`}
         variant="outline"
         disabled={!allowed && !unknown}
         onClick={() => {
@@ -57,11 +57,6 @@ export default function WorkStatusControl({ profile, onUpdated }) {
         <Power />
         {t(unknown ? 'admin.sync.checkResult' : status === 1 ? 'storage.goAvailable' : 'storage.goOffline')}
       </Button>
-      {!allowed && !unknown && (
-        <p className="text-sm text-muted-foreground">
-          {t(`storage.blocked.${profile.workStatusBlockedReason || profile.goOfflineBlockedReason}`, { defaultValue: t('storage.statusBlocked') })}
-        </p>
-      )}
       {open && (
         <ActionConfirmationDialog
           title={t('storage.workStatus')}
@@ -104,6 +99,6 @@ export default function WorkStatusControl({ profile, onUpdated }) {
           )}
         </ActionConfirmationDialog>
       )}
-    </div>
+    </>
   )
 }

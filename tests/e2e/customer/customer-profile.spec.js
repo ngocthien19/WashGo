@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { seedSeenTerms } from '../helpers/serviceTerms'
+import { mockAccountSessions, checkSessionControls } from '../helpers/accountSessions'
 
 const initialProfile = {
   id: '11111111-1111-1111-1111-111111111111', fullName: 'Alex Nguyen', email: 'alex@example.test',
@@ -48,8 +49,8 @@ const mockCustomer = async (page, options = {}) => {
           await route.fulfill({ status: 400, json: { succeeded: false, message: 'customer.profile.requestError' } })
           return
         }
-        const { avatarUrl, ...values } = body
-        state.profile = { ...state.profile, ...values, avatarUrl: avatarUrl === null ? state.profile.avatarUrl : avatarUrl || null }
+        const values = { fullName: body.fullName, phone: body.phone, address: body.address, city: body.city }
+        state.profile = { ...state.profile, ...values, avatarUrl: body.avatarUrl == null ? state.profile.avatarUrl : body.avatarUrl || null }
       }
       json = envelope(state.profile)
     } else if (path === '/files/images') {
@@ -65,6 +66,7 @@ const mockCustomer = async (page, options = {}) => {
     }
     await route.fulfill({ json })
   })
+  state.security = await mockAccountSessions(page)
   return state
 }
 
@@ -77,6 +79,50 @@ const signIn = async (page) => {
   await page.locator('form').getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page).toHaveURL('/')
 }
+
+test('customer uses the Admin password dialog and current-session logout without saving the profile draft', async ({ page }) => {
+  const state = await mockCustomer(page)
+  await signIn(page)
+  await page.goto('/profile')
+  await expect(page.getByRole('tablist')).toHaveCount(0)
+  await page.getByLabel('Full name', { exact: true }).fill('Unsaved customer name')
+  await checkSessionControls(page, state.security)
+  await page.getByRole('button', { name: 'Change password', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Current password', { exact: true }).fill('OldPassword123')
+  await dialog.getByLabel('New password', { exact: true }).fill('NewPassword456')
+  await dialog.getByLabel('Confirm new password', { exact: true }).fill('Mismatch123')
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click()
+  await expect(dialog.getByText('New password confirmation does not match.', { exact: true })).toBeVisible()
+  expect(state.security.passwords).toHaveLength(0)
+  await dialog.getByLabel('Confirm new password', { exact: true }).fill('NewPassword456')
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(state.security.passwords).toEqual([{ currentPassword: 'OldPassword123', newPassword: 'NewPassword456', confirmNewPassword: 'NewPassword456', revokeOtherSessions: true }])
+  expect(state.bodies).toHaveLength(0)
+  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Unsaved customer name')
+  await page.getByRole('region', { name: 'Current sign-in session', exact: true }).getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page).toHaveURL('/')
+  expect(state.security.logouts).toEqual([{ refreshToken: 'test-refresh' }])
+})
+
+test('customer session read failures retry independently without clearing the profile draft', async ({ page }) => {
+  const state = await mockCustomer(page)
+  state.security.failReads = true
+  await signIn(page)
+  await page.goto('/profile')
+  await page.getByLabel('Full name', { exact: true }).fill('Draft retained')
+  const section = page.getByRole('heading', { name: 'Signed-in sessions', exact: true }).locator('..')
+  const retry = section.getByRole('button', { name: 'Try again', exact: true })
+  await expect(retry).toHaveCount(2)
+  state.security.failReads = false
+  await retry.first().click()
+  await expect(retry).toHaveCount(1)
+  await retry.click()
+  await expect(section.getByText('Current browser', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Draft retained')
+  expect(state.security.writes).toHaveLength(0)
+})
 
 test('profile shows static reward points with colored statistics and no wallet section', async ({ page }) => {
   await mockCustomer(page)

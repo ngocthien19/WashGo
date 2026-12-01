@@ -275,11 +275,22 @@ test('password change validates confirmation, handles a wrong current password a
   await page.goto('/admin/profile')
   await page.getByRole('button', { name: 'Change password', exact: true }).click()
   const dialog = page.getByRole('dialog')
+  for (const [label, placeholder] of [['Current password', 'Enter your current password'], ['New password', 'Enter your new password'], ['Confirm new password', 'Re-enter your new password']]) {
+    const field = dialog.getByLabel(label, { exact: true })
+    await expect(field).toHaveAttribute('placeholder', placeholder)
+    await expect(field).toHaveAttribute('type', 'password')
+    const group = field.locator('../..')
+    await group.getByRole('button', { name: 'Show password', exact: true }).click()
+    await expect(field).toHaveAttribute('type', 'text')
+    await group.getByRole('button', { name: 'Hide password', exact: true }).click()
+    await expect(field).toHaveAttribute('type', 'password')
+  }
+  expect(state.passwords).toBe(0)
   await dialog.getByLabel('Current password', { exact: true }).fill('OldPassword123')
   await dialog.getByLabel('New password', { exact: true }).fill('NewPassword123')
   await dialog.getByLabel('Confirm new password', { exact: true }).fill('mismatch')
   await dialog.getByRole('button', { name: 'Save changes', exact: true }).click()
-  await expect(dialog.getByRole('alert')).toContainText('does not match')
+  await expect(dialog.getByText('New password confirmation does not match.', { exact: true })).toBeVisible()
   expect(state.passwords).toBe(0)
   await dialog.getByLabel('Confirm new password', { exact: true }).fill('NewPassword123')
   state.wrongPassword = true

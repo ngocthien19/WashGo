@@ -18,6 +18,8 @@ import { AUTH_LIMITS, PROFILE_LIMITS } from '~/utils/config/constants'
 import { getProfileValues, profileSchema } from '../profileSchema'
 import AvatarEditor from './AvatarEditor'
 import ProfileStats from './ProfileStats'
+import AccountSecurity from '~/components/account/AccountSecurity'
+import CurrentSession from '~/components/account/CurrentSession'
 
 const AddressPickerDialog = lazy(() => import('~/components/maps/AddressPickerDialog'))
 
@@ -270,6 +272,8 @@ export default function ProfileEditor({ profile }) {
             </div>
           </form>
         </ScrollSection>
+        <AccountSecurity />
+        <CurrentSession />
       </div>
       {mapOpen && (
         <Suspense fallback={null}>

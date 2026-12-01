@@ -1,6 +1,7 @@
 import { merchantSession } from '../helpers/merchantSession'
 import { expect, test } from '@playwright/test'
 import { noPointsOverviewFixture } from '../../../src/test/fixtures/paymentOverview'
+import { mockAccountSessions, checkSessionControls } from '../helpers/accountSessions'
 
 const orderId = '11111111-1111-4111-8111-111111111111'
 const uploadId = '22222222-2222-4222-8222-222222222222'
@@ -158,8 +159,21 @@ async function setup(page, options = {}) {
     // No Admin revenue API, customer data endpoint or real backend writes are permitted.
     throw new Error(`Unexpected API: ${path}`)
   })
+  state.security = await mockAccountSessions(page)
   return state
 }
+
+test('merchant manages account sessions like Admin without submitting shop profile changes', async ({ page }) => {
+  const state = await setup(page, { dark: true })
+  await page.goto('/merchant/profile')
+  await checkSessionControls(page, state.security)
+  expect(state.updates).toBe(0)
+  await page.setViewportSize({ width: 375, height: 900 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.getByRole('region', { name: 'Current sign-in session', exact: true }).getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page).toHaveURL('/')
+  expect(state.security.logouts).toEqual([{ refreshToken: 'mock-refresh' }])
+})
 
 test('merchant dashboard uses scoped server totals, charts, order preview and store profile', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
@@ -181,7 +195,7 @@ test('merchant dashboard uses scoped server totals, charts, order preview and st
   const profile = page.locator('main')
   await expect(profile).toContainText('123 Test Street')
   await expect(profile.getByRole('heading', { name: 'Store rating', exact: true }).locator('..')).toContainText('4.8')
-  await expect(profile.getByText('Active', { exact: true })).toBeVisible()
+  await expect(profile.getByRole('paragraph').filter({ hasText: /^Active$/ })).toBeVisible()
   await expect(profile.getByText('Tax code', { exact: true })).toBeVisible()
   await expect(profile.getByText('Business license', { exact: true })).toBeVisible()
   await expect(profile.getByText('Total revenue', { exact: true })).toBeVisible()

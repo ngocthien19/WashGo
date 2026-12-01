@@ -15,11 +15,13 @@ import useCatalogResource from '~/hooks/useCatalogResource'
 import { merchantInsightsApi } from '~/apis/merchant/merchantInsightsApi'
 import PrivateDocumentCard from '~/components/documents/PrivateDocumentCard'
 import LifetimeFinance from './components/LifetimeFinance'
+import AccountSecurity from '~/components/account/AccountSecurity'
+import CurrentSession from '~/components/account/CurrentSession'
 
 const fieldIcons = { businessName: Store, taxCode: Hash, address: MapPin, city: Building2, phone: Phone, email: Mail, openingHours: Clock, businessLicense: FileCheck }
 
 export default function ProfilePage() {
-  const { profile } = useOutletContext()
+  const { profile, logout, logoutPending } = useOutletContext()
   const [editing, setEditing] = useState(false)
   const [viewingRequest, setViewingRequest] = useState(false)
   const [revision, setRevision] = useState(0)
@@ -216,6 +218,13 @@ export default function ProfilePage() {
                   )
                 })}
               </dl>
+              <div className="px-4 pb-5 sm:px-6">
+                <AccountSecurity revision={revision} />
+                <CurrentSession
+                  onLogout={logout}
+                  logoutPending={logoutPending}
+                />
+              </div>
             </section>
           </div>
           <LifetimeFinance resource={lifetime} />
