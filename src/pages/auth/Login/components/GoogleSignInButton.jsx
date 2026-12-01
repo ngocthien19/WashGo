@@ -143,9 +143,13 @@ export default function GoogleSignInButton({ onSuccess, onError }) {
           {t('auth.signingIn')}
         </p>
       )}
-      <FormError>
-        {error}
-      </FormError>
+      {error && (
+        <div className="mt-4">
+          <FormError>
+            {error}
+          </FormError>
+        </div>
+      )}
       {error && configured && (
         <Button
           type="button"

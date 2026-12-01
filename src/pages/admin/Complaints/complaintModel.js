@@ -1,3 +1,4 @@
+import { hasTwoDecimals } from '~/utils/validation/decimal'
 import * as yup from 'yup'
 import { isId } from '~/pages/admin/Merchants/merchantModel'
 import { dateRangeFilter, validRange } from '~/utils/format/dateRange'
@@ -16,11 +17,13 @@ export const snapshot = value => JSON.stringify(['version', 'id', 'orderId', 'cu
 export const canAct = (value, action) => (value[{ resolve: 'canResolve', reject: 'canReject', pay: 'canConfirmCompensation' }[action]] !== false) && (action === 'pay' ? value.status === 2 && value.compensationStatus === 1 && value.compensationAmount > 0 : value.status === 1)
 export const threadSnapshot = messages => JSON.stringify(messages.map(item => [item.id, item.content, item.imageUrls || [], item.videoUrls || []]))
 export const actionSchema = action => yup.object({
-  note: yup.string().trim().max(2000).when([], { is: () => action !== 'pay', then: schema => schema.required() }),
-  reference: yup.string().trim().max(120).when([], { is: () => action === 'pay', then: schema => schema.required() }),
-  responsibleParty: yup.string().oneOf(['', '1', '2', '3', '4']),
-  compensationLevel: yup.number().oneOf([0, 1, 2, 3, 4]).required(),
-  itemValue: yup.number().transform((value, original) => original === '' || original == null ? 0 : value).when('compensationLevel', { is: level => action === 'resolve' && level > 0, then: schema => schema.moreThan(0).max(100000000).test('precision', 'invalid', value => Number.isFinite(value) && Math.abs(value * 100 - Math.round(value * 100)) < 0.001) })
+  note: yup.string().trim().max(2000, action === 'reject' ? 'validationSync.rejection' : 'validationSync.resolution').when([], { is: () => action !== 'pay', then: schema => schema.required(action === 'reject' ? 'validationSync.rejection' : 'validationSync.resolution') }),
+  reference: yup.string().trim().max(120, 'validationSync.reference').when([], { is: () => action === 'pay', then: schema => schema.required('validationSync.reference') }),
+  responsibleParty: yup.string().oneOf(['', '1', '2', '3', '4'], 'validationSync.choice'),
+  compensationLevel: yup.number().typeError('validationSync.choice').oneOf([0, 1, 2, 3, 4], 'validationSync.choice').required('validationSync.choice'),
+  itemValue: yup.number().typeError('validationSync.itemValue').transform((value, original) => original === '' || original == null ? 0 : value).when('compensationLevel', { is: level => action === 'resolve' && level > 0, then: schema => schema.moreThan(0, 'validationSync.itemValue').max(100000000, 'validationSync.itemValue').test('precision', 'validationSync.itemValue', function () {
+    return hasTwoDecimals(this.originalValue)
+  }) })
 })
-export const messageSchema = yup.object({ content: yup.string().trim().required().max(2000) })
+export const messageSchema = yup.object({ content: yup.string().trim().required('validationSync.message').max(2000, 'validationSync.message') })
 export const severityClass = value => ({ 1: 'bg-blue-500/10 text-blue-700 dark:text-blue-300', 2: 'bg-amber-500/10 text-amber-700 dark:text-amber-300', 3: 'bg-red-500/10 text-red-700 dark:text-red-300' })[value]

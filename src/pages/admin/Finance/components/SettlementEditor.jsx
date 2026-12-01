@@ -150,7 +150,7 @@ export default function SettlementEditor({ merchants, defaultMerchant, onClose, 
                       role="alert"
                       className="text-xs text-destructive"
                     >
-                      {t('admin.finance.closedRange')}
+                      {t(errors[key]?.message || 'admin.finance.closedRange')}
                     </p>
                   )}
                 </label>

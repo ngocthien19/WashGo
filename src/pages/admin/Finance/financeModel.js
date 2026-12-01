@@ -1,3 +1,4 @@
+import { hasTwoDecimals } from '~/utils/validation/decimal'
 import * as yup from 'yup'
 import { validDay, vietnamToday, shiftDay, dateRangeFilter } from '~/utils/format/dateRange'
 import { isId } from '~/pages/admin/Merchants/merchantModel'
@@ -24,11 +25,13 @@ export const settlementFilter = query => {
 export const settlementSnapshot = value => JSON.stringify(['version', 'id', 'merchantId', 'periodFrom', 'periodTo', 'orderCount', 'grossRevenue', 'refundedAmount', 'netRevenue', 'commissionRate', 'commissionAmount', 'payoutAmount', 'pointsFunding', 'netCash', 'status', 'paymentReference', 'paidAt'].map(key => value[key] ?? null))
 export const commissionSnapshot = value => JSON.stringify(['merchantId', 'paidOrderCount', 'grossRevenue', 'refundedAmount', 'netRevenue', 'commissionRate', 'commissionAmount', 'payoutAmount', 'pointsFunding', 'platformCommissionAfterPoints', 'storageFeeIncome', 'cancellationFeeIncome'].map(key => value[key] ?? null))
 export const refundSnapshot = value => JSON.stringify(['version', 'id', 'orderId', 'customerId', 'amount', 'pointsAmount', 'rewardPointsReversed', 'isExcessPayment', 'originalPaymentTransactionId', 'reason', 'status', 'reviewNote', 'reviewedAt', 'refundReference', 'refundedAt'].map(key => value[key] ?? null))
-export const createSchema = yup.object({ merchantId: yup.string().required().test('id', 'invalid', isId), from: yup.string().required(), to: yup.string().required().test('range', 'invalid', function (value) {
+export const createSchema = yup.object({ merchantId: yup.string().required('admin.finance.chooseMerchant').test('id', 'admin.finance.chooseMerchant', isId), from: yup.string().required('validationSync.date').test('date', 'validationSync.date', validDay), to: yup.string().required('validationSync.date').test('range', 'admin.finance.closedRange', function (value) {
   return validFinanceRange(this.parent.from, value) && value < vietnamToday()
 }) })
-export const actionSchema = kind => yup.object({ text: yup.string().trim().max(['pay', 'confirmRefund'].includes(kind) ? 120 : 1000).when([], { is: () => kind !== 'approve', then: schema => schema.required() }) })
+export const actionSchema = kind => yup.object({ text: yup.string().trim().max(['pay', 'confirmRefund'].includes(kind) ? 120 : 1000, ['pay', 'confirmRefund'].includes(kind) ? 'validationSync.reference' : 'validationSync.financeNote').when([], { is: () => kind !== 'approve', then: schema => schema.required(['pay', 'confirmRefund'].includes(kind) ? 'validationSync.reference' : 'validationSync.financeNote') }) })
 export const actionAllowed = (kind, value) => kind === 'pay' ? value.status === 1 && value.payoutAmount > 0 : kind === 'confirmRefund' ? value.status === 2 : ['approve', 'reject'].includes(kind) ? value.status === 1 : false
 export const statusClass = status => status === 1 ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300' : status === 3 ? 'bg-red-500/10 text-red-700 dark:text-red-300' : 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
 
-export const reconcileSchema = yup.object({ rate: yup.number().transform((value, original) => original === '' ? NaN : value).required('admin.reconcile.rateRequired').typeError('admin.reconcile.rateRequired').min(0).max(100).test('precision', 'admin.reconcile.rateRequired', value => Number.isFinite(value) && Math.abs(value * 100 - Math.round(value * 100)) < 0.0001), evidence: yup.string().trim().min(10, 'admin.reconcile.evidenceRequired').max(1000).required(), confirmed: yup.boolean().oneOf([true], 'admin.reviews.confirmRequired') })
+export const reconcileSchema = yup.object({ rate: yup.number().transform((value, original) => original === '' ? NaN : value).required('admin.reconcile.rateRequired').typeError('admin.reconcile.rateRequired').min(0, 'validationSync.commission').max(100, 'validationSync.commission').test('precision', 'validationSync.commissionPrecision', function () {
+  return hasTwoDecimals(this.originalValue)
+}), evidence: yup.string().trim().min(10, 'validationSync.evidence').max(1000, 'validationSync.evidence').required('validationSync.evidence'), confirmed: yup.boolean().oneOf([true], 'admin.reviews.confirmRequired') })

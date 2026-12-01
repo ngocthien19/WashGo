@@ -174,7 +174,7 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
                             id={`lockereditor-${key}-error`}
                             className="text-xs text-destructive"
                           >
-                            {errors[key]?.type === 'server' ? t(errors[key].message) : t('admin.lockers.invalidField')}
+                            {t(errors[key]?.message || 'admin.lockers.invalidField')}
                           </span>
                         )}
                       </label>
@@ -378,7 +378,7 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
                         id={`lockereditor-${'boxCount'}-error`}
                         className="text-destructive"
                       >
-                        {errors.boxCount?.type === 'server' ? t(errors.boxCount.message) : t('admin.lockers.invalidField')}
+                        {t(errors.boxCount?.message || 'admin.lockers.invalidField')}
                       </span>
                     )}
                   </label>

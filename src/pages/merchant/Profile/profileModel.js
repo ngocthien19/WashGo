@@ -22,11 +22,11 @@ export const formatJoinedDate = (value, language) => {
 }
 
 export const merchantProfileSchema = (initialTaxCode = '') => yup.object({
-  businessName: yup.string().trim().required('merchant.shop.invalidFields').max(200, 'merchant.shop.invalidFields'),
-  address: yup.string().trim().required('merchant.shop.invalidFields').max(500, 'merchant.shop.invalidFields'),
-  city: yup.string().trim().required('merchant.shop.cityRequired').max(100, 'merchant.shop.cityRequired'),
-  phone: yup.string().trim().required('merchant.shop.invalidFields').matches(/^0[0-9]{9}$/, 'merchant.shop.invalidFields'),
-  openingHours: yup.string().trim().max(1000, 'merchant.shop.invalidFields'), openingSchedule: scheduleSchema,
+  businessName: yup.string().trim().required('validationSync.businessName').max(200, 'validationSync.businessName'),
+  address: yup.string().trim().required('validationSync.address').max(500, 'validationSync.address'),
+  city: yup.string().trim().required('validationSync.city').max(100, 'validationSync.city'),
+  phone: yup.string().trim().required('validationSync.phone').matches(/^0[0-9]{9}$/, 'validationSync.phone'),
+  openingHours: yup.string().trim().max(1000, 'validationSync.max1000'), openingSchedule: scheduleSchema,
   taxCode: yup.string().trim().test('tax-code', 'merchant.backendSync.invalidTaxCode', (value) => !value || value === initialTaxCode || /^\d{10}(-\d{3})?$/.test(value))
 })
 

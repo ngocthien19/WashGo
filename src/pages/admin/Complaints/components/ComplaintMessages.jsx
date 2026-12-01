@@ -155,7 +155,7 @@ export default function ComplaintMessages({ incident, onChanged }) {
                 role="alert"
                 className="text-sm text-destructive"
               >
-                {t('admin.complaints.invalidField')}
+                {t(errors.content?.message || 'admin.complaints.invalidField')}
               </span>
             )}
           </label>

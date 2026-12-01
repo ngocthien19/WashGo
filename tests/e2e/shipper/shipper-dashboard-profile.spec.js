@@ -1,7 +1,87 @@
 import { taskDto, securityRoutes } from '../helpers/shipperContracts'
 import { expect, test } from '@playwright/test'
 import { merchantSession } from '../helpers/merchantSession'
+import { mockAccountSessions, checkSessionControls } from '../helpers/accountSessions'
 const photo = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#c7d2fe"/></svg>')}`
+
+test('shipper profile uses Admin-style recent activity and ordered work/security sections with three colored header actions', async ({ page }) => {
+  const state = await setup(page, { dark: true })
+  Object.assign(state.profile, { canChangeWorkStatus: true, canGoOffline: true, merchantEmail: 'store@example.test', merchantAddress: '123 Test Street', createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' })
+  const rows = Array.from({ length: 6 }, (_, index) => ({ id: `activity-${index}`, module: 'Auth', action: index === 5 ? 'Logout' : 'Login', actorName: 'Alex Driver', actorRole: 'Shipper', resourceType: 'User', resourceCode: 'driver@example.test', occurredAt: '2026-12-01T01:00:00Z', result: index === 1 ? 2 : 1, changedFields: [], reason: 'Own activity', details: { status: 'Available', actorId: 'internal-actor-id' } }))
+  const queries = []
+  await page.route('**/api/shipper-profile/activities?**', route => {
+    const query = Object.fromEntries(new URL(route.request().url()).searchParams)
+    queries.push(query)
+    const offset = (Number(query.page) - 1) * Number(query.take)
+    return route.fulfill({ json: { succeeded: true, list: rows.slice(offset, offset + Number(query.take)), total: rows.length } })
+  })
+  await page.route('**/api/shipper-profile/work-status', route => {
+    const body = route.request().postDataJSON()
+    state.writes.push(body)
+    state.profile = { ...state.profile, status: body.status, revision: 'profile-v2' }
+    return route.fulfill({ json: { succeeded: true, data: state.profile } })
+  })
+  const adminRequests = []
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.startsWith('/api/admin/')) {
+      adminRequests.push(request.url())
+    }
+  })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto('/shipper/profile')
+  await expect(page.getByRole('heading', { name: 'Alex Driver', exact: true })).toBeVisible({ timeout: 15000 })
+  const header = page.locator('main header').first()
+  const actions = ['Refresh', 'Go offline', 'Edit profile'].map(name => header.getByRole('button', { name, exact: true }))
+  for (const action of actions) {
+    await expect(action).toBeEnabled()
+  }
+  const boxes = await Promise.all(actions.map(action => action.boundingBox()))
+  expect(boxes[0].x).toBeLessThan(boxes[1].x)
+  expect(boxes[1].x).toBeLessThan(boxes[2].x)
+  const colors = await Promise.all(actions.map(action => action.evaluate(element => getComputedStyle(element).color)))
+  expect(new Set(colors).size).toBe(3)
+  const activity = page.getByRole('heading', { name: 'Recent activity', exact: true }).locator('..')
+  await expect(page.locator('main aside').getByRole('heading', { name: 'Recent activity', exact: true })).toBeVisible()
+  await expect(activity.getByRole('listitem')).toHaveCount(5)
+  await expect(activity.getByText('driver@example.test', { exact: true })).toHaveCount(5)
+  await expect(activity.getByText('Failed', { exact: true })).toBeVisible()
+  const details = activity.getByRole('button', { name: 'Activity details', exact: true }).first()
+  await details.hover()
+  await expect(page.getByRole('tooltip')).toContainText('Activity details')
+  await details.click()
+  await expect(page.getByRole('dialog')).toContainText('Own activity')
+  await expect(page.getByRole('dialog')).not.toContainText('internal-actor-id')
+  await page.keyboard.press('Escape')
+  await activity.getByRole('button', { name: 'Next page', exact: true }).click()
+  await expect(activity.getByText('Auth · Logout', { exact: true })).toBeVisible()
+  expect(queries.at(-1)).toEqual({ page: '2', take: '5' })
+  const work = await page.getByRole('heading', { name: 'Work information', exact: true }).boundingBox()
+  const security = await page.getByRole('heading', { name: 'Account security', exact: true }).boundingBox()
+  expect(security.y).toBeGreaterThan(work.y)
+  await actions[1].click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('checkbox').check()
+  await dialog.getByRole('button', { name: 'Go offline', exact: true }).click()
+  await expect(header.getByRole('button', { name: 'Go available', exact: true })).toBeEnabled()
+  expect(state.writes).toHaveLength(1)
+  expect(state.writes[0]).toMatchObject({ status: 3, expectedRevision: 'profile-v1' })
+  expect(state.writes[0].operationId).toBeTruthy()
+  expect(adminRequests).toHaveLength(0)
+  await page.setViewportSize({ width: 375, height: 900 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('shipper manages sessions beside profile information like Admin', async ({ page }) => {
+  await setup(page, { dark: true })
+  const security = await mockAccountSessions(page)
+  await page.goto('/shipper/profile')
+  await checkSessionControls(page, security)
+  await page.setViewportSize({ width: 375, height: 900 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.getByRole('region', { name: 'Current sign-in session', exact: true }).getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page).toHaveURL('/')
+  expect(security.logouts).toEqual([{ refreshToken: 'mock-refresh' }])
+})
 
 for (const hasLegacyRating of [true, false]) {
   test(`profile omits shipper stars with ${hasLegacyRating ? 'legacy' : 'absent'} rating data`, async ({ page }) => {

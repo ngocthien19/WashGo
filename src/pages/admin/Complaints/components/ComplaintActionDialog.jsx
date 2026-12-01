@@ -196,7 +196,7 @@ export default function ComplaintActionDialog({ id, kind, onClose, onSaved }) {
                       role="alert"
                       className="text-sm text-destructive"
                     >
-                      {t('admin.complaints.invalidField')}
+                      {t((errors.reference || errors.note)?.message || 'admin.complaints.invalidField')}
                     </span>
                   )}
                 </label>
@@ -281,7 +281,7 @@ export default function ComplaintActionDialog({ id, kind, onClose, onSaved }) {
                               role="alert"
                               className="text-sm text-destructive"
                             >
-                              {t('admin.complaints.invalidValue')}
+                              {t(errors.itemValue?.message || 'admin.complaints.invalidValue')}
                             </span>
                           )}
                         </label>

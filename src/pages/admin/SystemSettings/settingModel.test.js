@@ -49,3 +49,7 @@ it('whitelists each complete command and detects stale settings and actual chang
   expect(settingChanges('sla', value, { ...value, depositWindowMinutes: '30' })).toEqual([])
   expect(settingSnapshot(value)).not.toBe(settingSnapshot({ ...value, updatedAt: '2026-11-08T00:00:00Z' }))
 })
+
+it('rejects excess decimal places without a rounding tolerance', async () => {
+  await expect(settingsSchema('commission').validate({ defaultCommissionRate: '20.000000001' })).rejects.toMatchObject({ path: 'defaultCommissionRate', message: 'admin.settings.precision' })
+})

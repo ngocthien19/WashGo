@@ -286,7 +286,7 @@ export default function FinanceRecordDialog({ kind, value: original, period, onC
                           role="alert"
                           className="text-sm text-destructive"
                         >
-                          {t('admin.finance.invalidField')}
+                          {t(errors.text?.message || 'admin.finance.invalidField')}
                         </span>
                       )}
                     </label>

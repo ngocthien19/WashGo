@@ -1,3 +1,4 @@
+import CurrentSession from '~/components/account/CurrentSession'
 import TruncatedText from '~/components/TruncatedText'
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -10,7 +11,7 @@ import AuditPanel from '../Audit/AuditPanel'
 import { formatDateTime } from '~/utils/format/formats'
 import { useTranslation } from 'react-i18next'
 import { useOutletContext } from 'react-router-dom'
-import { UserRound, Mail, Phone, ShieldCheck, CalendarDays, LogOut, Pencil, RefreshCw } from 'lucide-react'
+import { UserRound, Mail, Phone, ShieldCheck, CalendarDays, Pencil, RefreshCw } from 'lucide-react'
 import UserAvatar from '~/components/UserAvatar/UserAvatar'
 import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 import { Button } from '~/components/ui/button'
@@ -146,26 +147,10 @@ export default function ProfilePage() {
               ))}
             </dl>
             <AccountSecurity />
-            <div className="mt-7 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 p-5 dark:border-rose-900/60 dark:bg-rose-950/20">
-              <div>
-                <h2 className="flex items-center gap-2 font-bold">
-                  <LogOut className="size-5 text-primary" />
-                  {t('admin.profile.session')}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t('admin.profile.sessionNote')}
-                </p>
-              </div>
-              <Button
-                variant="destructive"
-                className="h-11 px-5 text-base font-semibold"
-                disabled={logoutPending}
-                onClick={logout}
-              >
-                <LogOut size={17} />
-                {t(logoutPending ? 'common.signingOut' : 'common.signOut')}
-              </Button>
-            </div>
+            <CurrentSession
+              onLogout={logout}
+              logoutPending={logoutPending}
+            />
           </section>
         </div>
       )}

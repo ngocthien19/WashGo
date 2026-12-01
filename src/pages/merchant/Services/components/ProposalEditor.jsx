@@ -135,7 +135,7 @@ export default function ProposalEditor({ service, onClose, onSaved }) {
                       role="alert"
                       className="mt-1 text-sm text-destructive"
                     >
-                      {t(['unitPrice', 'pricePerKg', 'pricePerItem'].includes(key) ? 'merchant.serviceSync.errors.InvalidPrice' : `merchant.services.invalid.${key}`)}
+                      {t(errors[key]?.message || 'validationSync.required')}
                     </p>
                   )}
                 </div>
@@ -166,7 +166,7 @@ export default function ProposalEditor({ service, onClose, onSaved }) {
                     id={`proposaleditor-${'categoryId'}-error`}
                     className="text-sm text-destructive"
                   >
-                    {t('categories.choose')}
+                    {t(errors.categoryId?.message || 'categories.choose')}
                   </span>
                 )}
               </div>
@@ -197,7 +197,7 @@ export default function ProposalEditor({ service, onClose, onSaved }) {
                       role="alert"
                       className="text-sm text-destructive"
                     >
-                      {t(`merchant.services.invalid.${key}`)}
+                      {t(errors[key]?.message || 'validationSync.required')}
                     </p>
                   )}
                 </div>

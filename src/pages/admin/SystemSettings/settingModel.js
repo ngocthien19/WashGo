@@ -1,3 +1,4 @@
+import { hasTwoDecimals } from '~/utils/validation/decimal'
 import * as yup from 'yup'
 
 export const settingGroups = {
@@ -19,7 +20,9 @@ export const settingGroups = {
   ]
 }
 export const settingFields = Object.values(settingGroups).flat()
-const number = field => yup.number().transform((value, original) => original === '' || original == null ? NaN : value).typeError('admin.settings.invalidNumber').required('admin.settings.invalidNumber').min(field.min, 'admin.settings.outOfRange').max(field.max, 'admin.settings.outOfRange').test('precision', field.decimal ? 'admin.settings.precision' : 'admin.settings.integer', value => field.decimal ? Math.abs(value * 100 - Math.round(value * 100)) < 1e-7 : Number.isInteger(value))
+const number = field => yup.number().transform((value, original) => original === '' || original == null ? NaN : value).typeError('admin.settings.invalidNumber').required('admin.settings.invalidNumber').min(field.min, 'admin.settings.outOfRange').max(field.max, 'admin.settings.outOfRange').test('precision', field.decimal ? 'admin.settings.precision' : 'admin.settings.integer', function (value) {
+  return field.decimal ? hasTwoDecimals(this.originalValue) : Number.isInteger(value)
+})
 export const settingsSchema = group => yup.object(Object.fromEntries(settingGroups[group].map(field => [field.key, number(field)]))).test('ordered', 'admin.settings.compensationOrder', function (value) {
   if (group !== 'penalty') {
     return true

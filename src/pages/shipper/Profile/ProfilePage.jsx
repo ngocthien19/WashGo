@@ -1,3 +1,4 @@
+import CurrentSession from '~/components/account/CurrentSession'
 import WorkStatusControl from './WorkStatusControl'
 import ShipperCapacity from '~/components/shippers/ShipperCapacity'
 import { hasShipperCapacity } from '~/utils/orders/shipperCapacity'
@@ -7,7 +8,7 @@ import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
-import { UserRound, Truck, Store, ShieldCheck, Pencil, RefreshCw, LogOut, Mail, Phone, Bike } from 'lucide-react'
+import { UserRound, Truck, Store, ShieldCheck, Pencil, RefreshCw, Mail, Phone, Bike, MapPin, CalendarDays, Clock } from 'lucide-react'
 import Reveal from '~/components/motion/Reveal'
 import UserAvatar from '~/components/UserAvatar/UserAvatar'
 import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
@@ -26,6 +27,10 @@ export default function ProfilePage() {
   const authUser = useSelector((state) => state.auth.user)
   const [editing, setEditing] = useState(false), [revision, setRevision] = useState(0)
   const user = profile.data || (profile.error && authUser ? { fullName: authUser.fullName, email: authUser.email, phone: authUser.phone, avatarUrl: authUser.avatar } : null)
+  const workContacts = user ? [[Mail, 'merchant.shop.email', user.merchantEmail],
+    [MapPin, 'merchant.shop.address', user.merchantAddress],
+    [CalendarDays, 'shipper.sync.joined', user.createdAt ? formatDateTime(user.createdAt) : null],
+    [Clock, 'shipper.sync.updated', user.updatedAt ? formatDateTime(user.updatedAt) : null]].filter(([, , value]) => value) : []
   useEffect(() => {
     document.title = `${t('shipper.nav.profile')} | WashGo`
   }, [t])
@@ -42,7 +47,7 @@ export default function ProfilePage() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button
-            variant="outline"
+            variant="outline-violet"
             className="h-11 px-5"
             onClick={() => {
               profile.retry(); setRevision(value => value + 1)
@@ -52,6 +57,13 @@ export default function ProfilePage() {
             <RefreshCw size={17} />
             {t('customer.orders.refresh')}
           </Button>
+          {profile.data && !profile.loading && (
+            <WorkStatusControl
+              key={profile.data.revision}
+              profile={profile.data}
+              onUpdated={profile.retry}
+            />
+          )}
           <Button
             className="h-11 px-5 text-base"
             disabled={!profile.data || profile.loading}
@@ -62,50 +74,46 @@ export default function ProfilePage() {
           </Button>
         </div>
       </header>
-      {profile.data && !profile.loading && (
-        <WorkStatusControl
-          key={profile.data.revision}
-          profile={profile.data}
-          onUpdated={profile.retry}
-        />
-      )}
       {profile.error && (
         <FormError>
           {profile.error === 'shipper.profileMissing' ? 'shipper.profileMissingHint' : profile.error}
         </FormError>
       )}
       {profile.loading || !user ? <ResourceFeedback {...profile} /> : (
-        <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-          <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            <div className="h-24 bg-gradient-to-br from-primary/15 to-primary/5" />
-            <div className="px-5 pb-6 text-center">
-              <UserAvatar
-                avatar={user.avatarUrl}
-                fullName={user.fullName}
-                alt={t('shipper.avatar')}
-                className="relative mx-auto -mt-12 size-24 rounded-2xl border-4 border-card text-2xl shadow-sm"
-              />
-              <h2 className="mt-4 break-words text-xl font-bold">
-                {user.fullName}
-              </h2>
-              <p className="mt-2 break-all text-sm text-muted-foreground">
-                {user.email}
-              </p>
-              <span className="mt-4 inline-flex rounded-full bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary">
-                {t('shipper.role')}
-              </span>
-            </div>
-            <dl className="grid gap-3 border-t border-border p-5 text-center">
-              <div>
-                <dt className="text-xs text-muted-foreground">
-                  {t('shipper.lifetime')}
-                </dt>
-                <dd className="mt-2 text-xl font-bold text-primary">
-                  {formatNumber(user.totalDeliveries)}
-                </dd>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)]">
+          <aside className="min-w-0 space-y-5">
+            <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+              <div className="h-24 bg-gradient-to-br from-primary/15 to-primary/5" />
+              <div className="px-5 pb-6 text-center">
+                <UserAvatar
+                  avatar={user.avatarUrl}
+                  fullName={user.fullName}
+                  alt={t('shipper.avatar')}
+                  className="relative mx-auto -mt-12 size-24 rounded-2xl border-4 border-card text-2xl shadow-sm"
+                />
+                <h2 className="mt-4 break-words text-xl font-bold">
+                  {user.fullName}
+                </h2>
+                <p className="mt-2 break-all text-sm text-muted-foreground">
+                  {user.email}
+                </p>
+                <span className="mt-4 inline-flex rounded-full bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary">
+                  {t('shipper.role')}
+                </span>
               </div>
-            </dl>
-          </section>
+              <dl className="grid gap-3 border-t border-border p-5 text-center">
+                <div>
+                  <dt className="text-xs text-muted-foreground">
+                    {t('shipper.lifetime')}
+                  </dt>
+                  <dd className="mt-2 text-xl font-bold text-primary">
+                    {formatNumber(user.totalDeliveries)}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            {profile.data && <ShipperActivities revision={revision} />}
+          </aside>
           <div className="min-w-0 space-y-5">
             <ShipperPanel
               title={t('shipper.account')}
@@ -138,7 +146,7 @@ export default function ProfilePage() {
               icon={Truck}
               tone="blue"
             >
-              <div className="mx-5 mt-5 flex items-center gap-4 rounded-xl border border-primary/10 bg-primary/3 p-4">
+              <div className="mx-5 mt-5 flex items-center gap-4 rounded-xl border border-teal-500/20 border-l-4 border-l-teal-500 bg-gradient-to-r from-teal-500/10 to-transparent p-4">
                 <ResourceThumbnail
                   urls={user.merchantImageUrls || []}
                   name={user.merchantName || t('shipper.merchant')}
@@ -171,44 +179,33 @@ export default function ProfilePage() {
                   </p>
                 </div>
               </div>
-              <div className="space-y-2 px-5 pt-4 text-sm text-muted-foreground">
-                {user.merchantEmail && (
-                  <p>
-                    <a
-                      className="hover:text-primary hover:underline"
-                      href={`mailto:${user.merchantEmail}`}
-                    >
-                      {user.merchantEmail}
-                    </a>
-                  </p>
-                )}
-                {user.merchantAddress && (
-                  <p>
-                    {user.merchantAddress}
-                  </p>
-                )}
-                {user.createdAt && (
-                  <p>
-                    {t('shipper.sync.joined')}
-                    :
-                    {' '}
-                    {formatDateTime(user.createdAt)}
-                  </p>
-                )}
-                {user.updatedAt && (
-                  <p>
-                    {t('shipper.sync.updated')}
-                    :
-                    {' '}
-                    {formatDateTime(user.updatedAt)}
-                  </p>
-                )}
-              </div>
+              <dl className="grid gap-3 px-5 pt-5 sm:grid-cols-2">
+                {workContacts.map(([Icon, label, value]) => (
+                  <div
+                    key={label}
+                    className="min-w-0 rounded-xl border border-border/60 bg-muted/20 p-4"
+                  >
+                    <dt className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
+                      <Icon className="size-4 shrink-0 text-primary" />
+                      {t(label)}
+                    </dt>
+                    <dd className="break-words text-sm font-medium leading-6">
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
               <dl className="grid gap-4 p-5 sm:grid-cols-2">
                 {[[ShieldCheck, 'workState', typeof user.isActive === 'boolean' ? t(`merchant.shippers.active.${user.isActive}`) : null], [Truck, 'status', user.status ? t(`merchant.shippers.statuses.${user.status}`) : null]].map(([Icon, key, value]) => (
-                  <div key={key}>
+                  <div
+                    key={key}
+                    className="min-w-0 rounded-xl border border-primary/15 bg-primary/5 p-4"
+                  >
                     <dt className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
-                      <Icon size={16} />
+                      <Icon
+                        size={16}
+                        className="text-primary"
+                      />
                       {t(`shipper.${key}`)}
                     </dt>
                     <dd className="break-words font-semibold">
@@ -226,32 +223,13 @@ export default function ProfilePage() {
                 {t('shipper.workHint')}
               </p>
             </ShipperPanel>
-            <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5">
-              <div>
-                <h2 className="font-bold">
-                  {t('admin.profile.session')}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t('admin.profile.sessionNote')}
-                </p>
-              </div>
-              <Button
-                variant="destructive"
-                disabled={logoutPending}
-                onClick={logout}
-              >
-                <LogOut size={17} />
-                {t(logoutPending ? 'common.signingOut' : 'common.signOut')}
-              </Button>
-            </section>
+            <AccountSecurity revision={revision} />
+            <CurrentSession
+              onLogout={logout}
+              logoutPending={logoutPending}
+            />
           </div>
         </div>
-      )}
-      {profile.data && (
-        <>
-          <AccountSecurity revision={revision} />
-          <ShipperActivities revision={revision} />
-        </>
       )}
       {editing && profile.data && (
         <ProfileEditor

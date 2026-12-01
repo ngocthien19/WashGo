@@ -1,3 +1,4 @@
+import { hasTwoDecimals } from '~/utils/validation/decimal'
 import { scheduleSchema } from '~/components/OpeningSchedule/scheduleModel'
 import * as yup from 'yup'
 import { dateRangeFilter, validRange } from '~/utils/format/dateRange'
@@ -30,7 +31,7 @@ const required = yup.string().trim().required('accounts.validation.required')
 const optionalNumber = () => yup.number().transform((value, original) => original === '' || original === undefined ? undefined : value).typeError('accounts.validation.number')
 export const accountSchema = editing => yup.object({
   role: required.oneOf(ACCOUNT_ROLES),
-  fullName: required.min(2, 'accounts.validation.name').max(100, 'accounts.validation.name').matches(/^[^<>]*$/, 'accounts.validation.name'),
+  fullName: yup.string().when('role', { is: role => !editing && ['Merchant', 'Shipper'].includes(role), then: schema => schema.trim().required('validationSync.required').max(200, 'validationSync.businessName').when('role', { is: 'Shipper', then: field => field.max(100, 'validationSync.fullName') }), otherwise: () => required.min(2, 'accounts.validation.name').max(100, 'accounts.validation.name').matches(/^[^<>]*$/, 'accounts.validation.name') }),
   email: editing ? yup.string() : required.email('accounts.validation.email').max(100, 'accounts.validation.email'),
   phone: yup.string().trim().test('phone', 'accounts.validation.phone', function(value) {
     if (!value && editing) {
@@ -39,17 +40,23 @@ export const accountSchema = editing => yup.object({
     return /^0[0-9]{9}$/.test(value || '')
   }),
   openingSchedule: yup.mixed().when('role', { is: role => !editing && role === 'Merchant', then: () => scheduleSchema, otherwise: schema => schema.strip() }),
-  address: yup.string().when('role', { is: role => !editing && role === 'Merchant', then: () => required.max(500, 'accounts.validation.length') }),
-  city: yup.string().when('role', { is: role => !editing && role === 'Merchant', then: () => required.max(100, 'accounts.validation.length') }),
+  address: yup.string().when('role', { is: role => !editing && role === 'Merchant', then: schema => schema.trim().required('validationSync.address').max(500, 'validationSync.address') }),
+  city: yup.string().trim().max(100, 'validationSync.max100'),
   latitude: optionalNumber().when('role', { is: role => !editing && role === 'Merchant', then: schema => schema.required('accounts.validation.required').min(-90, 'accounts.validation.coordinate').max(90, 'accounts.validation.coordinate') }),
   longitude: optionalNumber().when('role', { is: role => !editing && role === 'Merchant', then: schema => schema.required('accounts.validation.required').min(-180, 'accounts.validation.coordinate').max(180, 'accounts.validation.coordinate') }),
   merchantId: yup.string().when('role', { is: role => !editing && role === 'Shipper', then: () => required.test('merchant-id', 'accounts.validation.required', value => isId(value) && value !== '00000000-0000-0000-0000-000000000000') }),
-  vehiclePlate: yup.string().trim().uppercase().max(20, 'accounts.validation.length').when(['role', 'vehicleType'], { is: (role, vehicleType) => !editing && role === 'Shipper' && vehicleType !== 3, then: schema => schema.required('accounts.validation.required').matches(/^[0-9A-Z][0-9A-Z.\- ]{3,19}$/, 'accounts.validation.length') }),
-  vehicleType: yup.number().oneOf([1, 2, 3]),
-  depositAmount: optionalNumber().min(0, 'accounts.validation.number'),
-  commissionRate: optionalNumber().min(0, 'accounts.validation.number').max(100, 'accounts.validation.number'),
-  serviceRadiusKm: optionalNumber().integer('accounts.validation.number').min(1, 'accounts.validation.number').max(100, 'accounts.validation.number'),
-  maxCapacity: optionalNumber().integer('accounts.validation.number').min(1, 'accounts.validation.number')
+  vehiclePlate: yup.string().trim().uppercase().when('role', { is: role => !editing && role === 'Shipper', then: schema => schema.matches(/^[0-9A-Z][0-9A-Z.\- ]{3,19}$/, { message: 'validationSync.plate', excludeEmptyString: true }).when('vehicleType', { is: type => type !== 3, then: field => field.required('validationSync.plate') }) }),
+  vehicleType: yup.number().typeError('validationSync.choice').oneOf([1, 2, 3], 'validationSync.choice'),
+  depositAmount: optionalNumber().typeError('validationSync.deposit').min(0, 'validationSync.deposit').max(Math.floor(Number.MAX_SAFE_INTEGER / 100), 'validationSync.money').test('precision', 'validationSync.deposit', function () {
+    return hasTwoDecimals(this.originalValue)
+  }),
+  commissionRate: optionalNumber().typeError('validationSync.commission').min(0, 'validationSync.commission').max(100, 'validationSync.commission').test('precision', 'validationSync.commissionPrecision', function () {
+    return hasTwoDecimals(this.originalValue)
+  }),
+  serviceRadiusKm: optionalNumber().typeError('validationSync.radius').integer('validationSync.radius').min(1, 'validationSync.radius').max(100, 'validationSync.radius'),
+  maxCapacity: optionalNumber().typeError('validationSync.capacity').integer('validationSync.capacity').min(1, 'validationSync.capacity').max(100000, 'validationSync.capacity')
+}).test('merchant-coordinates', 'validationSync.coordinates', function (value) {
+  return editing || value.role !== 'Merchant' || value.latitude !== 0 || value.longitude !== 0 || this.createError({ path: 'latitude', message: 'validationSync.coordinates' })
 })
 export function accountPayload(values, editing, avatarUrl) {
   const common = { fullName: values.fullName.trim(), phone: values.phone.trim(), avatarUrl }
