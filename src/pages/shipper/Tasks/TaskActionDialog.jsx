@@ -141,6 +141,7 @@ function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown 
                   variant="ghost"
                   className={`h-12 min-w-28 rounded-none border-x-0 border-t-0 border-b-2 bg-transparent px-5 text-base hover:bg-transparent dark:hover:bg-transparent ${mode === 'pin' ? 'border-b-primary text-primary hover:text-primary' : 'border-b-transparent text-muted-foreground'}`}
                   aria-pressed={mode === 'pin'}
+                  data-animated-tab
                   onClick={() => changeMode('pin')}
                 >
                   PIN
@@ -150,6 +151,7 @@ function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown 
                   variant="ghost"
                   className={`h-12 min-w-28 rounded-none border-x-0 border-t-0 border-b-2 bg-transparent px-5 text-base hover:bg-transparent dark:hover:bg-transparent ${mode === 'qr' ? 'border-b-primary text-primary hover:text-primary' : 'border-b-transparent text-muted-foreground'}`}
                   aria-pressed={mode === 'qr'}
+                  data-animated-tab
                   onClick={() => changeMode('qr')}
                 >
                   QR

@@ -1,0 +1,60 @@
+/* Semantic tabs share one treatment; workspace sidebars are intentionally outside this scope. */
+:is([role="tab"], [data-animated-tab], [data-customer-nav]) {
+  position: relative;
+  border-bottom-color: transparent;
+}
+
+:is([role="tab"], [data-animated-tab], [data-customer-nav])::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--primary);
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 300ms ease-out;
+}
+
+:is([role="tab"], [data-animated-tab], [data-customer-nav]):is(:hover, :focus-visible):not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+  color: var(--primary);
+  background-color: transparent;
+}
+
+:is([role="tab"], [data-animated-tab], [data-customer-nav]):is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"], [data-active]) {
+  color: var(--primary);
+}
+
+:is([role="tab"], [data-animated-tab], [data-customer-nav]):is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"], [data-active])::after,
+:is([role="tab"], [data-animated-tab], [data-customer-nav]):is(:hover, :focus-visible):not(:disabled):not([aria-disabled="true"]):not([data-disabled])::after {
+  transform: scaleX(1);
+}
+
+[data-customer-nav]::after {
+  height: 3px;
+}
+
+[data-customer-nav]:focus-visible {
+  outline: none;
+}
+
+[data-customer-nav]:not([aria-current="page"]):focus-visible::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to top, color-mix(in srgb, var(--primary) 15%, transparent), transparent 80%);
+  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+}
+
+[data-customer-nav="mobile"]:focus-visible::before {
+  clip-path: none;
+  border-radius: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is([role="tab"], [data-animated-tab], [data-customer-nav])::after {
+    transition: none;
+  }
+}

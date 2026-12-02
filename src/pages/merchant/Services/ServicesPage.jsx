@@ -92,13 +92,13 @@ export default function ServicesPage() {
         <Tabs.List
           activateOnFocus
           aria-label={t('merchant.services.views')}
-          className="flex gap-4 overflow-x-auto border-b border-border"
+          className="flex min-w-0 flex-wrap gap-x-4 border-b border-border"
         >
           {[['catalog', Shirt], ['proposals', FileText]].map(([key, Icon]) => (
             <Tabs.Tab
               key={key}
               value={key}
-              className="-mb-px flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 border-b-2 border-transparent px-3 text-lg font-medium text-muted-foreground outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary data-active:border-primary data-active:text-primary"
+              className="flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 border-b-2 border-transparent px-3 text-lg font-medium text-muted-foreground outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary data-active:border-primary data-active:text-primary"
             >
               <Icon size={18} />
               {t(`merchant.services.tabs.${key}`)}

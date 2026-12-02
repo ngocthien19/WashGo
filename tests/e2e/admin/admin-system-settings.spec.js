@@ -2,6 +2,18 @@ import { adminUpgradeMocks } from '../helpers/adminUpgradeMocks'
 import { expect, test } from '@playwright/test'
 import { merchantSession } from '../helpers/merchantSession'
 import { systemSettingsFixture } from '../../../src/test/fixtures/systemSettings'
+import { checkAnimatedTab } from '../helpers/animatedTabs'
+
+test('Admin tabs share animated underlines without changing sidebar links', async ({ page }) => {
+  await setup(page)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const read = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/system-setting'))
+  await page.goto('/admin/settings')
+  await read
+  const active = page.locator('[role="tab"][aria-selected="true"]')
+  await checkAnimatedTab(page, active, page.getByRole('tab', { name: 'Default commission', exact: true }))
+  expect(await page.locator('aside a').first().evaluate(element => getComputedStyle(element, '::after').content)).toBe('none')
+})
 
 test('Admin no longer exposes global Shipper dispatch settings', async ({ page }) => {
   const state = await setup(page)

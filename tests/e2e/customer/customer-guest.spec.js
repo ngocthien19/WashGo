@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { checkAnimatedTab } from '../helpers/animatedTabs'
 
 const service = { id: 'guest-service', name: 'Guest laundry', code: 'WASH', unit: 'piece', unitPrice: 30000, serviceType: 1, imageUrls: [] }
 const locker = { id: 'guest-locker', name: 'Guest locker', address: '123 Public Street', city: 'City', availableSlotCount: 1, slots: [{ id: 'slot', slotNumber: 1, size: 1, status: 1 }] }
@@ -94,6 +95,26 @@ test.describe('Customer touch appearance controls', () => {
     expect((await drawer.boundingBox()).height).toBeLessThanOrEqual(480)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
+})
+
+test('Customer navigation shares animated underlines and highlights keyboard focus like the active page', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const catalogRead = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/customer/services/filter'))
+  await page.goto('/')
+  await catalogRead
+  const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true })
+  const home = nav.getByRole('link', { name: 'Home', exact: true })
+  const create = nav.getByRole('link', { name: 'Create an order', exact: true })
+  await checkAnimatedTab(page, home, create)
+  await home.focus()
+  await page.keyboard.press('Tab')
+  await expect(create).toBeFocused()
+  expect(await create.evaluate(element => getComputedStyle(element, '::before').clipPath)).toBe('polygon(12% 0px, 88% 0px, 100% 100%, 0px 100%)')
+  expect(await create.evaluate(element => getComputedStyle(element, '::before').backgroundImage)).not.toBe('none')
+  await expect(home).toHaveAttribute('aria-current', 'page')
+  await expect(home.locator('[style*="clip-path"]')).toBeVisible()
 })
 
 test('Customer header scroll progress follows the page in both themes and resets on navigation', async ({ page }) => {

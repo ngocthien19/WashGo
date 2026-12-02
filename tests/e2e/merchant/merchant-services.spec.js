@@ -1,6 +1,7 @@
 import { expectFixedDialog } from '../helpers/dialogLayout'
 import { test, expect } from '@playwright/test'
 import { merchantSession } from '../helpers/merchantSession'
+import { checkAnimatedTab } from '../helpers/animatedTabs'
 
 const id = '77777777-7777-4777-8777-777777777777'
 const proposalId = '88888888-8888-4888-8888-888888888888'
@@ -20,9 +21,18 @@ test('Merchant service tabs fit their labels and category stays with search', as
   await page.goto('/merchant/services')
   const tabs = page.getByRole('tablist')
   const tab = page.getByRole('tab', { name: 'Service catalog', exact: true })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await checkAnimatedTab(page, tab, page.getByRole('tab', { name: 'My proposals', exact: true }))
   const listBox = await tabs.boundingBox()
   const tabBox = await tab.boundingBox()
   expect(tabBox.width).toBeLessThan(listBox.width / 2)
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 960 })
+    expect(await tabs.evaluate(element => ({ vertical: element.scrollHeight > element.clientHeight, horizontal: element.scrollWidth > element.clientWidth }))).toEqual({ vertical: false, horizontal: false })
+    for (const item of await tabs.getByRole('tab').all()) {
+      await expect(item).toBeVisible()
+    }
+  }
   const category = page.getByRole('combobox', { name: 'Category', exact: true })
   await expect(category).toBeEnabled()
   await expect(category.locator('xpath=ancestor::section').getByRole('search')).toBeVisible()
