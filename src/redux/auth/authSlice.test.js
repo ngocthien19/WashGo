@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import reducer, { setSession, clearSession, updateCustomerIdentity } from './authSlice'
+import reducer, { setSession, clearSession, updateCustomerIdentity, dismissCustomerProfileReminder } from './authSlice'
 
 describe('customer identity synchronization', () => {
   const session = reducer(undefined, setSession({
@@ -29,4 +29,13 @@ describe('customer identity synchronization', () => {
     expect(reducer(cleared, setSession(session))).toEqual(session)
     expect(reducer(session, clearSession({ signedOut: true }))).toMatchObject({ signedOut: true, accessToken: null })
   })
+})
+
+it('preserves Google reminder state through refresh and clears it on logout or account change', () => {
+  const google = reducer(undefined, setSession({ user: { id: 'customer-1', role: 'Customer' }, accessToken: 'access', customerProfileReminder: true }))
+  const dismissed = reducer(google, dismissCustomerProfileReminder())
+  const refreshed = reducer(dismissed, setSession({ user: google.user, accessToken: 'refreshed' }))
+  expect(refreshed).toMatchObject({ customerProfileReminder: true, customerProfileReminderDismissed: true, accessToken: 'refreshed' })
+  expect(reducer(refreshed, clearSession())).not.toHaveProperty('customerProfileReminder')
+  expect(reducer(refreshed, setSession({ user: { id: 'other', role: 'Customer' }, accessToken: 'new' }))).not.toHaveProperty('customerProfileReminder')
 })

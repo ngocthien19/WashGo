@@ -54,7 +54,7 @@ export default function ServiceTerms({ children, guest = false }) {
     <>
       {children(() => {
         setManual(true); setError(''); setConfirmedVersion(null); resource.retry()
-      })}
+      }, { ready: !!policy && !policy.requiresAcceptance && !open })}
       <Dialog
         open={open}
         onOpenChange={(next) => {
