@@ -50,6 +50,14 @@
     "yup": "^1.7.1",
     "zxing-wasm": "^3.1.6"
   },
+  "overrides": {
+    "@microsoft/signalr": {
+      "ws": "^7.5.14"
+    },
+    "engine.io-client": {
+      "ws": "^8.23.0"
+    }
+  },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
     "@playwright/test": "^1.64.1",
