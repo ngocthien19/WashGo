@@ -17,6 +17,11 @@ export default function MerchantLayout() {
       profileHref={MERCHANT_ROUTES.PROFILE}
       notificationsHref={MERCHANT_ROUTES.NOTIFICATIONS}
       resolveNotificationHref={merchantNotificationHref}
+      accountIdentity={profile.data ? {
+        id: profile.data.id,
+        fullName: profile.data.businessName,
+        avatar: profile.data.imageUrls?.[0] || null
+      } : undefined}
       context={{ profile }}
     />
   )
