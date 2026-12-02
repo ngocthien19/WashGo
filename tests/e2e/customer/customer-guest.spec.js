@@ -363,6 +363,40 @@ test('Home locker map and list remain usable after their slide-in animation', as
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280)
 })
 
+test('service and locker images and names open details on Home and catalog pages', async ({ page }) => {
+  await setup(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [path, names] of [['/', [service.name, locker.name]], ['/services', [service.name]], ['/lockers', [locker.name]]]) {
+    const catalogReads = names.map(name => page.waitForResponse(response => new URL(response.url()).pathname.endsWith(name === service.name ? '/customer/services/filter' : '/customer/lockers')))
+    await page.goto(path)
+    await Promise.all(catalogReads)
+    for (const name of names) {
+      const card = page.locator('article').filter({ has: page.getByRole('heading', { name, exact: true }) }).first()
+      const image = card.getByRole('button', { name, exact: true }).first()
+      const title = card.locator('h3').getByRole('button', { name, exact: true })
+      await expect(image).toHaveCSS('cursor', 'pointer')
+      await expect(title).toHaveCSS('cursor', 'pointer')
+      const color = await title.evaluate(element => getComputedStyle(element).color)
+      await title.hover()
+      await expect.poll(() => title.evaluate(element => getComputedStyle(element).color)).not.toBe(color)
+      await image.click()
+      await expect(page.getByRole('dialog')).toContainText(name)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toBeHidden()
+      await expect(image).toBeFocused()
+      await title.click()
+      await expect(page.getByRole('dialog')).toContainText(name)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toBeHidden()
+      await expect(title).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('dialog')).toContainText(name)
+      await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
+      await expect(page.getByRole('dialog')).toBeHidden()
+    }
+  }
+})
+
 test('service cards stay compact with square images and usable actions on narrow screens', async ({ page }) => {
   // Measure responsive geometry without waiting for offscreen entrance animations.
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -377,7 +411,9 @@ test('service cards stay compact with square images and usable actions on narrow
     succeeded: true, currentPage: 1, totalPages: 1, total: catalog.length, list: catalog
   } }))
   for (const path of ['/', '/services']) {
+    const servicesRead = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/customer/services/filter'))
     await page.goto(path)
+    await servicesRead
     const cards = page.locator('#services article')
     await expect(cards).toHaveCount(4)
     for (const width of [320, 390, 768, 1440]) {
@@ -399,7 +435,7 @@ test('service cards stay compact with square images and usable actions on narrow
         await expect(card.getByText(catalog[0].description, { exact: true })).toHaveCSS('-webkit-line-clamp', '2')
         const image = await card.locator('.aspect-square').boundingBox()
         expect(Math.abs(image.width - image.height)).toBeLessThan(1)
-        const action = await card.getByRole('button').boundingBox()
+        const action = await card.getByRole('button', { name: /View details for/ }).boundingBox()
         expect(action.width).toBeGreaterThanOrEqual(44)
         expect(action.height).toBeGreaterThanOrEqual(44)
       }
@@ -408,7 +444,7 @@ test('service cards stay compact with square images and usable actions on narrow
       }
     }
     await page.setViewportSize({ width: 390, height: 844 })
-    await cards.first().getByRole('button').click()
+    await cards.first().getByRole('button', { name: /View details for/ }).click()
     await expect(page.getByRole('dialog')).toContainText('Guest laundry')
     await page.keyboard.press('Escape')
   }
