@@ -30,7 +30,13 @@ export default function ServiceGrid({ services, className, featured = false, sli
             } : {})}
             className={cn('group relative flex w-full min-w-0 max-w-[17rem] flex-col overflow-hidden rounded-2xl border border-border bg-card p-2.5 shadow-sm transition-[border-color,box-shadow,translate] delay-0 duration-200 ease-in-out hover:border-primary/45 hover:shadow-lg hover:shadow-primary/7 motion-safe:hover:-translate-y-1 motion-reduce:transition-none sm:p-3.5', featured && 'py-3.5 sm:py-5')}
           >
-            <div className={cn('relative mx-auto mb-2.5 w-full', featured ? 'max-w-56' : 'max-w-52')}>
+            <button
+              type="button"
+              aria-label={service.name}
+              aria-haspopup="dialog"
+              onClick={() => setSelectedId(service.id)}
+              className={cn('relative mx-auto mb-2.5 block w-full cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2', featured ? 'max-w-56' : 'max-w-52')}
+            >
               <ResourceThumbnail
                 urls={catalogImages(service)}
                 name={service.name}
@@ -39,9 +45,16 @@ export default function ServiceGrid({ services, className, featured = false, sli
               <span className="absolute left-1.5 top-1.5 max-w-[calc(100%-0.75rem)] truncate rounded-full border border-border/60 bg-card/95 px-2 py-1 text-[11px] font-medium text-foreground shadow-sm sm:left-2 sm:top-2 sm:text-xs">
                 {service.categoryName || t(SERVICE_TYPES.find((type) => type.value === String(service.serviceType))?.label || 'customer.laundry')}
               </span>
-            </div>
+            </button>
             <h3 className="truncate text-sm font-bold leading-5 sm:text-base sm:leading-6">
-              {service.name}
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setSelectedId(service.id)}
+                className="block w-full cursor-pointer truncate text-left transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none"
+              >
+                {service.name}
+              </button>
             </h3>
             <p className="mt-1 min-h-10 line-clamp-2 break-words text-sm leading-5 text-muted-foreground [overflow-wrap:anywhere]">
               {service.description}

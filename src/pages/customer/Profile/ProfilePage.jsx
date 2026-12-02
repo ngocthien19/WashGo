@@ -1,5 +1,6 @@
 import Breadcrumb from '~/components/Breadcrumb/Breadcrumb'
 import { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { UserRound } from 'lucide-react'
 import { customerProfileApi } from '~/apis/customer/customerProfileApi'
@@ -11,6 +12,7 @@ import ProfileEditor from './components/ProfileEditor'
 
 export default function ProfilePage() {
   const { t } = useTranslation()
+  const location = useLocation()
   const { data, loading, error, retry } = useCatalogResource(customerProfileApi.getProfile)
   useEffect(() => {
     document.title = t('customer.profile.pageTitle')
@@ -46,6 +48,7 @@ export default function ProfilePage() {
             <ProfileEditor
               key={data.id}
               profile={data}
+              focusPhone={location.state?.focusField === 'phone'}
             />
           </>
         )}

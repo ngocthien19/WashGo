@@ -23,7 +23,7 @@ import CurrentSession from '~/components/account/CurrentSession'
 
 const AddressPickerDialog = lazy(() => import('~/components/maps/AddressPickerDialog'))
 
-export default function ProfileEditor({ profile }) {
+export default function ProfileEditor({ profile, focusPhone = false }) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const [saved, setSaved] = useState(profile)
@@ -35,10 +35,19 @@ export default function ProfileEditor({ profile }) {
   const request = useRef(null)
   const uploaded = useRef(null)
   const saving = useRef(false)
-  const { register, handleSubmit, reset, setValue, setError, clearErrors, formState: { errors, isDirty, isSubmitting } } = useForm({
+  const phoneFocused = useRef(false)
+  const { register, handleSubmit, reset, setValue, setError, setFocus, clearErrors, formState: { errors, isDirty, isSubmitting } } = useForm({
     resolver: yupResolver(profileSchema), defaultValues: getProfileValues(profile)
   })
   const changed = isDirty || !!file || (removed && !!saved.avatarUrl)
+
+  useEffect(() => {
+    if (focusPhone && !phoneFocused.current) {
+      phoneFocused.current = true
+      setFocus('phone')
+      document.getElementById('phone')?.scrollIntoView({ behavior: 'instant', block: 'center' })
+    }
+  }, [focusPhone, setFocus])
 
   useEffect(() => {
     dispatch(updateCustomerIdentity(profile))
@@ -166,6 +175,7 @@ export default function ProfileEditor({ profile }) {
                 <FormField
                   register={register}
                   name="phone"
+                  placeholder="profileCompletion.phonePlaceholder"
                   type="tel"
                   required
                   label="auth.phoneNumber"
@@ -215,6 +225,7 @@ export default function ProfileEditor({ profile }) {
                 <FormField
                   register={register}
                   name="address"
+                  placeholder="profileCompletion.addressPlaceholder"
                   required
                   label="customer.profile.address"
                   hint="customer.profile.addressHint"
@@ -225,6 +236,7 @@ export default function ProfileEditor({ profile }) {
                 <FormField
                   register={register}
                   name="city"
+                  placeholder="profileCompletion.cityPlaceholder"
                   required
                   label="customer.provinceCity"
                   hint="customer.addressMap.currentStructure"

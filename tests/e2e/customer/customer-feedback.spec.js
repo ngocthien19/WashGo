@@ -47,7 +47,7 @@ test('guests see released reviews, summary and photos without signing in', async
   await expect(section.getByText('Careful laundry 1', { exact: true })).toBeVisible()
   await expect.poll(() => state.imageAuth.length).toBeGreaterThan(0)
   expect(state.imageAuth.every(value => value === undefined)).toBe(true)
-  await section.getByRole('button', { name: 'View all reviews', exact: true }).click()
+  await section.getByRole('button', { name: 'View all', exact: true }).click()
   await expect(page.getByRole('dialog')).toContainText('Careful laundry 1')
 })
 
@@ -86,7 +86,7 @@ test('Home previews up to fifteen reviews and View all opens server filters and 
   await section.getByRole('button', { name: 'Photo 1', exact: true }).click()
   await expect(page.getByRole('dialog').locator('img[src^="blob:"]')).toBeVisible()
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
-  await section.getByRole('button', { name: 'View all reviews', exact: true }).click()
+  await section.getByRole('button', { name: 'View all', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'All reviews', exact: true })
   await expect(dialog.getByText('20 reviews found', { exact: true })).toBeVisible()
   await expect(dialog.locator('li')).toHaveCount(10)
@@ -118,7 +118,7 @@ test('Home previews up to fifteen reviews and View all opens server filters and 
   await page.keyboard.press('Escape')
   await expect(dialog).not.toBeVisible()
   await expect(section.getByText('20 published reviews', { exact: true })).toBeVisible()
-  await expect(section.getByRole('button', { name: 'View all reviews', exact: true })).toBeFocused()
+  await expect(section.getByRole('button', { name: 'View all', exact: true })).toBeFocused()
 })
 
 test('reviews change only through dots and chevrons, with clickable controls over the cards', async ({ page }) => {

@@ -10,6 +10,7 @@ import CustomerChatbot from '~/components/customer/chatbot/CustomerChatbot'
 import { useSelector } from 'react-redux'
 import CustomerPageGlow from '~/components/customer/SectionGlow/CustomerPageGlow'
 import { CUSTOMER_ROUTES } from '~/utils/config/constants'
+import ProfileCompletionReminder from '~/components/customer/profile/ProfileCompletionReminder'
 
 export default function CustomerLayout() {
   const { t } = useTranslation()
@@ -20,7 +21,7 @@ export default function CustomerLayout() {
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [pathname])
-  const content = (openTerms) => (
+  const content = (openTerms, { ready = false } = {}) => (
     <div className="flex min-h-dvh flex-col bg-background text-foreground [--customer-header-offset:7rem] print:min-h-0 print:bg-white print:text-black">
       <a
         href="#main-content"
@@ -45,6 +46,12 @@ export default function CustomerLayout() {
         <CustomerChatbot
           key={userId}
           onOpenTerms={openTerms}
+        />
+      )}
+      {signedIn && (
+        <ProfileCompletionReminder
+          key={`profile-${userId}`}
+          blocked={!ready}
         />
       )}
     </div>

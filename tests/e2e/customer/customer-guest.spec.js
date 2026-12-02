@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { checkAnimatedTab } from '../helpers/animatedTabs'
 
 const service = { id: 'guest-service', name: 'Guest laundry', code: 'WASH', unit: 'piece', unitPrice: 30000, serviceType: 1, imageUrls: [] }
 const locker = { id: 'guest-locker', name: 'Guest locker', address: '123 Public Street', city: 'City', availableSlotCount: 1, slots: [{ id: 'slot', slotNumber: 1, size: 1, status: 1 }] }
@@ -94,6 +95,26 @@ test.describe('Customer touch appearance controls', () => {
     expect((await drawer.boundingBox()).height).toBeLessThanOrEqual(480)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
+})
+
+test('Customer navigation shares animated underlines and highlights keyboard focus like the active page', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const catalogRead = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/customer/services/filter'))
+  await page.goto('/')
+  await catalogRead
+  const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true })
+  const home = nav.getByRole('link', { name: 'Home', exact: true })
+  const create = nav.getByRole('link', { name: 'Create an order', exact: true })
+  await checkAnimatedTab(page, home, create)
+  await home.focus()
+  await page.keyboard.press('Tab')
+  await expect(create).toBeFocused()
+  expect(await create.evaluate(element => getComputedStyle(element, '::before').clipPath)).toBe('polygon(12% 0px, 88% 0px, 100% 100%, 0px 100%)')
+  expect(await create.evaluate(element => getComputedStyle(element, '::before').backgroundImage)).not.toBe('none')
+  await expect(home).toHaveAttribute('aria-current', 'page')
+  await expect(home.locator('[style*="clip-path"]')).toBeVisible()
 })
 
 test('Customer header scroll progress follows the page in both themes and resets on navigation', async ({ page }) => {
@@ -363,6 +384,40 @@ test('Home locker map and list remain usable after their slide-in animation', as
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280)
 })
 
+test('service and locker images and names open details on Home and catalog pages', async ({ page }) => {
+  await setup(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [path, names] of [['/', [service.name, locker.name]], ['/services', [service.name]], ['/lockers', [locker.name]]]) {
+    const catalogReads = names.map(name => page.waitForResponse(response => new URL(response.url()).pathname.endsWith(name === service.name ? '/customer/services/filter' : '/customer/lockers')))
+    await page.goto(path)
+    await Promise.all(catalogReads)
+    for (const name of names) {
+      const card = page.locator('article').filter({ has: page.getByRole('heading', { name, exact: true }) }).first()
+      const image = card.getByRole('button', { name, exact: true }).first()
+      const title = card.locator('h3').getByRole('button', { name, exact: true })
+      await expect(image).toHaveCSS('cursor', 'pointer')
+      await expect(title).toHaveCSS('cursor', 'pointer')
+      const color = await title.evaluate(element => getComputedStyle(element).color)
+      await title.hover()
+      await expect.poll(() => title.evaluate(element => getComputedStyle(element).color)).not.toBe(color)
+      await image.click()
+      await expect(page.getByRole('dialog')).toContainText(name)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toBeHidden()
+      await expect(image).toBeFocused()
+      await title.click()
+      await expect(page.getByRole('dialog')).toContainText(name)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toBeHidden()
+      await expect(title).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('dialog')).toContainText(name)
+      await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
+      await expect(page.getByRole('dialog')).toBeHidden()
+    }
+  }
+})
+
 test('service cards stay compact with square images and usable actions on narrow screens', async ({ page }) => {
   // Measure responsive geometry without waiting for offscreen entrance animations.
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -377,7 +432,9 @@ test('service cards stay compact with square images and usable actions on narrow
     succeeded: true, currentPage: 1, totalPages: 1, total: catalog.length, list: catalog
   } }))
   for (const path of ['/', '/services']) {
+    const servicesRead = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/customer/services/filter'))
     await page.goto(path)
+    await servicesRead
     const cards = page.locator('#services article')
     await expect(cards).toHaveCount(4)
     for (const width of [320, 390, 768, 1440]) {
@@ -399,7 +456,7 @@ test('service cards stay compact with square images and usable actions on narrow
         await expect(card.getByText(catalog[0].description, { exact: true })).toHaveCSS('-webkit-line-clamp', '2')
         const image = await card.locator('.aspect-square').boundingBox()
         expect(Math.abs(image.width - image.height)).toBeLessThan(1)
-        const action = await card.getByRole('button').boundingBox()
+        const action = await card.getByRole('button', { name: /View details for/ }).boundingBox()
         expect(action.width).toBeGreaterThanOrEqual(44)
         expect(action.height).toBeGreaterThanOrEqual(44)
       }
@@ -408,7 +465,7 @@ test('service cards stay compact with square images and usable actions on narrow
       }
     }
     await page.setViewportSize({ width: 390, height: 844 })
-    await cards.first().getByRole('button').click()
+    await cards.first().getByRole('button', { name: /View details for/ }).click()
     await expect(page.getByRole('dialog')).toContainText('Guest laundry')
     await page.keyboard.press('Escape')
   }
@@ -432,7 +489,7 @@ test('Home shows general lockers and all-locker view switches between all and ne
   await expect(home.getByText('Nearby Station 4', { exact: true })).toBeVisible()
   await expect(home.getByRole('button', { name: 'Use my location', exact: true })).toHaveCount(0)
   expect(calls.every(query => !('latitude' in query))).toBe(true)
-  await home.getByRole('button', { name: 'View all lockers', exact: true }).click()
+  await home.getByRole('button', { name: 'View all', exact: true }).click()
   const bottom = page.getByRole('region', { name: 'Locker search results', exact: true })
   await expect(page.getByRole('button', { name: 'Use my location', exact: true })).toHaveCount(1)
   await expect(page.getByRole('region', { name: 'Locker location map', exact: true })).toHaveCount(1)

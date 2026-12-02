@@ -63,15 +63,30 @@ export default function LockerResults({ lockers, position, animate = false, show
                 >
                   <article className={cn('min-w-0 rounded-2xl border bg-card p-4 shadow-sm transition-[border-color,box-shadow] delay-0 duration-200 ease-in-out hover:shadow-md motion-reduce:transition-none', selectedId === locker.id ? 'border-primary/60 ring-1 ring-primary/15' : 'border-border/70')}>
                     <div className="flex items-start gap-3">
-                      <ResourceThumbnail
-                        urls={catalogImages(locker)}
-                        name={locker.name}
-                        className="size-14"
-                      />
+                      <button
+                        type="button"
+                        aria-label={locker.name}
+                        aria-haspopup="dialog"
+                        onClick={() => setDetailId(locker.id)}
+                        className="shrink-0 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                      >
+                        <ResourceThumbnail
+                          urls={catalogImages(locker)}
+                          name={locker.name}
+                          className="size-14"
+                        />
+                      </button>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
                           <h3 className="text-base min-w-0 flex-1 line-clamp-2 font-semibold [overflow-wrap:anywhere]">
-                            {locker.name}
+                            <button
+                              type="button"
+                              aria-haspopup="dialog"
+                              onClick={() => setDetailId(locker.id)}
+                              className="w-full cursor-pointer text-left transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none"
+                            >
+                              {locker.name}
+                            </button>
                           </h3>
                           {distance && (
                             <span

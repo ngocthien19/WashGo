@@ -37,7 +37,7 @@ export default function GoogleSignInButton({ onSuccess, onError }) {
     setError('')
     try {
       const session = await authApi.googleLogin(credential)
-      onSuccess(session)
+      onSuccess({ ...session, customerProfileReminder: session.user?.role === 'Customer', customerProfileReminderDismissed: false, customerProfileComplete: undefined })
     } catch (err) {
       if (!onError?.(err)) {
         setError(getApiError(err))

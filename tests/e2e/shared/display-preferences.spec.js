@@ -383,7 +383,7 @@ test('home descriptions and locker actions remain readable while location belong
   await page.setViewportSize({ width: 375, height: 844 })
   await lockerSection.getByRole('button', { name: 'Details', exact: true }).scrollIntoViewIfNeeded()
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await lockerSection.getByRole('button', { name: 'View all lockers', exact: true }).click()
+  await lockerSection.getByRole('button', { name: 'View all', exact: true }).click()
   const location = page.getByRole('button', { name: 'Use my location', exact: true })
   await expect(location).toHaveCount(1)
   await expect(location).toHaveCSS('font-size', '16px')

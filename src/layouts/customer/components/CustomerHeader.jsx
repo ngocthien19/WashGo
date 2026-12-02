@@ -74,7 +74,8 @@ export default function CustomerHeader() {
             }
           }}
           aria-current={isActive(item.href) ? 'page' : undefined}
-          className={cn('relative whitespace-nowrap px-3 py-2.5 text-base font-medium no-underline hover:bg-primary/5 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring lg:px-1.5 xl:px-3', mobile ? 'rounded-xl' : 'flex items-center', UI_TRANSITIONS.BUTTON, isActive(item.href) && 'text-primary')}
+          data-customer-nav={mobile ? 'mobile' : 'desktop'}
+          className={cn('relative whitespace-nowrap px-3 py-2.5 text-base font-medium no-underline hover:text-primary lg:px-1.5 xl:px-3', mobile ? 'rounded-xl' : 'flex items-center', UI_TRANSITIONS.BUTTON, isActive(item.href) && 'text-primary')}
         >
           {isActive(item.href) && (
             <motion.span
@@ -87,7 +88,6 @@ export default function CustomerHeader() {
                 className={cn('absolute inset-0 bg-linear-to-t from-primary/15 via-primary/4 via-40% to-transparent to-80%', mobile && 'rounded-xl')}
                 style={mobile ? undefined : { clipPath: 'polygon(12% 0, 88% 0, 100% 100%, 0 100%)' }}
               />
-              <span className={cn('absolute inset-x-0 h-[3px] bg-primary', mobile ? 'bottom-0 rounded-full' : '-bottom-px')} />
             </motion.span>
           )}
           <span className="relative">
