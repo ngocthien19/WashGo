@@ -38,14 +38,13 @@ export default function NearbyLockers() {
               icon={MapPinned}
             />
           </ScrollAccent>
-          <div className="flex flex-wrap gap-3">
+          <div className="w-fit shrink-0">
             <Button
               render={<Link to={CUSTOMER_ROUTES.LOCKERS} />}
               nativeButton={false}
-              variant="secondary"
-              className="h-11 rounded-full px-5 text-base"
+              className="h-11 w-fit shrink-0 gap-2 rounded-full px-5 text-base"
             >
-              {t('customer.viewAllLockers')}
+              {t('customer.viewAll')}
               <ArrowRight className="transition-transform delay-0 duration-150 ease-out group-hover/button:translate-x-1 motion-reduce:transform-none motion-reduce:transition-none" />
             </Button>
           </div>

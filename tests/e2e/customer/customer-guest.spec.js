@@ -432,7 +432,7 @@ test('Home shows general lockers and all-locker view switches between all and ne
   await expect(home.getByText('Nearby Station 4', { exact: true })).toBeVisible()
   await expect(home.getByRole('button', { name: 'Use my location', exact: true })).toHaveCount(0)
   expect(calls.every(query => !('latitude' in query))).toBe(true)
-  await home.getByRole('button', { name: 'View all lockers', exact: true }).click()
+  await home.getByRole('button', { name: 'View all', exact: true }).click()
   const bottom = page.getByRole('region', { name: 'Locker search results', exact: true })
   await expect(page.getByRole('button', { name: 'Use my location', exact: true })).toHaveCount(1)
   await expect(page.getByRole('region', { name: 'Locker location map', exact: true })).toHaveCount(1)
