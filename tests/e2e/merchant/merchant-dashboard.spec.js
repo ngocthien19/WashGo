@@ -163,6 +163,40 @@ async function setup(page, options = {}) {
   return state
 }
 
+test('merchant account name and avatar follow the approved profile after refresh and navigation', async ({ page }) => {
+  const approved = { businessName: 'GIẶT SẤY AN NHIÊN', imageUrls: [] }
+  await setup(page, { profile: approved })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const read = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/merchant-profile'))
+  await page.goto('/merchant/profile')
+  await read
+  const account = page.getByRole('button', { name: 'Open account menu', exact: true })
+  await expect(account).toContainText(approved.businessName)
+  approved.businessName = 'Giặt Sấy An Nhiên'
+  approved.imageUrls = ['/uploads/approved-store.svg']
+  await page.route('**/uploads/approved-store.svg', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="blue"/></svg>' }))
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await expect(account).toContainText(approved.businessName)
+  await expect(account.locator('img')).toHaveAttribute('src', /approved-store\.svg$/)
+  await expect.poll(() => account.locator('img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0)
+  await account.click()
+  await expect(page.getByRole('menu')).toContainText(approved.businessName)
+  await expect(page.getByRole('menu')).not.toContainText('GIẶT SẤY AN NHIÊN')
+  await page.keyboard.press('Escape')
+  await page.getByRole('navigation', { name: 'Merchant navigation', exact: true }).getByRole('link', { name: 'Overview', exact: true }).click()
+  await expect(account).toContainText(approved.businessName)
+  await expect(account.locator('img')).toHaveAttribute('src', /approved-store\.svg$/)
+  await page.reload()
+  await expect(account).toContainText(approved.businessName)
+  await expect(account.locator('img')).toHaveAttribute('src', /approved-store\.svg$/)
+  approved.imageUrls = []
+  await page.getByRole('button', { name: 'Open account menu', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Store profile', exact: true }).click()
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await expect(account.locator('img')).toHaveCount(0)
+  await expect(account).toContainText(approved.businessName)
+})
+
 test('merchant manages account sessions like Admin without submitting shop profile changes', async ({ page }) => {
   const state = await setup(page, { dark: true })
   await page.goto('/merchant/profile')
@@ -180,7 +214,7 @@ test('merchant dashboard uses scoped server totals, charts, order preview and st
   const state = await setup(page)
   await page.goto('/merchant')
   await expect(page.getByRole('heading', { name: 'Store overview', exact: true })).toBeVisible({ timeout: 15000 })
-  await expect(page.getByText('WashGo Ben Thanh', { exact: true })).toBeVisible()
+  await expect(page.locator('main').getByText('WashGo Ben Thanh', { exact: true })).toBeVisible()
   await expect(page.getByRole('img', { name: 'Orders by status group' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Processing: 3', exact: true })).toBeVisible()
   await expect(page.getByText('400,000', { exact: false })).toBeVisible()

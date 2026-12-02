@@ -21,10 +21,12 @@ import { notify } from '~/utils/notifications/notifications'
 import { getApiError } from '~/utils/http/apiError'
 import { OrderRoleContext } from '~/components/orders/orderPresentation'
 
-export default function WorkspaceLayout({ navigation, homeHref, profileHref, notificationsHref, resolveNotificationHref, context, prefix = 'merchant', admin = false }) {
+export default function WorkspaceLayout({ navigation, homeHref, profileHref, notificationsHref, resolveNotificationHref, accountIdentity, context, prefix = 'merchant', admin = false }) {
   const navHref = (key) => navigation.find((item) => item[0] === key)?.[2]
   const { t } = useTranslation()
   const { user, refreshToken } = useSelector((state) => state.auth)
+  // Approved store details take precedence over the older login snapshot for presentation only.
+  const displayUser = accountIdentity?.id && accountIdentity.id === user?.id ? { ...user, ...accountIdentity } : user
   const dispatch = useDispatch()
   const { pathname } = useLocation()
   const { scrollYProgress } = useScroll({ trackContentSize: true })
@@ -158,18 +160,18 @@ export default function WorkspaceLayout({ navigation, homeHref, profileHref, not
                 )}
                 >
                   <UserAvatar
-                    avatar={user?.avatar}
-                    fullName={user?.fullName}
+                    avatar={displayUser?.avatar}
+                    fullName={displayUser?.fullName}
                   />
                   <span className="hidden max-w-40 truncate text-base font-semibold lg:inline">
-                    {user?.fullName || t('common.account')}
+                    {displayUser?.fullName || t('common.account')}
                   </span>
                   <ChevronDown size={14} />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
                   <div className="border-b border-border px-3 py-3">
                     <p className="truncate font-semibold">
-                      {user?.fullName}
+                      {displayUser?.fullName}
                     </p>
                     <p className="mt-1 break-all text-xs text-muted-foreground">
                       {user?.email}
