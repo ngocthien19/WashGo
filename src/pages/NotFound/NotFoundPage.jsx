@@ -5,13 +5,7 @@ import { ArrowRight, Home, Umbrella } from 'lucide-react'
 import Brand from '~/components/Brand/Brand'
 import { Button } from '~/components/ui/button'
 import { CUSTOMER_ROUTES } from '~/utils/config/constants'
-
-const drops = Array.from({ length: 24 }, (_, index) => ({
-  left: `${(index * 37 + 3) % 100}%`,
-  animationDelay: `${-(index % 9) * .7}s`,
-  animationDuration: `${2.8 + (index % 5) * .6}s`,
-  height: `${34 + (index % 4) * 14}px`
-}))
+import RainBackground from '~/components/motion/RainBackground'
 
 export default function NotFoundPage() {
   const { t } = useTranslation()
@@ -20,19 +14,7 @@ export default function NotFoundPage() {
   }, [t])
   return (
     <main className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-background text-foreground">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-      >
-        <div className="absolute -right-32 -top-32 size-[36rem] rounded-full bg-primary/8 blur-3xl" />
-        {drops.map((drop, index) => (
-          <span
-            key={index}
-            style={drop}
-            className="not-found-raindrop absolute -top-20 w-[1.5px] rounded-full bg-linear-to-b from-transparent via-primary/20 to-primary/50 dark:via-primary/10 dark:to-primary/30"
-          />
-        ))}
-      </div>
+      <RainBackground className="-z-10" />
       <div className="px-6 py-7 sm:px-10">
         <Brand
           to={CUSTOMER_ROUTES.HOME}

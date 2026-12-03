@@ -1,6 +1,12 @@
 import { createSlice } from '@reduxjs/toolkit'
 import { missingCustomerContact } from '~/utils/auth/customerProfileCompletion'
 const initialState = { user: null, accessToken: null, refreshToken: null, expiresAt: null }
+const passwordRequirement = (state, user) => {
+  const ids = (state.passwordChangePendingIds || []).filter(id => !(id === user?.id && user.requiresPasswordChange === false))
+  const pending = user?.id && ['Merchant', 'Shipper'].includes(user.role) && (user.requiresPasswordChange === true || (user.requiresPasswordChange === undefined && user.firstLogin === true))
+    ? [...new Set([...ids, user.id])] : ids
+  return pending.length ? { passwordChangePendingIds: pending } : {}
+}
 const authSlice = createSlice({
   name: 'auth', initialState,
   reducers: {
@@ -11,13 +17,30 @@ const authSlice = createSlice({
         customerProfileReminderDismissed: state.customerProfileReminderDismissed,
         customerProfileComplete: state.customerProfileComplete
       } : {}),
-      ...payload
+      ...payload,
+      ...passwordRequirement(state, payload.user)
     }),
     dismissCustomerProfileReminder: state => {
       state.customerProfileReminderDismissed = true
     },
     setUser: (state, { payload }) => {
+      const requirement = passwordRequirement(state, payload)
       state.user = payload
+      delete state.passwordChangePendingIds
+      Object.assign(state, requirement)
+    },
+    completeFirstPasswordChange: (state, { payload }) => {
+      if (payload.id !== state.user?.id || !['Merchant', 'Shipper'].includes(state.user?.role)) {
+        return
+      }
+      state.user.firstLogin = false
+      state.user.requiresPasswordChange = false
+      const pending = (state.passwordChangePendingIds || []).filter(id => id !== payload.id)
+      if (pending.length) {
+        state.passwordChangePendingIds = pending
+      } else {
+        delete state.passwordChangePendingIds
+      }
     },
     updateCustomerIdentity: (state, { payload }) => {
       if (state.user && payload.id && state.user.id === payload.id) {
@@ -29,12 +52,12 @@ const authSlice = createSlice({
         }
       }
     },
-    clearSession: (_, { payload }) => payload?.signedOut
+    clearSession: (state, { payload }) => ({ ...(payload?.signedOut
       ? { ...initialState, signedOut: true }
       : ['locked', 'deleted', 'sessionEnded'].includes(payload?.notice)
         ? { ...initialState, notice: payload.notice, ...(typeof payload.reason === 'string' && ['locked', 'deleted'].includes(payload.notice) ? { noticeReason: payload.reason.trim().slice(0, 1000) } : {}) }
-        : initialState
+        : initialState), ...passwordRequirement(state) })
   }
 })
-export const { setSession, setUser, updateCustomerIdentity, clearSession, dismissCustomerProfileReminder } = authSlice.actions
+export const { setSession, setUser, updateCustomerIdentity, clearSession, dismissCustomerProfileReminder, completeFirstPasswordChange } = authSlice.actions
 export default authSlice.reducer

@@ -23,6 +23,14 @@ authorizedAxios.interceptors.request.use((config) => {
 })
 authorizedAxios.interceptors.response.use((response) => response, async (error) => {
   const request = error.config
+  const authForRequest = session.getAuth()
+  if (request && !request.skipAuth && error.response?.status === 403
+    && error.response.data?.meta?.code === 'PasswordChangeRequired'
+    && ['Merchant', 'Shipper'].includes(authForRequest?.user?.role)
+    && authForRequest.accessToken && request.headers?.Authorization === `Bearer ${authForRequest.accessToken}`) {
+    session.setSession({ ...authForRequest, user: { ...authForRequest.user, requiresPasswordChange: true } })
+    throw error
+  }
   const accessIssue = accountAccessIssue(error)
   if (request && !request.skipAuth && accessIssue && session.getAuth()?.accessToken
     && request.headers?.Authorization === `Bearer ${session.getAuth().accessToken}`) {

@@ -13,6 +13,17 @@ beforeEach(() => {
   configureAxiosSession({ getAuth: () => auth, clearSession: clear, setSession: vi.fn() })
 })
 
+it('opens the required-password gate for a matching Merchant request without refreshing or signing out', async () => {
+  auth.user = { id: 'merchant', role: 'Merchant', requiresPasswordChange: false }
+  const save = vi.fn()
+  configureAxiosSession({ getAuth: () => auth, clearSession: clear, setSession: save })
+  const refresh = vi.spyOn(axios, 'post')
+  await expect(client.get('/merchant/profile', { adapter: config => failure(config, 403, { meta: { code: 'PasswordChangeRequired' } }) })).rejects.toBeTruthy()
+  expect(save).toHaveBeenCalledWith({ ...auth, user: { ...auth.user, requiresPasswordChange: true } })
+  expect(clear).not.toHaveBeenCalled()
+  expect(refresh).not.toHaveBeenCalled()
+})
+
 it.each(['Customer', 'Merchant', 'Shipper', 'Admin'])('ends an explicitly locked %s session without refreshing', async role => {
   auth.user = { role }
   const refresh = vi.spyOn(axios, 'post')
