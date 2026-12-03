@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test'
 
+// Public fixtures used exclusively by the mocked authentication routes below.
+const testCredentials = { current: 'TemporaryPass123', next: 'MyNewPassword123' }
+
 async function setup(page, role, firstLogin = true, required = firstLogin) {
   const user = { id: `first-${role}`, fullName: 'Assigned account', email: 'assigned@example.test', role }
   const state = { passwords: [], businessReads: [], passwordError: true, required }
@@ -32,7 +35,7 @@ async function setup(page, role, firstLogin = true, required = firstLogin) {
   })
   await page.goto('/login')
   await page.getByLabel('Email', { exact: true }).fill(user.email)
-  await page.getByLabel('Password', { exact: true }).fill('TemporaryPass123')
+  await page.getByLabel('Password', { exact: true }).fill(testCredentials.current)
   await page.locator('form').getByRole('button', { name: 'Sign in', exact: true }).click()
   return state
 }
@@ -52,22 +55,22 @@ for (const role of ['Merchant', 'Shipper']) {
     await page.goto(role === 'Merchant' ? '/merchant/orders' : '/shipper/profile')
     await expect(dialog).toBeVisible()
     expect(state.businessReads).toEqual([])
-    await dialog.getByLabel('Current password', { exact: true }).fill('TemporaryPass123')
-    await dialog.getByLabel('New password', { exact: true }).fill('MyNewPassword123')
+    await dialog.getByLabel('Current password', { exact: true }).fill(testCredentials.current)
+    await dialog.getByLabel('New password', { exact: true }).fill(testCredentials.next)
     await dialog.getByLabel('Confirm new password', { exact: true }).fill('Mismatch123')
     await dialog.getByRole('button', { name: 'Save changes', exact: true }).click()
     expect(state.passwords).toEqual([])
-    await dialog.getByLabel('Confirm new password', { exact: true }).fill('MyNewPassword123')
+    await dialog.getByLabel('Confirm new password', { exact: true }).fill(testCredentials.next)
     await dialog.getByRole('button', { name: 'Save changes', exact: true }).click()
     await expect(dialog.getByRole('alert')).toBeVisible()
     expect(state.businessReads).toEqual([])
     state.passwordError = false
     await dialog.getByRole('button', { name: 'Save changes', exact: true }).click()
     await expect(dialog).toHaveCount(0)
-    expect(state.passwords.at(-1)).toEqual({ currentPassword: 'TemporaryPass123', newPassword: 'MyNewPassword123', confirmNewPassword: 'MyNewPassword123', revokeOtherSessions: true })
+    expect(state.passwords.at(-1)).toEqual({ currentPassword: testCredentials.current, newPassword: testCredentials.next, confirmNewPassword: testCredentials.next, revokeOtherSessions: true })
     await expect.poll(() => state.businessReads.length).toBeGreaterThan(0)
     await expect.poll(() => page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('persist:root')).auth).passwordChangePendingIds || [])).toEqual([])
-    expect(await page.evaluate(() => localStorage.getItem('persist:root'))).not.toContain('MyNewPassword123')
+    expect(await page.evaluate(() => localStorage.getItem('persist:root'))).not.toContain(testCredentials.next)
     await page.reload()
     await expect(dialog).toHaveCount(0)
   })
