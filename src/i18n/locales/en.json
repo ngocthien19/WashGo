@@ -3295,6 +3295,7 @@
       "title": "My profile",
       "pageTitle": "My profile | WashGo",
       "description": "Manage your personal information and keep your address up to date.",
+      "edit": "Edit profile",
       "formTitle": "Personal information",
       "formHint": "Keep your contact details accurate so WashGo can take better care of you.",
       "loading": "Loading your profile...",

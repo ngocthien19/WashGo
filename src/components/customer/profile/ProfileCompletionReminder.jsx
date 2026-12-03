@@ -27,12 +27,7 @@ export default function ProfileCompletionReminder({ blocked = false }) {
   const dismiss = () => dispatch(dismissCustomerProfileReminder())
   const goToProfile = () => {
     dismiss()
-    if (pathname === CUSTOMER_ROUTES.PROFILE) {
-      document.getElementById('phone')?.focus({ preventScroll: true })
-      document.getElementById('phone')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' })
-    } else {
-      navigate(CUSTOMER_ROUTES.PROFILE, { state: { focusField: 'phone' } })
-    }
+    navigate(CUSTOMER_ROUTES.PROFILE, { state: { focusField: 'phone' } })
   }
   if (!incomplete || blocked) {
     return null

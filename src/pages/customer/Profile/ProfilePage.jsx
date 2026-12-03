@@ -46,7 +46,7 @@ export default function ProfilePage() {
         ) : (
           <>
             <ProfileEditor
-              key={data.id}
+              key={`${data.id}-${location.key}`}
               profile={data}
               focusPhone={location.state?.focusField === 'phone'}
             />
