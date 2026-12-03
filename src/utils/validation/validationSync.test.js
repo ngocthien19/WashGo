@@ -19,7 +19,7 @@ it.each([
   [accountSchema(false), 'commissionRate', { commissionRate: 0.001 }, 'commissionPrecision'],
   [accountSchema(false), 'maxCapacity', { maxCapacity: 100001 }, 'capacity'],
   [merchantProfileSchema(), 'phone', { phone: '1234567890' }, 'phone'],
-  [lockerSchema, 'boxCount', { boxCount: 1.5 }, 'boxes'],
+  [lockerSchema, 'boxGroups[0].count', { boxGroups: [{ count: 1.5, size: 2 }] }, 'boxes'],
   [lockerSchema, 'name', { name: 'x'.repeat(101) }, 'lockerName'],
   [proposalSchema, 'unitPrice', { unitPrice: 0 }, 'price'],
   [proposalSchema, 'pricePerKg', { pricePerKg: 10.123 }, 'price'],
