@@ -2,10 +2,10 @@ import RequiredMark from '~/components/ui/RequiredMark'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { hasCoordinates } from '~/utils/format/formats'
 import { lazy, Suspense, useCallback, useRef, useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { useForm, useWatch, useFieldArray } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useTranslation } from 'react-i18next'
-import { PanelsTopLeft, MapPinned, X, ArrowUp, ArrowDown, Save } from 'lucide-react'
+import { PanelsTopLeft, MapPinned, X, ArrowUp, ArrowDown, Save, Plus } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '~/components/ui/dialog'
 import { Input } from '~/components/ui/input'
 import { SelectField } from '~/components/ui/select'
@@ -17,9 +17,21 @@ import { notify } from '~/utils/notifications/notifications'
 import { adminLockerApi } from '~/apis/admin/adminLockerApi'
 import { lockerSchema, lockerDefaults, lockerPayload, lockerSnapshot, unknownLockerWrite, lockerFieldErrors } from '../lockerModel'
 import LockerDialogHeader from './LockerDialogHeader'
+import { groupKey } from '../lockerLayout'
 
 const AddressPicker = lazy(() => import('~/components/maps/AddressPickerDialog'))
 const locationKey = value => JSON.stringify(['address', 'city', 'latitude', 'longitude'].map(key => String(value[key]).trim()))
+const boxSizeStyles = {
+  1: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  2: 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300',
+  3: 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+}
+const layoutStatStyles = {
+  kept: 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  added: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  removed: 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+  total: 'border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300'
+}
 export default function LockerEditor({ locker, onClose, onSaved }) {
   const { t } = useTranslation()
   const originalIds = [...(locker?.merchants || [])].sort((a, b) => a.priority - b.priority).map(row => row.merchantId)
@@ -27,9 +39,14 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
   const [tab, setTab] = useState('basic'), [pending, setPending] = useState(false), [uncertain, setUncertain] = useState(false), [error, setError] = useState('')
   const [confirmedLocation, setConfirmedLocation] = useState(locker ? locationKey(lockerDefaults(locker)) : '')
   const locked = useRef(false)
+  const [layoutPlan, setLayoutPlan] = useState(null)
+  const editableLayout = locker?.canEditBoxLayout === true && typeof locker?.boxLayoutVersion === 'string' && !!locker.boxLayoutVersion.trim()
   const images = useImages(1, locker?.imageUrls || [])
-  const { register, handleSubmit, setValue, getValues, control, setError: setFieldError, clearErrors, formState: { errors } } = useForm({ resolver: yupResolver(lockerSchema), defaultValues: lockerDefaults(locker) })
+  const { register, handleSubmit, trigger, setValue, getValues, control, setError: setFieldError, clearErrors, formState: { errors } } = useForm({ resolver: yupResolver(lockerSchema), context: { editing: !!locker }, defaultValues: lockerDefaults(locker) })
   const values = useWatch({ control })
+  const groups = useFieldArray({ control, name: 'boxGroups' })
+  const layoutChanged = !!locker && groupKey(values.boxGroups) !== groupKey(lockerDefaults(locker).boxGroups)
+  const currentPlan = layoutPlan?.key === groupKey(values.boxGroups) ? layoutPlan.data : null
   const latitude = Number(values.latitude), longitude = Number(values.longitude)
   const lockerId = locker?.id
   const loadEligible = useCallback(signal => hasCoordinates({ latitude, longitude }) && (latitude !== 0 || longitude !== 0)
@@ -42,9 +59,33 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
       onClose()
     }
   }
+  const previewLayout = async () => {
+    if (locked.current || !editableLayout || !await trigger('boxGroups')) {
+      return
+    }
+    const selected = getValues('boxGroups').map(group => ({ size: Number(group.size), count: Number(group.count) }))
+    locked.current = true; setPending(true); setError(''); setLayoutPlan(null); clearErrors('boxGroups')
+    try {
+      const plan = await adminLockerApi.planLayout(locker.id, selected)
+      if (plan.boxLayoutVersion !== locker.boxLayoutVersion) {
+        setError('admin.lockers.changed'); return
+      }
+      setLayoutPlan({ key: groupKey(selected), data: plan })
+    } catch (failure) {
+      for (const [field, message] of lockerFieldErrors(failure)) {
+        setFieldError(field, { type: 'server', message })
+      }
+      setError(getApiError(failure))
+    } finally {
+      locked.current = false; setPending(false)
+    }
+  }
   const submit = async values => {
     if (locked.current || uncertain) {
       return
+    }
+    if (layoutChanged && (!editableLayout || !currentPlan)) {
+      setTab('boxes'); setError('lockerGroups.previewRequired'); return
     }
     if (locationKey(values) !== confirmedLocation) {
       setTab('basic'); setError('admin.lockers.mapRequired'); return
@@ -65,7 +106,7 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
       if (!await check()) {
         setError('admin.lockers.changed'); return
       }
-      const body = lockerPayload(values, locker, locker && !changedIds ? null : ids, urls)
+      const body = lockerPayload(values, locker, locker && !changedIds ? null : ids, urls, layoutChanged ? currentPlan : null)
       writing = true
       const saved = await adminLockerApi[locker ? 'update' : 'create'](body)
       notify.success(locker ? 'admin.lockers.updated' : 'admin.lockers.created'); onSaved(saved)
@@ -75,7 +116,10 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
         for (const [field, message] of fields) {
           setFieldError(field, { type: 'server', message })
         }
-        setTab(fields.some(([field]) => ['merchantIds'].includes(field)) ? 'merchants' : fields.some(([field]) => ['boxCount', 'defaultBoxSize'].includes(field)) ? 'boxes' : 'basic')
+        setTab(fields.some(([field]) => ['merchantIds'].includes(field)) ? 'merchants' : fields.some(([field]) => field.startsWith('boxGroups') || ['boxCount', 'defaultBoxSize'].includes(field)) ? 'boxes' : 'basic')
+      }
+      if (writing && failure.response?.status === 409) {
+        setLayoutPlan(null)
       }
       const unknown = writing && unknownLockerWrite(failure)
       setUncertain(unknown); setError(unknown ? 'admin.lockers.uncertain' : getApiError(failure))
@@ -114,7 +158,7 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
           noValidate
           className="mt-5 space-y-5"
           onSubmit={event => handleSubmit(submit, invalid => {
-            setTab('basic'); setError('admin.lockers.invalidFields'); if (invalid.boxCount || invalid.defaultBoxSize) {
+            setTab('basic'); setError('admin.lockers.invalidFields'); if (invalid.boxGroups) {
               setTab('boxes')
             }
           })(event)}
@@ -126,7 +170,7 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
               aria-label={t('admin.lockers.editorTabs')}
               className="flex gap-3 overflow-x-auto border-b border-border"
             >
-              {['basic', 'merchants', ...(!locker ? ['boxes'] : [])].map(key => (
+              {['basic', 'merchants', 'boxes'].map(key => (
                 <Button
                   key={key}
                   role="tab"
@@ -353,49 +397,177 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
               {tab === 'boxes' && (
                 <section className="space-y-4">
                   <p className="text-sm leading-6 text-muted-foreground">
-                    {t('admin.lockers.boxCreateHint')}
+                    {t(locker ? 'lockerGroups.editHint' : 'lockerGroups.hint')}
                   </p>
-                  <label className="grid gap-3 text-sm">
-                    <span>
-                      <span>
-                        {t('merchant.lockers.totalBoxes')}
-                        <RequiredMark />
-                      </span>
-                    </span>
-                    <Input
-                      aria-invalid={!!errors['boxCount']}
-                      aria-describedby={errors['boxCount'] ? `lockereditor-${'boxCount'}-error` : undefined}
-                      {...register('boxCount')}
-                      type="number"
-                      min="1"
-                      max="200"
-                      step="1"
-                      aria-label={t('merchant.lockers.totalBoxes')}
-                      className="h-11 rounded-xl text-base"
-                    />
-                    {errors.boxCount && (
-                      <span
-                        id={`lockereditor-${'boxCount'}-error`}
-                        className="text-destructive"
+                  {locker && !editableLayout && (
+                    <p
+                      role="status"
+                      className="rounded-xl bg-muted p-4 text-sm"
+                    >
+                      {t('lockerGroups.unavailable')}
+                    </p>
+                  )}
+                  {locker?.boxes?.some(box => box.canEdit === false) && (
+                    <ul className="space-y-2 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm">
+                      {locker.boxes.filter(box => box.canEdit === false).map(box => (
+                        <li key={box.id}>
+                          {t('lockerGroups.lockedBox', { number: box.boxNumber })}
+                          {' '}
+                          {box.editBlockedReason}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <fieldset
+                    disabled={!!locker && !editableLayout}
+                    className="min-w-0 space-y-4"
+                  >
+                    {groups.fields.map((group, index) => (
+                      <div
+                        key={group.id}
+                        className="grid items-start gap-3 rounded-xl border border-border p-4 sm:grid-cols-[1fr_1fr_auto]"
                       >
-                        {t(errors.boxCount?.message || 'admin.lockers.invalidField')}
-                      </span>
+                        <label className="grid gap-3 text-sm">
+                          <span>
+                            {t('lockerGroups.count')}
+                            <RequiredMark />
+                          </span>
+                          <Input
+                            {...register(`boxGroups.${index}.count`)}
+                            required
+                            aria-label={t('lockerGroups.countFor', { index: index + 1 })}
+                            aria-invalid={!!errors.boxGroups?.[index]?.count}
+                            type="number"
+                            min={locker ? '0' : '1'}
+                            max="200"
+                            step="1"
+                            className="h-11 rounded-xl text-base"
+                          />
+                          {errors.boxGroups?.[index]?.count && (
+                            <span className="text-destructive">
+                              {t(errors.boxGroups[index].count.message)}
+                            </span>
+                          )}
+                        </label>
+                        <div className="grid gap-3 text-sm">
+                          <span>
+                            {t('admin.lockers.defaultBoxSize')}
+                            <RequiredMark />
+                          </span>
+                          <SelectField
+                            label={t('lockerGroups.sizeFor', { index: index + 1 })}
+                            required
+                            aria-invalid={!!errors.boxGroups?.[index]?.size}
+                            value={String(values.boxGroups?.[index]?.size || '')}
+                            onValueChange={value => setValue(`boxGroups.${index}.size`, Number(value), { shouldDirty: true, shouldValidate: true })}
+                            options={[1, 2, 3].filter(value => !values.boxGroups?.some((row, other) => other !== index && Number(row.size) === value)).map(value => ({ value: String(value), label: t(`merchant.lockers.sizes.${value}`) }))}
+                          />
+                          {errors.boxGroups?.[index]?.size && (
+                            <span className="text-destructive">
+                              {t(errors.boxGroups[index].size.message)}
+                            </span>
+                          )}
+                        </div>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="icon"
+                          className="mt-7 size-11"
+                          disabled={groups.fields.length === 1}
+                          aria-label={t('lockerGroups.remove', { index: index + 1 })}
+                          onClick={() => groups.remove(index)}
+                        >
+                          <X size={18} />
+                        </Button>
+                      </div>
+                    ))}
+                    {(errors.boxGroups?.message || errors.boxGroups?.root?.message) && (
+                      <p
+                        role="alert"
+                        className="text-sm text-destructive"
+                      >
+                        {t(errors.boxGroups.message || errors.boxGroups.root.message)}
+                      </p>
                     )}
-                  </label>
-                  <label className="grid gap-3 text-sm">
-                    <span>
-                      <span>
-                        {t('admin.lockers.defaultBoxSize')}
-                        <RequiredMark />
-                      </span>
-                    </span>
-                    <SelectField
-                      label={t('admin.lockers.defaultBoxSize')}
-                      value={String(values.defaultBoxSize)}
-                      onValueChange={value => setValue('defaultBoxSize', Number(value))}
-                      options={[1, 2, 3].map(value => ({ value: String(value), label: t(`merchant.lockers.sizes.${value}`) }))}
-                    />
-                  </label>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <Button
+                        type="button"
+                        variant="outline-primary"
+                        className="h-11 px-4 text-base"
+                        disabled={groups.fields.length >= 3}
+                        onClick={() => groups.append({ count: 1, size: [1, 2, 3].find(size => !values.boxGroups?.some(group => Number(group.size) === size)) })}
+                      >
+                        <Plus size={18} />
+                        {t('lockerGroups.add')}
+                      </Button>
+                      <p className="font-semibold text-primary">
+                        {t('lockerGroups.total', { count: (values.boxGroups || []).reduce((sum, group) => sum + (Number(group.count) || 0), 0) })}
+                      </p>
+                    </div>
+                  </fieldset>
+                  {editableLayout && (
+                    <div className="space-y-4">
+                      <Button
+                        type="button"
+                        variant="outline-primary"
+                        className="h-11 px-4 text-base"
+                        onClick={previewLayout}
+                        disabled={pending || uncertain || !layoutChanged}
+                      >
+                        {t('lockerGroups.preview')}
+                      </Button>
+                      {layoutChanged && !currentPlan && (
+                        <p className="text-sm text-muted-foreground">
+                          {t('lockerGroups.previewRequired')}
+                        </p>
+                      )}
+                      {currentPlan && (
+                        <section
+                          aria-label={t('lockerGroups.preview')}
+                          className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4"
+                        >
+                          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                            {Object.entries({ kept: currentPlan.keptCount, added: currentPlan.added.length, removed: currentPlan.removed.length, total: currentPlan.totalBoxes }).map(([key, count], index) => (
+                              <span
+                                key={key}
+                                className="contents"
+                              >
+                                {index > 0 && (
+                                  <span className="text-muted-foreground">
+                                    {' · '}
+                                  </span>
+                                )}
+                                <span className={`rounded-lg border px-3 py-2 ${layoutStatStyles[key]}`}>
+                                  {t(`lockerGroups.stat.${key}`, { count })}
+                                </span>
+                              </span>
+                            ))}
+                          </p>
+                          {['added', 'removed'].map(action => currentPlan[action].length > 0 && (
+                            <div key={action}>
+                              <h3 className={`font-semibold ${action === 'added' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
+                                {t(`lockerGroups.${action}`)}
+                              </h3>
+                              <ul className="mt-2 flex max-h-48 flex-wrap gap-2 overflow-y-auto text-sm">
+                                {currentPlan[action].map(box => (
+                                  <li
+                                    key={box.boxNumber}
+                                    className={`rounded-lg border px-3 py-2 font-medium ${boxSizeStyles[box.size]} ${action === 'removed' ? 'ring-1 ring-rose-500/40' : ''}`}
+                                  >
+                                    {t('lockerGroups.box', { number: box.boxNumber })}
+                                    {' '}
+                                    ·
+                                    {' '}
+                                    {t(`merchant.lockers.sizes.${box.size}`)}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+                        </section>
+                      )}
+                    </div>
+                  )}
                 </section>
               )}
             </fieldset>

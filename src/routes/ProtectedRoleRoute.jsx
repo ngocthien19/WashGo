@@ -11,6 +11,7 @@ import { getApiError } from '~/utils/http/apiError'
 import LoadingScreen from '~/components/LoadingScreen/LoadingScreen'
 import { Button } from '~/components/ui/button'
 import FormError from '~/components/ui/FormError'
+import FirstPasswordGate from '~/components/account/FirstPasswordGate'
 
 export default function ProtectedRoleRoute({ role, allowGuestPaths = [] }) {
   const { t } = useTranslation()
@@ -118,5 +119,9 @@ export default function ProtectedRoleRoute({ role, allowGuestPaths = [] }) {
     )
   }
 
-  return <Outlet />
+  return (
+    <FirstPasswordGate>
+      <Outlet />
+    </FirstPasswordGate>
+  )
 }

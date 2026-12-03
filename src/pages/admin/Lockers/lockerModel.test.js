@@ -16,7 +16,8 @@ it('preserves legacy district and service area while omitting code and box confi
     expect(body).not.toHaveProperty(key)
   }
   const create = lockerPayload(lockerDefaults(), null, [id], [])
-  expect(create).toMatchObject({ boxCount: 10, defaultBoxSize: 2 })
+  expect(create.boxes).toHaveLength(10)
+  expect(create.boxes[0]).toEqual({ boxNumber: '1', size: 2 })
   expect(create).not.toHaveProperty('code')
   expect(create).not.toHaveProperty('status')
   expect(create).not.toHaveProperty('ward')
@@ -28,9 +29,17 @@ it('rejects unsupported box counts and a zero map point; follows the database na
   expect(await lockerSchema.validate(values)).not.toHaveProperty('code')
   expect(await lockerSchema.isValid({ ...values, code: '' })).toBe(true)
   await expect(lockerSchema.validate({ ...values, latitude: 0, longitude: 0 })).rejects.toMatchObject({ path: 'latitude' })
-  for (const patch of [{ boxCount: 201 }, { boxCount: 0 }, { boxCount: 1.5 }, { latitude: 0, longitude: 0 }, { name: 'x'.repeat(101) }]) {
+  for (const patch of [{ boxGroups: [{ count: 201, size: 2 }] }, { boxGroups: [{ count: 0, size: 2 }] }, { boxGroups: [{ count: 1.5, size: 2 }] }, { boxGroups: [] }, { boxGroups: [{ count: 1, size: 9 }] }, { boxGroups: [{ count: 101, size: 1 }, { count: 100, size: 2 }] }, { boxGroups: [{ count: 1, size: 1 }, { count: 1, size: 1 }] }, { latitude: 0, longitude: 0 }, { name: 'x'.repeat(101) }]) {
     expect(await lockerSchema.isValid({ ...values, ...patch })).toBe(false)
   }
+})
+it('creates mixed-size compartments with unique consecutive numbers in group order', () => {
+  const body = lockerPayload({ ...lockerDefaults(), boxGroups: [{ count: 10, size: 2 }, { count: 10, size: 1 }, { count: 4, size: 3 }] }, null, [id], [])
+  expect(body.boxes).toHaveLength(24)
+  expect(body.boxes.map(box => box.boxNumber)).toEqual(Array.from({ length: 24 }, (_, index) => String(index + 1)))
+  expect(body.boxes.map(box => box.size)).toEqual([...Array(10).fill(2), ...Array(10).fill(1), ...Array(4).fill(3)])
+  expect(body).not.toHaveProperty('boxCount')
+  expect(body).not.toHaveProperty('defaultBoxSize')
 })
 it('detects changed box status or merchant priorities without depending on response array order', () => {
   const locker = { id, boxes: [{ id: 'b', status: 1 }, { id: 'a', status: 4 }], merchants: [{ merchantId: id, priority: 1 }] }

@@ -16,14 +16,15 @@ export const lockerFieldErrors = failure => {
   }
   const allowed = ['name', 'address', 'city', 'ward', 'district', 'description', 'latitude', 'longitude', 'lockerType', 'status', 'merchantIds', 'serviceAreaId', 'boxCount', 'defaultBoxSize']
   return Object.entries(fields).flatMap(([name, messages]) => {
-    const field = name.charAt(0).toLowerCase() + name.slice(1)
+    const mapped = name.replace(/^groups(?=\[|$)/i, 'boxGroups').replace(/^boxLayout(?:\[.*)?$|^expectedBoxLayoutVersion$/i, 'boxGroups')
+    const field = mapped.charAt(0).toLowerCase() + mapped.slice(1)
     const message = Array.isArray(messages) ? messages.find(value => typeof value === 'string' && value.trim()) : typeof messages === 'string' ? messages : null
-    return allowed.includes(field) && message ? [[field, message]] : []
+    return (field.startsWith('boxGroups') || field === 'boxes') && message ? [[field === 'boxes' ? 'boxGroups' : field, message]] : allowed.includes(field) && message ? [[field, message]] : []
   })
 }
 export const lockerSnapshot = locker => JSON.stringify([
   ...['version', 'id', 'code', 'name', 'address', 'ward', 'district', 'city', 'latitude', 'longitude', 'lockerType', 'status', 'description', 'serviceAreaId'].map(key => locker[key] ?? null),
-  locker.imageUrls || [], [...(locker.merchants || [])].sort((a, b) => a.priority - b.priority).map(m => [m.merchantId, m.priority]),
+  locker.boxLayoutVersion || null, locker.imageUrls || [], [...(locker.merchants || [])].sort((a, b) => a.priority - b.priority).map(m => [m.merchantId, m.priority]),
   [...(locker.boxes || [])].sort((a, b) => a.id.localeCompare(b.id)).map(b => [b.id, b.boxNumber, b.size, b.status])
 ])
 export const lockerSchema = yup.object({
@@ -31,8 +32,13 @@ export const lockerSchema = yup.object({
   address: yup.string().trim().required('validationSync.address').max(500, 'validationSync.address'), city: yup.string().trim().required('validationSync.city').max(100, 'validationSync.city'),
   latitude: yup.number().typeError('validationSync.latitude').required('validationSync.latitude').min(-90, 'validationSync.latitude').max(90, 'validationSync.latitude'), longitude: yup.number().typeError('validationSync.longitude').required('validationSync.longitude').min(-180, 'validationSync.longitude').max(180, 'validationSync.longitude'),
   lockerType: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf([1, 2], 'validationSync.choice'), status: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf([1, 2, 3], 'validationSync.choice'),
-  description: yup.string().trim().max(2000, 'validationSync.max2000'), boxCount: yup.number().typeError('validationSync.boxes').required('validationSync.boxes').integer('validationSync.boxes').min(1, 'validationSync.boxes').max(200, 'validationSync.boxes'),
-  defaultBoxSize: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf([1, 2, 3], 'validationSync.choice')
+  description: yup.string().trim().max(2000, 'validationSync.max2000'),
+  boxGroups: yup.array().of(yup.object({
+    count: yup.number().typeError('validationSync.boxes').required('validationSync.boxes').integer('validationSync.boxes').min(1, 'validationSync.boxes').max(200, 'validationSync.boxes').when('$editing', { is: true, then: schema => schema.typeError('lockerGroups.countRange').required('lockerGroups.countRange').integer('lockerGroups.countRange').min(0, 'lockerGroups.countRange').max(200, 'lockerGroups.countRange') }),
+    size: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf([1, 2, 3], 'validationSync.choice')
+  })).required('validationSync.boxes').min(1, 'validationSync.boxes').max(3, 'lockerGroups.unique')
+    .test('total', 'validationSync.boxes', groups => !groups || groups.reduce((sum, group) => sum + Number(group.count || 0), 0) <= 200 && groups.reduce((sum, group) => sum + Number(group.count || 0), 0) >= 1)
+    .test('sizes', 'lockerGroups.unique', groups => !groups || new Set(groups.map(group => Number(group.size))).size === groups.length)
 }).test('coordinates', '', function (value) {
   return value.latitude !== 0 || value.longitude !== 0 || this.createError({ path: 'latitude', message: 'validationSync.coordinates' })
 })
@@ -40,14 +46,20 @@ export const lockerSchema = yup.object({
 export const lockerDefaults = locker => ({
   code: locker?.code || '', name: locker?.name || '', address: locker?.address || '', city: locker?.city || '',
   latitude: locker?.latitude ?? '', longitude: locker?.longitude ?? '', lockerType: locker?.lockerType || 1,
-  status: locker?.status || 1, description: locker?.description || '', boxCount: locker?.boxes?.length || 10, defaultBoxSize: 2
+  status: locker?.status || 1, description: locker?.description || '', boxGroups: locker?.boxes?.length ? [2, 1, 3].map(size => ({ size, count: locker.boxes.filter(box => box.size === size).length })).filter(group => group.count > 0) : [{ count: 10, size: 2 }]
 })
-export const lockerPayload = (values, locker, merchantIds, imageUrls) => {
+export const lockerPayload = (values, locker, merchantIds, imageUrls, plan) => {
   const body = Object.fromEntries(['name', 'address', 'city', 'description'].map(key => [key, values[key].trim()]))
   Object.assign(body, { latitude: Number(values.latitude), longitude: Number(values.longitude), lockerType: Number(values.lockerType), imageUrls,
     merchantIds, serviceAreaId: locker?.serviceAreaId || null })
   if (locker) {
-    return { ...body, ward: locker.ward || '', district: locker.district || '', id: locker.id, expectedVersion: locker.version, status: Number(values.status) }
+    return { ...body, ward: locker.ward || '', district: locker.district || '', id: locker.id, expectedVersion: locker.version, status: Number(values.status), ...(plan ? { boxLayout: plan.boxLayout, expectedBoxLayoutVersion: plan.boxLayoutVersion } : {}) }
   }
-  return { ...body, boxCount: Number(values.boxCount), defaultBoxSize: Number(values.defaultBoxSize) }
+  const boxes = []
+  for (const group of values.boxGroups) {
+    for (let index = 0; index < Number(group.count); index++) {
+      boxes.push({ boxNumber: String(boxes.length + 1), size: Number(group.size) })
+    }
+  }
+  return { ...body, boxes }
 }

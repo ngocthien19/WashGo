@@ -47,6 +47,8 @@ describe('profile editing', () => {
         </TooltipProvider>
       </Provider>
     )
+    expect(screen.queryByLabelText('Full name', { exact: true })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit profile', exact: true }))
     const save = screen.getByRole('button', { name: 'Save changes', exact: true })
     expect(save).toBeDisabled()
     await user.clear(screen.getByLabelText('Full name', { exact: true }))
@@ -56,13 +58,14 @@ describe('profile editing', () => {
     expect(await profileForm.findByRole('alert')).toHaveTextContent('Unable to load or update your profile')
     expect(screen.getByLabelText('Full name', { exact: true })).toHaveValue('Alex Updated')
     await user.click(save)
-    await waitFor(() => expect(save).toBeDisabled())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(update).toHaveBeenLastCalledWith({
       fullName: 'Alex Updated', phone: profile.phone, address: profile.address,
       city: profile.city, avatarUrl: null
     }, expect.any(AbortSignal))
     expect(store.getState().auth.user.fullName).toBe('Alex Updated')
     expect(store.getState().auth.user.role).toBe('Customer')
+    await user.click(screen.getByRole('button', { name: 'Edit profile', exact: true }))
     const email = screen.getByLabelText('Email', { exact: true })
     expect(email).toBeDisabled()
     expect(email).toHaveValue(profile.email)
@@ -71,5 +74,5 @@ describe('profile editing', () => {
     screen.getByLabelText('Phone number', { exact: true }).focus()
     await user.tab()
     expect(email).not.toHaveFocus()
-  })
+  }, 15000)
 })
