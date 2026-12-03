@@ -7,7 +7,7 @@ $reports = (Resolve-Path $ReportsDirectory).Path
 & docker run --rm -v "${repoRoot}:/repo:ro" -v "${reports}:/reports" `
     -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo `
     ghcr.io/gitleaks/gitleaks:v8.30.0@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9 `
-    git /repo --redact --no-banner --log-opts=--all --report-format=json --report-path=/reports/gitleaks.json
+    git /repo --redact --no-banner --log-opts=--all --gitleaks-ignore-path=/repo/.gitleaksignore --report-format=json --report-path=/reports/gitleaks.json
 $leakExit = $LASTEXITCODE
 if ($leakExit -notin @(0,1)) { throw "Secret scanner could not complete (exit $leakExit)." }
 

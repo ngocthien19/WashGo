@@ -1,0 +1,4 @@
+# Historical false positive: mock-only password payload assertion in the initial-password E2E.
+# These publicly defined fixture values never authenticate against a real backend.
+# Scope is exactly one finding in one commit; all other history and rules remain scanned.
+ff639b4ffca327573dad028ee0d84d29b10ee15e:tests/e2e/shared/first-password.spec.js:generic-api-key:67
