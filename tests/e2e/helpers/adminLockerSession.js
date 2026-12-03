@@ -95,10 +95,17 @@ export async function setupAdminLockers(page, options = {}) {
         state.lockers.find(row => row.id === body.lockerId).boxes.find(box => box.id === body.boxId).status = body.newStatus; return ok(true)
       }
       if (request.method() === 'POST') {
-        const row = { ...state.lockers[0], ...body, id: '50000000-0000-4000-8000-000000000099', code: body.code || 'LK-AUTO', status: 1, merchants: body.merchantIds.map((id, index) => ({ merchantId: id, businessName: merchants.find(m => m.id === id).businessName, priority: index + 1 })), boxes: Array.from({ length: body.boxCount }, (_, index) => ({ id: `new-box-${index}`, boxNumber: String(index + 1), size: body.defaultBoxSize, status: 1 })), totalBoxes: body.boxCount, emptyBoxesCount: body.boxCount }
+        const boxes = (body.boxes || Array.from({ length: body.boxCount }, (_, index) => ({ boxNumber: String(index + 1), size: body.defaultBoxSize }))).map((box, index) => ({ ...box, id: `new-box-${index}`, status: 1 }))
+        const row = { ...state.lockers[0], ...body, id: '50000000-0000-4000-8000-000000000099', code: body.code || 'LK-AUTO', status: 1, merchants: body.merchantIds.map((id, index) => ({ merchantId: id, businessName: merchants.find(m => m.id === id).businessName, priority: index + 1 })), boxes, totalBoxes: boxes.length, emptyBoxesCount: boxes.length }
         state.lockers.push(row); return ok(row)
       }
       const row = state.lockers.find(row => row.id === body.id), previousMerchants = row.merchants
+      if (body.boxLayout) {
+        row.boxes = body.boxLayout.map((box, index) => ({ ...box, id: box.id || `90000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, status: row.boxes.find(old => old.id === box.id)?.status || 1 }))
+        row.totalBoxes = row.boxes.length
+        row.emptyBoxesCount = row.boxes.filter(box => box.status === 1).length
+        row.boxLayoutVersion = 'layout-2'
+      }
       Object.assign(row, body)
       row.merchants = body.merchantIds === null ? previousMerchants : body.merchantIds.map((id, index) => ({ merchantId: id, businessName: merchants.find(m => m.id === id).businessName, priority: index + 1 }))
       return ok(row)

@@ -2,6 +2,7 @@ import { adminWrite, newOperationId, versionGuard, administrativeBatch } from '.
 import authorizedAxios from '~/utils/http/authorizedAxios'
 import { merchantLockerApi } from '~/apis/merchant/merchantLockerApi'
 import { isId } from '~/pages/admin/Lockers/lockerModel'
+import { validLayoutPlan, savedLayoutMatches } from '~/pages/admin/Lockers/lockerLayout'
 
 const invalid = () => new Error('admin.invalidResponse')
 const pick = (value, keys) => Object.fromEntries(keys.filter(key => value[key] !== undefined).map(key => [key, value[key]]))
@@ -63,8 +64,15 @@ export const adminLockerApi = {
     }
     return rows
   },
-  create: body => unwrapWrite('post', '/locker', pick(body, [...fields, 'code', 'boxCount', 'defaultBoxSize']), valid, { operationId: newOperationId() }, 'Create'),
-  update: body => unwrapWrite('put', '/locker', pick(body, [...fields, 'id', 'status']), item => valid(item) && item.id === body.id && item.status === body.status, versionGuard(body.expectedVersion)),
+  create: body => unwrapWrite('post', '/locker', pick(body, [...fields, 'code', 'boxes', 'boxCount', 'defaultBoxSize']), valid, { operationId: newOperationId() }, 'Create'),
+  planLayout: async (id, groups) => {
+    const { data } = await authorizedAxios.post(`/locker/${encodeURIComponent(id)}/box-layout/plan`, { groups })
+    if (data?.succeeded !== true || !validLayoutPlan(data.data, groups)) {
+      throw invalid()
+    }
+    return data.data
+  },
+  update: body => unwrapWrite('put', '/locker', pick(body, [...fields, 'id', 'status', 'boxLayout', 'expectedBoxLayoutVersion']), item => valid(item) && item.id === body.id && item.status === body.status && savedLayoutMatches(item, body.boxLayout), versionGuard(body.expectedVersion)),
   batch: body => administrativeBatch('Locker', '/locker/batch', body),
   remove: (id, version) => unwrapWrite('delete', `/locker/${encodeURIComponent(id)}`, null, value => value === true, versionGuard(version), 'Delete', id),
   boxStatus: body => unwrapWrite('put', '/locker/box-status', pick(body, ['lockerId', 'boxId', 'newStatus', 'expectedBoxStatus']), value => value === true, versionGuard(body.expectedVersion), 'BoxStatus')

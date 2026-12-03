@@ -1,5 +1,6 @@
 import { vi as validationVi, en as validationEn } from './validationMessages'
 import { vi as profileCompletionVi, en as profileCompletionEn } from './profileCompletionMessages'
+import { vi as lockerGroupsVi, en as lockerGroupsEn } from './lockerGroupMessages'
 import { vi as syncVi, en as syncEn } from './backendSyncMessages'
 import { vi as actualsVi, en as actualsEn } from './orderActualsMessages'
 import { vi as ledgerVi, en as ledgerEn } from './commissionLedgerMessages'
@@ -10,8 +11,8 @@ import vi from './locales/vi.json'
 import en from './locales/en.json'
 
 const resources = {
-  vi: { translation: { ...vi, ...syncVi, ...actualsVi, ...ledgerVi, ...validationVi, ...profileCompletionVi } },
-  en: { translation: { ...en, ...syncEn, ...actualsEn, ...ledgerEn, ...validationEn, ...profileCompletionEn } }
+  vi: { translation: { ...vi, ...syncVi, ...actualsVi, ...ledgerVi, ...validationVi, ...profileCompletionVi, ...lockerGroupsVi } },
+  en: { translation: { ...en, ...syncEn, ...actualsEn, ...ledgerEn, ...validationEn, ...profileCompletionEn, ...lockerGroupsEn } }
 }
 
 i18n.use(initReactI18next).init({
