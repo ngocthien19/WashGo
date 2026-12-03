@@ -153,13 +153,13 @@ export default function ProfilePage() {
                   icon={Store}
                 />
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-muted-foreground">
+                  <p className="text-base font-medium text-muted-foreground">
                     {t('shipper.merchant')}
                   </p>
-                  <h3 className="mt-1 break-words text-lg font-semibold">
+                  <h3 className="mt-1 break-words text-base font-semibold">
                     {user.merchantName || '—'}
                   </h3>
-                  <p className="mt-2 flex items-center gap-2 text-sm">
+                  <p className="mt-2 flex items-center gap-2 text-base">
                     <Phone
                       size={16}
                       className="shrink-0 text-primary"
@@ -185,11 +185,11 @@ export default function ProfilePage() {
                     key={label}
                     className="min-w-0 rounded-xl border border-border/60 bg-muted/20 p-4"
                   >
-                    <dt className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
+                    <dt className="mb-2 flex items-center gap-2 text-base text-muted-foreground">
                       <Icon className="size-4 shrink-0 text-primary" />
                       {t(label)}
                     </dt>
-                    <dd className="break-words text-sm font-medium leading-6">
+                    <dd className="break-words text-base font-medium leading-6">
                       {value}
                     </dd>
                   </div>
@@ -201,25 +201,25 @@ export default function ProfilePage() {
                     key={key}
                     className="min-w-0 rounded-xl border border-primary/15 bg-primary/5 p-4"
                   >
-                    <dt className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
+                    <dt className="mb-2 flex items-center gap-2 text-base text-muted-foreground">
                       <Icon
                         size={16}
                         className="text-primary"
                       />
                       {t(`shipper.${key}`)}
                     </dt>
-                    <dd className="break-words font-semibold">
+                    <dd className="break-words text-base font-semibold">
                       {value || '—'}
                     </dd>
                   </div>
                 ))}
               </dl>
               {hasShipperCapacity(user) && (
-                <div className="mx-5 mb-5 rounded-xl border border-primary/15 bg-primary/5 p-4">
+                <div className="mx-5 mb-5 rounded-xl border border-primary/15 bg-primary/5 p-4 [&_span]:text-base">
                   <ShipperCapacity shipper={user} />
                 </div>
               )}
-              <p className="border-t border-border px-5 py-4 text-sm text-muted-foreground">
+              <p className="border-t border-border px-5 py-4 text-base text-muted-foreground">
                 {t('shipper.workHint')}
               </p>
             </ShipperPanel>
