@@ -10,6 +10,7 @@ import NearbyLockers from './components/NearbyLockers'
 import CustomerFeedback from './components/CustomerFeedback'
 import SectionGlow from '~/components/customer/SectionGlow/SectionGlow'
 import HeroSlideshow from './components/HeroSlideshow'
+import HeroTypewriter from './components/HeroTypewriter'
 import './hero-font.css'
 import { customerCatalogApi } from '~/apis/customer/customerCatalogApi'
 import useCatalogResource from '~/hooks/useCatalogResource'
@@ -85,9 +86,7 @@ export default function HomePage() {
               >
                 {t('customer.smartLaundry')}
                 <br />
-                <span className="text-primary">
-                  {t('customer.everydayConvenience')}
-                </span>
+                <HeroTypewriter texts={t('customer.heroPhrases', { returnObjects: true })} />
               </h1>
               <p className="mt-6 max-w-xl text-base leading-8 text-muted-foreground">
                 {t('customer.dropYourLaundryInALockerAndLetWashgo')}

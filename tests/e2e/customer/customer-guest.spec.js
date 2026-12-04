@@ -6,8 +6,8 @@ const locker = { id: 'guest-locker', name: 'Guest locker', address: '123 Public 
 const user = { id: 'guest-now-customer', role: 'Customer', fullName: 'Customer', email: 'guest@example.test' }
 const policy = { terms: { version: 'v1', title: 'Terms', content: 'Public terms' }, rules: {}, accepted: true, requiresAcceptance: false }
 
-async function setup(page, denied = false) {
-  await page.addInitScript(() => localStorage.setItem('persist:root', JSON.stringify({ preferences: JSON.stringify({ language: 'en' }), _persist: JSON.stringify({ version: 1, rehydrated: true }) })))
+async function setup(page, denied = false, language = 'en') {
+  await page.addInitScript(language => localStorage.setItem('persist:root', JSON.stringify({ preferences: JSON.stringify({ language }), _persist: JSON.stringify({ version: 1, rehydrated: true }) })), language)
   const requests = []
   await page.route('https://accounts.google.com/**', route => route.abort())
   await page.route('**/api/**', async route => {
@@ -245,6 +245,27 @@ test('old customer URLs resolve to clean URLs and auth logos lead to the root Ho
   }
 })
 
+for (const language of ['vi', 'en']) {
+  test(`${language} typewriter phrases fit the hero without horizontal overflow or an extra reserved line`, async ({ page }) => {
+    await setup(page, false, language)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    const heading = page.locator('#home-hero-heading')
+    await expect(heading).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [1280, 768, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      const fits = await heading.locator('.inline-grid').evaluate(element => {
+        const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight)
+        return element.scrollWidth <= element.clientWidth + 1
+        && [...element.children].every(child => child.getBoundingClientRect().height <= lineHeight + 1)
+        && document.documentElement.scrollWidth <= window.innerWidth
+      })
+      expect(fits, `phrases should fit at ${width}px`).toBe(true)
+    }
+  })
+}
+
 test('Home hero automatically cycles seven decoded photos without controls and respects reduced motion', async ({ page }) => {
   await setup(page)
   await page.clock.install()
@@ -481,16 +502,21 @@ test('Home shows general lockers and all-locker view switches between all and ne
   await page.route(/\/api\/customer\/lockers(?:\?|$)/, route => {
     const query = Object.fromEntries(new URL(route.request().url()).searchParams); calls.push(query)
     const filtered = query.radiusKm ? rows.filter(row => row.distanceKm <= Number(query.radiusKm)) : rows
-    return route.fulfill({ json: { succeeded: true, list: filtered, total: filtered.length, currentPage: 1, totalPages: 1 } })
+    return route.fulfill({ json: { succeeded: true, list: filtered.slice(0, Number(query.take)), total: filtered.length, currentPage: 1, totalPages: 1 } })
   })
   await page.goto('/')
   const home = page.locator('#lockers')
   await expect(home.getByRole('heading', { name: 'WashGo lockers', exact: true })).toBeVisible()
-  await expect(home.getByText('Nearby Station 4', { exact: true })).toBeVisible()
+  await expect(home.locator('article')).toHaveCount(3)
+  await expect(home.getByText('Nearby Station 3', { exact: true })).toBeVisible()
+  await expect(home.getByText('Nearby Station 4', { exact: true })).toHaveCount(0)
+  expect(calls.some(query => query.take === '3')).toBe(true)
   await expect(home.getByRole('button', { name: 'Use my location', exact: true })).toHaveCount(0)
   expect(calls.every(query => !('latitude' in query))).toBe(true)
   await home.getByRole('button', { name: 'View all', exact: true }).click()
   const bottom = page.getByRole('region', { name: 'Locker search results', exact: true })
+  await expect(bottom.locator('article')).toHaveCount(4)
+  await expect(bottom.getByText('Nearby Station 4', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Use my location', exact: true })).toHaveCount(1)
   await expect(page.getByRole('region', { name: 'Locker location map', exact: true })).toHaveCount(1)
   await expect(bottom.getByRole('region', { name: 'Locker location map', exact: true })).toHaveCount(1)
@@ -504,13 +530,13 @@ test('Home shows general lockers and all-locker view switches between all and ne
   await expect(bottom.getByText('Nearby Station 2', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Nearby Station 4', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Nearby Station 1', { exact: true })).toHaveCount(1)
-  const mainCalls = calls.filter(query => query.take !== '4').length
+  const mainCalls = calls.filter(query => query.take !== '3').length
   for (const [radius, expected] of [['5 km', 'Nearby Station 2'], ['10 km', 'Nearby Station 3']]) {
     await page.getByRole('combobox', { name: 'Search radius', exact: true }).click()
     await page.getByRole('option', { name: radius, exact: true }).click()
     await expect(bottom.getByText(expected, { exact: true })).toBeVisible()
   }
-  expect(calls.filter(query => query.take !== '4').length).toBeGreaterThan(mainCalls)
+  expect(calls.filter(query => query.take !== '3').length).toBeGreaterThan(mainCalls)
   expect(calls.some(query => query.radiusKm === '10' && query.take === '6')).toBe(true)
   await expect(page.getByRole('region', { name: 'Locker location map', exact: true })).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Use my location', exact: true })).toHaveCount(1)

@@ -17,7 +17,7 @@ export default function NearbyLockers() {
   const { t } = useTranslation()
   const load = useCallback(signal => customerCatalogApi.getLockers({ page: 1, take: NEARBY_LOCKERS.TAKE }, signal), [])
   const { data, loading, error, retry } = useCatalogResource(load)
-  const lockers = data?.list || []
+  const lockers = (data?.list || []).slice(0, NEARBY_LOCKERS.TAKE)
   return (
     <section
       id="lockers"
