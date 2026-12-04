@@ -1,3 +1,4 @@
+import { accountDisplayName } from './accountIdentity'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ExternalLink, ShieldCheck, Mail, Phone, KeyRound, CalendarDays, History, Clock, Store } from 'lucide-react'
@@ -10,7 +11,7 @@ import TablePagination from '~/components/Pagination/TablePagination'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { adminAccountApi } from '~/apis/admin/adminAccountApi'
 import { formatDateTime } from '~/utils/format/formats'
-import { ADMIN_ROUTES } from '~/utils/config/constants'
+import { ADMIN_ROUTES, USER_ROLES } from '~/utils/config/constants'
 import { AccountShell, AccountStatus, AccountTabs } from './AccountUI'
 import { ACCOUNT_PERMISSIONS, OBLIGATIONS } from './accountModel'
 
@@ -46,12 +47,12 @@ export default function AccountDetails({ account, onClose }) {
       <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-muted/25 p-5">
         <UserAvatar
           avatar={account.avatarUrl}
-          fullName={account.fullName}
+          fullName={accountDisplayName(account)}
           className="size-16"
         />
         <div className="min-w-0 flex-1">
           <h3 className="break-words text-xl font-bold">
-            {account.fullName}
+            {accountDisplayName(account)}
           </h3>
           <p className="mt-1 text-sm text-primary">
             {t(`accounts.roles.${account.role}`)}
@@ -123,7 +124,7 @@ export default function AccountDetails({ account, onClose }) {
                 reason={account.deleteReason}
               />
             )}
-            {account.role === 'Admin' && Array.isArray(account.permissions) && (
+            {account.role === USER_ROLES.ADMIN && Array.isArray(account.permissions) && (
               <section className="space-y-3 rounded-2xl border border-border p-5">
                 <h3 className="font-semibold">
                   {t('accounts.actions.Permissions')}

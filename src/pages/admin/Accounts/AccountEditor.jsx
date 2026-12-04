@@ -1,3 +1,4 @@
+import { USER_ROLES, VEHICLE_TYPES } from '~/utils/config/constants'
 import OpeningScheduleEditor from '~/components/OpeningSchedule/OpeningScheduleEditor'
 import { emptySchedule } from '~/components/OpeningSchedule/scheduleModel'
 import { lazy, Suspense, useCallback, useState } from 'react'
@@ -24,21 +25,21 @@ export default function AccountEditor({ account, manageAdmins, onClose, onSaved 
   const { t } = useTranslation()
   const editing = Boolean(account)
   const form = useForm({ resolver: yupResolver(accountSchema(editing)), defaultValues: {
-    role: account?.role || 'Customer', fullName: account?.fullName || '', email: account?.email || '', phone: account?.phone || '',
-    openingSchedule: emptySchedule(), address: '', city: '', latitude: '', longitude: '', merchantId: '', vehicleType: 1, vehiclePlate: '', depositAmount: '', commissionRate: '', serviceRadiusKm: '', maxCapacity: ''
+    role: account?.role || USER_ROLES.CUSTOMER, fullName: account?.fullName || '', email: account?.email || '', phone: account?.phone || '',
+    openingSchedule: emptySchedule(), address: '', city: '', latitude: '', longitude: '', merchantId: '', vehicleType: VEHICLE_TYPES.MOTORBIKE, vehiclePlate: '', depositAmount: '', commissionRate: '', serviceRadiusKm: '', maxCapacity: ''
   } })
   const role = useWatch({ control: form.control, name: 'role' })
   const fullName = useWatch({ control: form.control, name: 'fullName' })
   const merchantId = useWatch({ control: form.control, name: 'merchantId' })
   const vehicleType = useWatch({ control: form.control, name: 'vehicleType' })
   const images = useImages(1, account?.avatarUrl ? [account.avatarUrl] : [])
-  const command = useAccountCommand({ requiresAuthentication: role === 'Admin', onSaved, setFieldError: form.setError })
+  const command = useAccountCommand({ requiresAuthentication: role === USER_ROLES.ADMIN, onSaved, setFieldError: form.setError })
   const [mapOpen, setMapOpen] = useState(false)
   const disabled = command.pending || command.locked
   const field = (key, type = 'text', required = false, extra = {}) => (
     <AccountField
       key={key}
-      label={key === 'fullName' && !editing && role === 'Merchant' ? 'businessName' : key}
+      label={key === 'fullName' && role === USER_ROLES.MERCHANT ? editing ? 'accountName' : 'businessName' : key}
       type={type}
       {...form.register(key)}
       error={form.formState.errors[key]}
@@ -48,7 +49,7 @@ export default function AccountEditor({ account, manageAdmins, onClose, onSaved 
     />
   )
   const submit = form.handleSubmit(values => command.run(async () => {
-    const avatar = editing || ['Customer', 'Admin'].includes(role) ? (await images.upload())[0] || '' : undefined
+    const avatar = editing || [USER_ROLES.CUSTOMER, USER_ROLES.ADMIN].includes(role) ? (await images.upload())[0] || '' : undefined
     const body = accountPayload(values, editing, avatar)
     return accountOperations.send({ action: editing ? 'Update' : 'Create', resourceId: account?.id || 'new', method: editing ? 'patch' : 'post', suffix: editing ? `/${account.id}` : '', body: { ...body, ...(editing ? { expectedRevision: account.revision } : {}) } })
   }))
@@ -84,8 +85,16 @@ export default function AccountEditor({ account, manageAdmins, onClose, onSaved 
           {command.error}
         </FormError>
         <div className="grid gap-5 sm:grid-cols-2 [&_label]:text-[14px]">
-          {field('fullName', 'text', true, { maxLength: !editing && role === 'Merchant' ? 200 : 100 })}
-          {field('phone', 'tel', !editing || ['Customer', 'Shipper'].includes(role), { maxLength: 20, autoComplete: 'tel' })}
+          {editing && role === USER_ROLES.MERCHANT && account.partner?.businessName && (
+            <AccountField
+              label="businessName"
+              value={account.partner.businessName}
+              readOnly
+              disabled
+            />
+          )}
+          {field('fullName', 'text', true, { maxLength: !editing && role === USER_ROLES.MERCHANT ? 200 : 100 })}
+          {field('phone', 'tel', !editing || [USER_ROLES.CUSTOMER, USER_ROLES.SHIPPER].includes(role), { maxLength: 20, autoComplete: 'tel' })}
           {field('email', 'email', !editing, { maxLength: 100, disabled: editing || disabled, autoComplete: 'email' })}
           <SelectField
             label={t('accounts.fields.role')}
@@ -94,10 +103,10 @@ export default function AccountEditor({ account, manageAdmins, onClose, onSaved 
             value={role}
             onValueChange={value => form.setValue('role', value)}
             disabled={editing || disabled}
-            options={(editing ? [role] : ACCOUNT_ROLES.filter(value => value !== 'Admin' || manageAdmins)).map(value => ({ value, label: t(`accounts.roles.${value}`) }))}
+            options={(editing ? [role] : ACCOUNT_ROLES.filter(value => value !== USER_ROLES.ADMIN || manageAdmins)).map(value => ({ value, label: t(`accounts.roles.${value}`) }))}
           />
         </div>
-        {!editing && role === 'Merchant' && (
+        {!editing && role === USER_ROLES.MERCHANT && (
           <section className="space-y-5 rounded-2xl border border-border p-5">
             <h3 className="font-semibold">
               {t('accounts.partnerProfile')}
@@ -132,7 +141,7 @@ export default function AccountEditor({ account, manageAdmins, onClose, onSaved 
             </p>
           </section>
         )}
-        {!editing && role === 'Shipper' && (
+        {!editing && role === USER_ROLES.SHIPPER && (
           <section className="space-y-5 rounded-2xl border border-border p-5">
             <h3 className="font-semibold">
               {t('accounts.partnerProfile')}
@@ -151,14 +160,14 @@ export default function AccountEditor({ account, manageAdmins, onClose, onSaved 
                 label={t('accounts.fields.vehicleType')}
                 value={String(vehicleType)}
                 onValueChange={value => form.setValue('vehicleType', Number(value))}
-                options={[1, 2, 3].map(value => ({ value: String(value), label: t(`accounts.vehicles.${value}`) }))}
+                options={Object.values(VEHICLE_TYPES).map(value => ({ value: String(value), label: t(`accounts.vehicles.${value}`) }))}
                 disabled={disabled}
               />
-              {field('vehiclePlate', 'text', vehicleType !== 3, { maxLength: 20 })}
+              {field('vehiclePlate', 'text', vehicleType !== VEHICLE_TYPES.BICYCLE, { maxLength: 20 })}
             </div>
           </section>
         )}
-        {(editing || ['Customer', 'Admin'].includes(role)) && (
+        {(editing || [USER_ROLES.CUSTOMER, USER_ROLES.ADMIN].includes(role)) && (
           <section className="space-y-4 rounded-2xl border border-border p-5">
             <h3 className="flex justify-between border-b border-border pb-4 text-sm font-semibold">
               {t('accounts.fields.avatarUrl')}

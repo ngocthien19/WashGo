@@ -43,7 +43,7 @@ async function setup(page, options = {}) {
     if (path === '/admin/accounts' && req.method() === 'GET') {
       state.queries.push(Object.fromEntries(url.searchParams))
       let rows = state.rows.filter(row => (url.searchParams.get('deleted') === 'Only' ? row.isDeleted : url.searchParams.get('deleted') === 'Include' || !row.isDeleted)
-        && (!url.searchParams.get('keyword') || `${row.fullName} ${row.email}`.toLowerCase().includes(url.searchParams.get('keyword').toLowerCase()))
+        && (!url.searchParams.get('keyword') || `${row.fullName} ${row.email} ${row.partner?.businessName || ''}`.toLowerCase().includes(url.searchParams.get('keyword').toLowerCase()))
         && (!url.searchParams.get('role') || row.role === url.searchParams.get('role'))
         && (!url.searchParams.has('isActive') || String(row.isActive) === url.searchParams.get('isActive')))
       const sort = url.searchParams.get('sortBy') || 'createdAt'
@@ -60,7 +60,8 @@ async function setup(page, options = {}) {
       const items = body.ids.map(accountId => {
         const row = state.rows.find(item => item.id === accountId)
         const codes = body.action === 'SoftDelete' && row.obligations.deleteBlockers.length ? ['AccountHasOpenObligations'] : row.id === id(3) && body.action === 'Lock' ? ['HasActiveTasks'] : []
-        return { ...row, found: true, canApply: !codes.length, reasonCodes: codes, requiresConfirmation: body.action === 'Lock' && row.obligations.openOrders > 0, requiresReauthentication: false, alreadyInTargetState: false, openOrders: row.obligations.openOrders, activeTasks: row.obligations.activeTasks, deleteBlockers: row.obligations.deleteBlockers }
+        // The real bulk-preview DTO does not include partner/businessName.
+        return { id: row.id, revision: row.revision, fullName: row.fullName, role: row.role, avatarUrl: row.avatarUrl, found: true, canApply: !codes.length, reasonCodes: codes, requiresConfirmation: body.action === 'Lock' && row.obligations.openOrders > 0, requiresReauthentication: false, alreadyInTargetState: false, openOrders: row.obligations.openOrders, activeTasks: row.obligations.activeTasks, deleteBlockers: row.obligations.deleteBlockers }
       })
       return ok({ action: body.action, canApply: items.filter(item => item.canApply).length, blocked: items.filter(item => !item.canApply).length, items })
     }
@@ -154,6 +155,58 @@ async function action(page, name, label) {
   await page.getByRole('button', { name: `Actions for ${name}`, exact: true }).click()
   await page.getByRole('menuitem', { name: label, exact: true }).click()
 }
+
+test('Merchant identity follows approved profile names across list, details, edit and bulk actions', async ({ page }) => {
+  const state = await setup(page)
+  const merchant = state.rows[3]
+  merchant.partner = { merchantId: id(44), businessName: 'Approved Laundry' }
+  await page.goto('/admin/accounts')
+  await expect(page.getByRole('heading', { name: '24 accounts', exact: true })).toBeVisible({ timeout: 15000 })
+  await expect(page.getByRole('button', { name: 'Approved Laundry', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Account 04', exact: true })).toHaveCount(0)
+  const row = page.getByRole('row').filter({ has: page.getByRole('checkbox', { name: 'Select account Approved Laundry', exact: true }) })
+  await expect(row.getByText('AL', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Account 03', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Approved Laundry', exact: true }).click()
+  let dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Approved Laundry', { exact: true }).first()).toBeVisible()
+  await expect(dialog.getByText('Account 04', { exact: true })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Close', exact: true }).last().click()
+
+  // Simulate approval changing only Merchant.BusinessName, as the backend does.
+  merchant.partner.businessName = 'Renamed Laundry'
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Renamed Laundry', exact: true })).toBeVisible()
+  await action(page, 'Renamed Laundry', 'Edit account')
+  dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('textbox', { name: 'Business name', exact: true })).toHaveValue('Renamed Laundry')
+  await expect(dialog.getByRole('textbox', { name: 'Business name', exact: true })).toBeDisabled()
+  await expect(dialog.getByRole('textbox', { name: 'Account name', exact: false })).toHaveValue('Account 04')
+  await dialog.getByRole('button', { name: 'Save account', exact: true }).click()
+  await expect(dialog).not.toBeVisible()
+  expect(state.writes.at(-1).body.fullName).toBe('Account 04')
+  expect(state.writes.at(-1).body).not.toHaveProperty('businessName')
+  await action(page, 'Renamed Laundry', 'Lock account')
+  dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Renamed Laundry', { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close', exact: true }).last().click()
+  await page.getByRole('checkbox', { name: 'Select account Renamed Laundry', exact: true }).check()
+  await page.getByRole('button', { name: 'Bulk actions', exact: true }).click()
+  dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Renamed Laundry', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('Account 04', { exact: true })).toHaveCount(0)
+  await dialog.getByRole('textbox', { name: 'Reason', exact: true }).fill('Review access')
+  await dialog.getByRole('button', { name: 'Confirm', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Bulk action results' })).toBeVisible()
+  await expect(page.getByText('Renamed Laundry', { exact: true }).last()).toBeVisible()
+  expect(state.writes.at(-1).body.items).toEqual([{ id: merchant.id, expectedRevision: 4 }])
+  await page.getByRole('combobox', { name: 'Search accounts', exact: true }).fill('Renamed')
+  const suggestion = page.getByRole('option').filter({ hasText: 'account4@example.test' })
+  await expect(suggestion).toContainText('Renamed Laundry')
+  await expect(suggestion).not.toContainText('Account 04')
+  await suggestion.click()
+  await expect(page.getByRole('heading', { name: '1 accounts', exact: true })).toBeVisible()
+})
 
 test('account page uses real server totals, paginates and sends role/search/sort filters', async ({ page }) => {
   const state = await setup(page)
