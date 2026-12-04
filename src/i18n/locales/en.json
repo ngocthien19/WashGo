@@ -1123,6 +1123,7 @@
       "changed": "The data has changed. Close and reopen to review before confirming.",
       "unknown": "The outcome is unknown. Close and refresh to check before performing another action.",
       "editorHint": "The name, prices and processing time apply to the shared system-wide catalog.",
+      "unitOptions": { "đôi": "pair", "cái": "item", "kg": "kg" },
       "detailHint": "View service details and manage availability.",
       "reviewHint": "Compare the merchant proposal with the snapshot recorded when it was submitted before deciding.",
       "imagesUnavailable": "Service photo editing is currently unavailable.",

@@ -1163,6 +1163,7 @@
       "changed": "Dữ liệu đã thay đổi. Hãy đóng và mở lại để kiểm tra trước khi xác nhận.",
       "unknown": "Chưa xác định được kết quả. Hãy đóng và tải lại để kiểm tra trước khi thực hiện thao tác khác.",
       "editorHint": "Tên, giá và thời gian xử lý áp dụng cho danh mục dịch vụ chung toàn hệ thống.",
+      "unitOptions": { "đôi": "đôi", "cái": "cái", "kg": "kg" },
       "detailHint": "Xem thông tin dịch vụ và quản lý trạng thái cung cấp.",
       "reviewHint": "So sánh nội dung Merchant gửi với bản ghi nhận lúc đề xuất trước khi quyết định.",
       "imagesUnavailable": "Chỉnh sửa ảnh dịch vụ hiện chưa khả dụng.",
