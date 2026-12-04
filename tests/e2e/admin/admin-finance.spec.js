@@ -10,10 +10,11 @@ test('payment reconciliation is read-only and filters resolved cases on the serv
   await page.route('**/api/payment/reconciliations?**', route => {
     const params = Object.fromEntries(new URL(route.request().url()).searchParams)
     queries.push(params)
-    return route.fulfill({ json: { succeeded: true, list: [{ id: settlementId, orderId, transactionReference: 'REVIEW-REFERENCE', providerTransactionId: null, purpose: 1, paymentMethod: 3, amount: 64000, status: 5, sessionState: 3, reason: 'Gateway verification required', refundRequestId: refundId, gatewayVerifiedAt: null, reconciledAt: null }], currentPage: Number(params.page), total: 1 } })
+    return route.fulfill({ json: { succeeded: true, list: [{ id: settlementId, orderId, transactionReference: 'REVIEW-REFERENCE', providerTransactionId: null, purpose: 4, paymentMethod: 3, amount: 64000, status: 5, sessionState: 3, reason: 'Gateway verification required', refundRequestId: refundId, gatewayVerifiedAt: null, reconciledAt: null }], currentPage: Number(params.page), total: 1 } })
   })
   await page.goto('/admin/finance?tab=paymentReview')
   await expect(page.getByText('REVIEW-REFERENCE', { exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Combined payment', exact: true })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'Needs reconciliation', exact: true })).toBeVisible()
   await page.getByRole('checkbox', { name: 'Include resolved excess payments', exact: true }).check()
   await expect.poll(() => queries.at(-1)?.includeResolved).toBe('true')

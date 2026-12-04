@@ -206,7 +206,8 @@
     "purposes": {
       "1": "Laundry",
       "2": "Storage / overdue fee",
-      "3": "Cancellation fee"
+      "3": "Cancellation fee",
+      "4": "Combined payment"
     },
     "statuses": {
       "1": "Pending",

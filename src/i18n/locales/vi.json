@@ -279,7 +279,8 @@
     "purposes": {
       "1": "Tiền giặt",
       "2": "Phí lưu kho / quá hạn",
-      "3": "Phí hủy"
+      "3": "Phí hủy",
+      "4": "Thanh toán gộp"
     },
     "statuses": {
       "1": "Đang chờ",
