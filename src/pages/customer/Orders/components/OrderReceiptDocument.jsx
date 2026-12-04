@@ -1,3 +1,4 @@
+import { ORDER_PAYMENT_METHODS } from '~/utils/config/constants'
 import { useTranslation } from 'react-i18next'
 import { formatCurrency, formatDateTime, formatNumber } from '~/utils/format/formats'
 import logo from '~/assets/logo-washgo.svg'
@@ -142,9 +143,9 @@ export default function OrderReceiptDocument({ order: receipt }) {
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/20 p-4 print:break-inside-avoid print:border-slate-200 print:bg-white"
             >
               <div className="space-y-1">
-                {[1, 2, 3].includes(payment.method) && (
+                {[ORDER_PAYMENT_METHODS.CASH, ORDER_PAYMENT_METHODS.VNPAY, ORDER_PAYMENT_METHODS.MOMO].includes(payment.method) && (
                   <p className="font-semibold">
-                    {payment.method === 1 ? t('actuals.cash') : payment.method === 2 ? 'VNPay' : 'MoMo'}
+                    {payment.method === ORDER_PAYMENT_METHODS.CASH ? t('actuals.cash') : payment.method === ORDER_PAYMENT_METHODS.VNPAY ? 'VNPay' : 'MoMo'}
                   </p>
                 )}
                 <p className="text-muted-foreground">

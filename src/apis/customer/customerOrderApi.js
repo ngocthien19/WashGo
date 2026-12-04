@@ -1,5 +1,5 @@
 import authorizedAxios from '~/utils/http/authorizedAxios'
-import { CUSTOMER_API_ENDPOINTS, ORDER_STATUSES } from '~/utils/config/constants'
+import { CUSTOMER_API_ENDPOINTS, ORDER_STATUSES, USER_ROLES } from '~/utils/config/constants'
 
 // Defense in depth for legacy responses; the backend must enforce the same role policy.
 export const customerOrderView = value => {
@@ -10,7 +10,7 @@ export const customerOrderView = value => {
   if (Array.isArray(result.timeline)) {
     result.timeline = result.timeline.map(row => {
       const safe = Object.fromEntries(Object.entries(row).filter(([key]) => !/^(merchant|shipper|previousShipper|assignmentMode|task|storageCycle|returnRequest|storageReference|storageLocation|receiptReference)/i.test(key)))
-      return ['Merchant', 'Shipper'].includes(row.actorRole) ? { ...safe, actorId: null, actorName: 'WashGo', note: null } : safe
+      return [USER_ROLES.MERCHANT, USER_ROLES.SHIPPER].includes(row.actorRole) ? { ...safe, actorId: null, actorName: 'WashGo', note: null } : safe
     })
   }
   return result

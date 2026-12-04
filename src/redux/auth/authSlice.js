@@ -1,9 +1,10 @@
+import { USER_ROLES } from '~/utils/config/constants'
 import { createSlice } from '@reduxjs/toolkit'
 import { missingCustomerContact } from '~/utils/auth/customerProfileCompletion'
 const initialState = { user: null, accessToken: null, refreshToken: null, expiresAt: null }
 const passwordRequirement = (state, user) => {
   const ids = (state.passwordChangePendingIds || []).filter(id => !(id === user?.id && user.requiresPasswordChange === false))
-  const pending = user?.id && ['Merchant', 'Shipper'].includes(user.role) && (user.requiresPasswordChange === true || (user.requiresPasswordChange === undefined && user.firstLogin === true))
+  const pending = user?.id && [USER_ROLES.MERCHANT, USER_ROLES.SHIPPER].includes(user.role) && (user.requiresPasswordChange === true || (user.requiresPasswordChange === undefined && user.firstLogin === true))
     ? [...new Set([...ids, user.id])] : ids
   return pending.length ? { passwordChangePendingIds: pending } : {}
 }
@@ -30,7 +31,7 @@ const authSlice = createSlice({
       Object.assign(state, requirement)
     },
     completeFirstPasswordChange: (state, { payload }) => {
-      if (payload.id !== state.user?.id || !['Merchant', 'Shipper'].includes(state.user?.role)) {
+      if (payload.id !== state.user?.id || ![USER_ROLES.MERCHANT, USER_ROLES.SHIPPER].includes(state.user?.role)) {
         return
       }
       state.user.firstLogin = false
@@ -47,7 +48,7 @@ const authSlice = createSlice({
         state.user.fullName = payload.fullName
         state.user.phone = payload.phone
         state.user.avatar = payload.avatarUrl
-        if (state.user.role === 'Customer' && 'address' in payload && 'city' in payload) {
+        if (state.user.role === USER_ROLES.CUSTOMER && 'address' in payload && 'city' in payload) {
           state.customerProfileComplete = missingCustomerContact(payload).length === 0
         }
       }

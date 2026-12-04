@@ -16,7 +16,7 @@ import QrScanInput from '~/components/customer/orders/QrScanInput'
 import { isOrderQr } from '~/utils/media/qrScanner'
 import { getApiError } from '~/utils/http/apiError'
 import { customerOrderApi } from '~/apis/customer/customerOrderApi'
-import { ORDER_STATUSES, LOCKER_SLOT_SIZES } from '~/utils/config/constants'
+import { ORDER_STATUSES, LOCKER_SLOT_SIZES, CANCELLED_GOODS_STATUSES } from '~/utils/config/constants'
 import DepositDeadlineNotice from './DepositDeadlineNotice'
 import { formatCountdown, formatDateTime } from '~/utils/format/formats'
 
@@ -33,7 +33,7 @@ export default function LockerActionDialog({ order, deposit, onClose, onUpdated 
   const [session, setSession] = useState(null)
   const [expired, setExpired] = useState(false)
   const [remainingSeconds, setRemainingSeconds] = useState(0)
-  const boxNumber = deposit ? order.boxNumber : session?.returnBoxNumber || order.returnBoxNumber || (order.cancelledGoodsStatus === 1 ? order.boxNumber : null)
+  const boxNumber = deposit ? order.boxNumber : session?.returnBoxNumber || order.returnBoxNumber || (order.cancelledGoodsStatus === CANCELLED_GOODS_STATUSES.AT_DEPOSIT_LOCKER ? order.boxNumber : null)
   const credentialsReady = mode === 'pin' ? /^[0-9]{6}$/.test(pin) : !!qr
   const lock = useRef(false)
   const active = useRef(false)
@@ -89,7 +89,7 @@ export default function LockerActionDialog({ order, deposit, onClose, onUpdated 
       if (deposit || session) {
         const result = deposit ? await customerOrderApi.deposit(order.id, credentials)
           : await customerOrderApi.confirmPickup(order.id, session.pickupSessionToken)
-        const validStatus = deposit ? result.status === ORDER_STATUSES.DEPOSITED : isCancelledLockerPickup(order) ? result.status === ORDER_STATUSES.CANCELLED && result.cancelledGoodsStatus === 4 : result.status === ORDER_STATUSES.COMPLETED
+        const validStatus = deposit ? result.status === ORDER_STATUSES.DEPOSITED : isCancelledLockerPickup(order) ? result.status === ORDER_STATUSES.CANCELLED && result.cancelledGoodsStatus === CANCELLED_GOODS_STATUSES.RETURNED_TO_CUSTOMER : result.status === ORDER_STATUSES.COMPLETED
         if (result.id !== order.id || !validStatus) {
           throw new Error('customer.orders.scan.unknownOutcome')
         }

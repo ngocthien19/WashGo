@@ -1,10 +1,11 @@
+import { USER_ROLES } from '~/utils/config/constants'
 import { useTranslation } from 'react-i18next'
 import NotificationCenter from '~/components/notifications/NotificationCenter'
 import { Bell } from 'lucide-react'
 import { notificationTypesFor } from '~/components/notifications/notificationCatalog'
 
 // Notification types published to Admin accounts by the backend.
-const types = notificationTypesFor('Admin')
+const types = notificationTypesFor(USER_ROLES.ADMIN)
 
 export default function NotificationsPage() {
   const { t } = useTranslation()

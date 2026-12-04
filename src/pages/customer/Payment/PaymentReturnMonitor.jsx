@@ -5,7 +5,7 @@ import { RefreshCw } from 'lucide-react'
 import { customerPaymentApi } from '~/apis/customer/customerPaymentApi'
 import { Button } from '~/components/ui/button'
 import { getApiError } from '~/utils/http/apiError'
-import { PAYMENT_RETURN_POLL, PAYMENT_STATUSES } from '~/utils/config/constants'
+import { PAYMENT_RETURN_POLL, PAYMENT_STATUSES, PAYMENT_PURPOSES } from '~/utils/config/constants'
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
 const states = ['Queued', 'Verifying', 'Completed', 'NeedsReview']
@@ -72,7 +72,7 @@ export default function PaymentReturnMonitor({ orderId, onConfirmed }) {
           if (controller.signal.aborted) {
             return
           }
-          if (result.operationId !== operation.current || result.orderId !== orderId || result.purpose !== 1 || !states.includes(result.state)) {
+          if (result.operationId !== operation.current || result.orderId !== orderId || result.purpose !== PAYMENT_PURPOSES.ORDER || !states.includes(result.state)) {
             throw new Error('customer.payment.invalidResponse')
           }
           setMessage(result.requiresReconciliation || result.state === 'NeedsReview' ? 'paymentReturn.review' : result.state === 'Completed' ? 'paymentReturn.completed' : 'paymentReturn.checking')

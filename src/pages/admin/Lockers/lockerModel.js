@@ -1,3 +1,4 @@
+import { LOCKER_STATUSES, LOCKER_BOX_SIZES, LOCKER_TYPES } from '~/utils/config/constants'
 import * as yup from 'yup'
 import { isId } from '~/pages/admin/Merchants/merchantModel'
 
@@ -31,11 +32,11 @@ export const lockerSchema = yup.object({
   code: yup.mixed().strip(), name: yup.string().trim().required('validationSync.lockerName').max(100, 'validationSync.lockerName'),
   address: yup.string().trim().required('validationSync.address').max(500, 'validationSync.address'), city: yup.string().trim().required('validationSync.city').max(100, 'validationSync.city'),
   latitude: yup.number().typeError('validationSync.latitude').required('validationSync.latitude').min(-90, 'validationSync.latitude').max(90, 'validationSync.latitude'), longitude: yup.number().typeError('validationSync.longitude').required('validationSync.longitude').min(-180, 'validationSync.longitude').max(180, 'validationSync.longitude'),
-  lockerType: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf([1, 2], 'validationSync.choice'), status: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf([1, 2, 3], 'validationSync.choice'),
+  lockerType: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf(Object.values(LOCKER_TYPES), 'validationSync.choice'), status: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf([LOCKER_STATUSES.ACTIVE, LOCKER_STATUSES.MAINTENANCE, LOCKER_STATUSES.INACTIVE], 'validationSync.choice'),
   description: yup.string().trim().max(2000, 'validationSync.max2000'),
   boxGroups: yup.array().of(yup.object({
     count: yup.number().typeError('validationSync.boxes').required('validationSync.boxes').integer('validationSync.boxes').min(1, 'validationSync.boxes').max(200, 'validationSync.boxes').when('$editing', { is: true, then: schema => schema.typeError('lockerGroups.countRange').required('lockerGroups.countRange').integer('lockerGroups.countRange').min(0, 'lockerGroups.countRange').max(200, 'lockerGroups.countRange') }),
-    size: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf([1, 2, 3], 'validationSync.choice')
+    size: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf([LOCKER_BOX_SIZES.SMALL, LOCKER_BOX_SIZES.STANDARD, LOCKER_BOX_SIZES.LARGE], 'validationSync.choice')
   })).required('validationSync.boxes').min(1, 'validationSync.boxes').max(3, 'lockerGroups.unique')
     .test('total', 'validationSync.boxes', groups => !groups || groups.reduce((sum, group) => sum + Number(group.count || 0), 0) <= 200 && groups.reduce((sum, group) => sum + Number(group.count || 0), 0) >= 1)
     .test('sizes', 'lockerGroups.unique', groups => !groups || new Set(groups.map(group => Number(group.size))).size === groups.length)
@@ -45,8 +46,8 @@ export const lockerSchema = yup.object({
 
 export const lockerDefaults = locker => ({
   code: locker?.code || '', name: locker?.name || '', address: locker?.address || '', city: locker?.city || '',
-  latitude: locker?.latitude ?? '', longitude: locker?.longitude ?? '', lockerType: locker?.lockerType || 1,
-  status: locker?.status || 1, description: locker?.description || '', boxGroups: locker?.boxes?.length ? [2, 1, 3].map(size => ({ size, count: locker.boxes.filter(box => box.size === size).length })).filter(group => group.count > 0) : [{ count: 10, size: 2 }]
+  latitude: locker?.latitude ?? '', longitude: locker?.longitude ?? '', lockerType: locker?.lockerType || LOCKER_TYPES.NORMAL,
+  status: locker?.status || LOCKER_STATUSES.ACTIVE, description: locker?.description || '', boxGroups: locker?.boxes?.length ? [LOCKER_BOX_SIZES.STANDARD, LOCKER_BOX_SIZES.SMALL, LOCKER_BOX_SIZES.LARGE].map(size => ({ size, count: locker.boxes.filter(box => box.size === size).length })).filter(group => group.count > 0) : [{ count: 10, size: LOCKER_BOX_SIZES.STANDARD }]
 })
 export const lockerPayload = (values, locker, merchantIds, imageUrls, plan) => {
   const body = Object.fromEntries(['name', 'address', 'city', 'description'].map(key => [key, values[key].trim()]))

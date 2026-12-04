@@ -1,3 +1,4 @@
+import { DISCOUNT_TYPES } from '~/utils/config/constants'
 import ClearFiltersButton from '~/components/ClearFiltersButton'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -259,7 +260,7 @@ export default function PromotionsPage() {
                     </TableCell>
                     <TableCell className="min-w-44 whitespace-nowrap">
                       <p className="font-semibold">
-                        {row.discountType === 1 ? `${formatNumber(row.discountValue)}%` : formatCurrency(row.discountValue)}
+                        {row.discountType === DISCOUNT_TYPES.PERCENTAGE ? `${formatNumber(row.discountValue)}%` : formatCurrency(row.discountValue)}
                       </p>
                       <p className="mt-1 text-sm text-muted-foreground">
                         {t(`admin.promotions.types.${row.discountType}`)}

@@ -1,3 +1,4 @@
+import { SHIPPER_STATUSES } from '~/utils/config/constants'
 import ShipperCapacity from '~/components/shippers/ShipperCapacity'
 import RecordLink from '~/components/RecordLink'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -277,7 +278,7 @@ export default function ShippersPage() {
                       </span>
                     </TableCell>
                     <TableCell>
-                      <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold ${shipper.status === 1 ? 'bg-primary/10 text-primary' : shipper.status === 2 ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300' : 'badge-inactive'}`}>
+                      <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold ${shipper.status === SHIPPER_STATUSES.AVAILABLE ? 'bg-primary/10 text-primary' : shipper.status === SHIPPER_STATUSES.BUSY ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300' : 'badge-inactive'}`}>
                         {t(`merchant.shippers.statuses.${shipper.status}`, { defaultValue: '—' })}
                       </span>
                     </TableCell>

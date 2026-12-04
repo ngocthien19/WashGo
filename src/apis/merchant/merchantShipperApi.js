@@ -1,3 +1,5 @@
+import { DELIVERY_TASK_STATUSES } from '~/utils/config/constants'
+import { DELIVERY_TASK_TYPES } from '~/utils/config/constants'
 import { hasShipperCapacity } from '~/utils/orders/shipperCapacity'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 
@@ -93,7 +95,7 @@ export const merchantShipperApi = {
   },
   tasks: async (id, { page = 1, take = 6, taskType, status }, signal) => {
     const { data } = await authorizedAxios.post(`/shipper/${encodeURIComponent(id)}/tasks`, { page, take, taskType, status }, { signal })
-    if (data?.succeeded !== true || !Array.isArray(data.list) || !Number.isInteger(data.total) || data.total < 0 || data.list.some((item) => !item.taskId || !item.orderId || ![1, 2, 3, 4].includes(item.taskType) || ![1, 2, 3, 4].includes(item.status))) {
+    if (data?.succeeded !== true || !Array.isArray(data.list) || !Number.isInteger(data.total) || data.total < 0 || data.list.some((item) => !item.taskId || !item.orderId || ![DELIVERY_TASK_TYPES.COLLECT, DELIVERY_TASK_TYPES.RETURN, DELIVERY_TASK_TYPES.STORAGE_TRANSFER, DELIVERY_TASK_TYPES.STORAGE_RETURN].includes(item.taskType) || !Object.values(DELIVERY_TASK_STATUSES).includes(item.status))) {
       throw new Error('merchant.invalidResponse')
     }
     return { ...data, currentPage: page, totalPages: Math.ceil(data.total / take) }

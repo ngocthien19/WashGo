@@ -23,7 +23,7 @@ import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 import Reveal from '~/components/motion/Reveal'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { adminOrderApi } from '~/apis/admin/adminOrderApi'
-import { ADMIN_ROUTES } from '~/utils/config/constants'
+import { ADMIN_ROUTES, USER_ROLES, ORDER_STATUSES } from '~/utils/config/constants'
 import { formatCurrency, formatDateTime, formatNumber } from '~/utils/format/formats'
 import { processingSteps, assignmentTask } from '~/utils/orders/orderManagement'
 import { isId } from '../Merchants/merchantModel'
@@ -183,10 +183,10 @@ export default function OrderDetailPage() {
           </header>
           <CollectionWindow order={order} />
           <OrderDeadlines order={order} />
-          {([10, 13, 14, 15].includes(order.status) || order.storageWorkflowVersion >= 1 && [11, 12, 99].includes(order.status)) && (
+          {([ORDER_STATUSES.READY_TO_RETURN, ORDER_STATUSES.MOVED_TO_STORAGE, ORDER_STATUSES.TRANSFERRING_TO_STORAGE, ORDER_STATUSES.RETURNING_FROM_STORAGE].includes(order.status) || order.storageWorkflowVersion >= 1 && [ORDER_STATUSES.RETURNED, ORDER_STATUSES.COMPLETED, ORDER_STATUSES.CANCELLED].includes(order.status)) && (
             <StorageOrderPanel
               order={order}
-              role="Admin"
+              role={USER_ROLES.ADMIN}
               onUpdated={done}
             />
           )}

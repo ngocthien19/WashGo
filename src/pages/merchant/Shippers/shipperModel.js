@@ -1,3 +1,4 @@
+import { VEHICLE_TYPES } from '~/utils/config/constants'
 import * as yup from 'yup'
 
 export const SHIPPER_TAKE = 12
@@ -7,8 +8,8 @@ export const shipperSchema = yup.object({
   fullName: yup.string().trim().required('validationSync.fullName').max(100, 'validationSync.fullName'),
   phone: yup.string().trim().required('validationSync.phone').matches(/^0[0-9]{9}$/, 'validationSync.phone'),
   email: yup.string().trim().lowercase().email('validationSync.email').required('validationSync.email').max(100, 'validationSync.email'),
-  vehicleType: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf([1, 2, 3], 'validationSync.choice'),
-  vehiclePlate: yup.string().trim().uppercase().matches(/^[0-9A-Z][0-9A-Z.\- ]{3,19}$/, { message: 'validationSync.plate', excludeEmptyString: true }).when('vehicleType', { is: (value) => value !== 3, then: (schema) => schema.required('validationSync.plate') }),
+  vehicleType: yup.number().typeError('validationSync.choice').required('validationSync.choice').oneOf([VEHICLE_TYPES.MOTORBIKE, VEHICLE_TYPES.CAR, VEHICLE_TYPES.BICYCLE], 'validationSync.choice'),
+  vehiclePlate: yup.string().trim().uppercase().matches(/^[0-9A-Z][0-9A-Z.\- ]{3,19}$/, { message: 'validationSync.plate', excludeEmptyString: true }).when('vehicleType', { is: (value) => value !== VEHICLE_TYPES.BICYCLE, then: (schema) => schema.required('validationSync.plate') }),
   identityNumber: yup.string().trim().test('identity', 'validationSync.identity', (value) => !value || /^(?:[0-9]{9}|[0-9]{12})$/.test(value)),
   maxActiveTasks: yup.number().transform((value, original) => original === '' || original == null ? NaN : value).typeError('shipperCapacity.invalidLimit').required('shipperCapacity.invalidLimit').integer('shipperCapacity.invalidLimit').min(SHIPPER_TASK_LIMIT.min, 'shipperCapacity.invalidLimit').max(SHIPPER_TASK_LIMIT.max, 'shipperCapacity.invalidLimit').test('activeTasks', 'shipperCapacity.belowActive', function (value) {
     return value >= (this.options.context?.activeTaskCount ?? 0)

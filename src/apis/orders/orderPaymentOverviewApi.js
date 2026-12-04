@@ -1,3 +1,4 @@
+import { PAYMENT_PURPOSES } from '~/utils/config/constants'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 
 const money = value => Number.isFinite(value) && value >= 0
@@ -27,10 +28,10 @@ export function validPaymentOverview(value, id) {
     && nullableMoney(value.serviceValueBeforePoints) && (value.totals?.dataStatus === 'MerchantLedgerOnly' ? value.servicePricingState === 'Restricted' && value.serviceValueBeforePoints === null && value.merchantFinance != null : ['Confirmed', 'Provisional'].includes(value.servicePricingState))
     && validPaymentTotals(value.totals) && (value.heldPointsApplicable === null || points(value.heldPointsApplicable))
     && Array.isArray(value.obligations) && (value.totals.dataStatus === 'MerchantLedgerOnly' ? value.obligations.length === 0 : value.obligations.length === 3 && new Set(value.obligations.map(row => row.purpose)).size === 3)
-    && value.obligations.every(row => [1, 2, 3].includes(row.purpose) && ['Recorded', 'NotYetPayable', 'NotApplicable'].includes(row.applicability)
+    && value.obligations.every(row => [PAYMENT_PURPOSES.ORDER, PAYMENT_PURPOSES.OVERDUE_STORAGE_FEE, PAYMENT_PURPOSES.CANCELLATION_FEE].includes(row.purpose) && ['Recorded', 'NotYetPayable', 'NotApplicable'].includes(row.applicability)
       && ['due', 'paid', 'outstanding', 'offsetApplied'].every(key => money(row[key])) && nullableMoney(row.cashApplied) && points(row.pointsApplied))
     && value.points && ['held', 'redeemed', 'pendingReturn', 'returned', 'rewardsReversed'].every(key => points(value.points[key])) && Number.isSafeInteger(value.points.netRedeemed)
-    && Array.isArray(value.sessions) && value.sessions.every(row => typeof row.id === 'string' && [1, 2, 3, 4].includes(row.purpose) && money(row.cashAmount) && points(row.pointsToRedeem))
+    && Array.isArray(value.sessions) && value.sessions.every(row => typeof row.id === 'string' && [PAYMENT_PURPOSES.ORDER, PAYMENT_PURPOSES.OVERDUE_STORAGE_FEE, PAYMENT_PURPOSES.CANCELLATION_FEE, PAYMENT_PURPOSES.COMBINED].includes(row.purpose) && money(row.cashAmount) && points(row.pointsToRedeem))
     && (value.currentSessionId === null || value.sessions.some(row => row.id === value.currentSessionId))
     && typeof value.obligationSettled === 'boolean' && typeof value.requiresReconciliation === 'boolean'
     && Array.isArray(value.reasonCodes) && value.reasonCodes.every(code => typeof code === 'string')

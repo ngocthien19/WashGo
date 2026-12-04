@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { MoreHorizontal, Eye, RefreshCw } from 'lucide-react'
 import { storageApi } from '~/apis/storage/storageApi'
-import { ADMIN_ROUTES, MERCHANT_ROUTES } from '~/utils/config/constants'
+import { ADMIN_ROUTES, MERCHANT_ROUTES, USER_ROLES, STORAGE_CYCLE_STATES } from '~/utils/config/constants'
 import { formatCurrency, formatDateTime } from '~/utils/format/formats'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '~/components/ui/table'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '~/components/ui/dropdown-menu'
@@ -14,7 +14,7 @@ import StorageCycleActions from './StorageCycleActions'
 export default function StorageTable({ rows, role, onAction }) {
   const { t } = useTranslation()
   const [detail, setDetail] = useState(null)
-  const routes = role === 'Admin' ? ADMIN_ROUTES : MERCHANT_ROUTES
+  const routes = role === USER_ROLES.ADMIN ? ADMIN_ROUTES : MERCHANT_ROUTES
   const selectAction = (name, row) => {
     setDetail(null)
     onAction(name, row)
@@ -68,7 +68,7 @@ export default function StorageTable({ rows, role, onAction }) {
                     )}
                   </TableCell>
                   <TableCell>
-                    <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${row.state === 5 ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : [3, 4].includes(row.state) ? 'bg-blue-500/10 text-blue-700 dark:text-blue-300' : row.state === 6 ? 'bg-muted text-muted-foreground' : 'bg-teal-500/10 text-teal-700 dark:text-teal-300'}`}>
+                    <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${row.state === STORAGE_CYCLE_STATES.CLOSED ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : [STORAGE_CYCLE_STATES.STORED, STORAGE_CYCLE_STATES.OUTBOUND_TRANSIT].includes(row.state) ? 'bg-blue-500/10 text-blue-700 dark:text-blue-300' : row.state === STORAGE_CYCLE_STATES.CANCELLED ? 'bg-muted text-muted-foreground' : 'bg-teal-500/10 text-teal-700 dark:text-teal-300'}`}>
                       {t(`storage.states.${row.state}`)}
                     </span>
                     {row.isLate && (

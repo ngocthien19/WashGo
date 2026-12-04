@@ -16,7 +16,7 @@ import AnimatedNumber from '~/components/motion/AnimatedNumber'
 import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { merchantServiceApi } from '~/apis/merchant/merchantServiceApi'
-import { SERVICE_TYPES } from '~/utils/config/constants'
+import { SERVICE_TYPES, USER_ROLES } from '~/utils/config/constants'
 import { formatCurrency, formatDateTime } from '~/utils/format/formats'
 import { SERVICE_TAKE, readServiceQuery, serviceFilter, approvalClass, serviceSortOptions } from './serviceModel'
 import ResourceThumbnail from '~/components/ResourceThumbnail/ResourceThumbnail'
@@ -127,7 +127,7 @@ export default function ServicesPage() {
               />
             </div>
             <CategorySelect
-              role="Merchant"
+              role={USER_ROLES.MERCHANT}
               filter
               showLabel
               includeInactive={!catalog}

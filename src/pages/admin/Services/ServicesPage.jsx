@@ -1,3 +1,5 @@
+import { SERVICE_CHANGE_TYPES } from '~/utils/config/constants'
+import { USER_ROLES, SERVICE_APPROVAL_STATUSES } from '~/utils/config/constants'
 import RecordLink from '~/components/RecordLink'
 import CategorySelect from '~/components/categories/CategorySelect'
 import ClearFiltersButton from '~/components/ClearFiltersButton'
@@ -77,7 +79,7 @@ export default function ServicesPage() {
     document.title = `${t('admin.nav.services')} | WashGo`
   }, [t])
   const options = [
-    ...(!catalog ? [{ key: 'type', label: 'merchant.services.requestType', values: [1, 2].map(value => ({ value: String(value), label: t(`merchant.services.requestTypes.${value}`) })) }] : []),
+    ...(!catalog ? [{ key: 'type', label: 'merchant.services.requestType', values: [SERVICE_CHANGE_TYPES.CREATE, SERVICE_CHANGE_TYPES.UPDATE].map(value => ({ value: String(value), label: t(`merchant.services.requestTypes.${value}`) })) }] : []),
     { key: 'state', label: catalog ? 'merchant.services.activityLabel' : 'merchant.services.approvalLabel', values: (catalog ? ['true', 'false'] : ['1', '2', '3']).map(value => ({ value, label: t(catalog ? `merchant.services.activity.${value}` : `merchant.services.approval.${value}`) })) }
   ]
   const merchantOptions = merchants.data || []
@@ -168,7 +170,7 @@ export default function ServicesPage() {
           />
         </div>
         <CategorySelect
-          role="Admin"
+          role={USER_ROLES.ADMIN}
           filter
           showLabel
           includeInactive={true}
@@ -214,7 +216,7 @@ export default function ServicesPage() {
               label={t('merchant.services.approvalLabel')}
               value={query.approval}
               onValueChange={approval => update({ approval })}
-              options={[{ value: '', label: t('common.all') }, ...[1, 2, 3].map(value => ({ value: String(value), label: t(`merchant.services.approval.${value}`) }))]}
+              options={[{ value: '', label: t('common.all') }, ...Object.values(SERVICE_APPROVAL_STATUSES).map(value => ({ value: String(value), label: t(`merchant.services.approval.${value}`) }))]}
             />
           </label>
         )}
@@ -442,7 +444,7 @@ export default function ServicesPage() {
                             {catalog && (
                               <>
                                 <DropdownMenuItem
-                                  disabled={row.canChangeAvailability === false || row.approvalStatus !== 2 || !row.isActive && row.categoryIsActive === false}
+                                  disabled={row.canChangeAvailability === false || row.approvalStatus !== SERVICE_APPROVAL_STATUSES.APPROVED || !row.isActive && row.categoryIsActive === false}
                                   onClick={() => setModal({ kind: 'toggle', id: row.id })}
                                 >
                                   <Power

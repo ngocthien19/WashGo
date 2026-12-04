@@ -30,13 +30,13 @@ export function paymentAmountHint(amount) {
   if (amount == null) {
     return null
   }
-  if (!paymentEligibility(2, amount).allowed && !paymentEligibility(3, amount).allowed) {
+  if (!paymentEligibility(ORDER_PAYMENT_METHODS.VNPAY, amount).allowed && !paymentEligibility(ORDER_PAYMENT_METHODS.MOMO, amount).allowed) {
     return 'paymentLimits.unavailable'
   }
-  if (amount < PAYMENT_AMOUNT_LIMITS[2].min) {
+  if (amount < PAYMENT_AMOUNT_LIMITS[ORDER_PAYMENT_METHODS.VNPAY].min) {
     return 'paymentLimits.recommendWallet'
   }
-  if (amount > PAYMENT_AMOUNT_LIMITS[3].max) {
+  if (amount > PAYMENT_AMOUNT_LIMITS[ORDER_PAYMENT_METHODS.MOMO].max) {
     return 'paymentLimits.recommendBank'
   }
   return 'paymentLimits.bankLimits'

@@ -3,7 +3,7 @@ import { useSelector, useStore } from 'react-redux'
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { notificationApi, isNotification } from '~/apis/notifications/notificationApi'
 import { API_URL } from '~/utils/http/authorizedAxios'
-import { NOTIFICATION_CONFIG } from '~/utils/config/constants'
+import { NOTIFICATION_CONFIG, USER_ROLES } from '~/utils/config/constants'
 import { NotificationContext } from './NotificationContext'
 import NotificationIcon from './NotificationIcon'
 import { notify } from '~/utils/notifications/notifications'
@@ -22,7 +22,7 @@ export default function NotificationProvider({ children, listHref, resolveHref }
   return (
     <NotificationSession
       key={`${userId || 'guest'}:${role || ''}`}
-      categories={NOTIFICATION_CATEGORIES[role] || NOTIFICATION_CATEGORIES.Customer}
+      categories={NOTIFICATION_CATEGORIES[role] || NOTIFICATION_CATEGORIES[USER_ROLES.CUSTOMER]}
       store={store}
       role={role}
       listHref={listHref}

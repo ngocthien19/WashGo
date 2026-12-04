@@ -1,3 +1,4 @@
+import { SHIPPER_STATUSES } from '~/utils/config/constants'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Controller, useForm } from 'react-hook-form'
@@ -19,8 +20,8 @@ export default function WorkStatusControl({ profile, onUpdated }) {
   const [unknown, setUnknown] = useState(shipperWorkspaceApi.hasPendingProfile(profile.id))
   const lock = useRef(false)
   const form = useForm({ resolver: yupResolver(schema), defaultValues: { confirmed: false } })
-  const status = profile.status === 3 ? 1 : 3
-  const allowed = profile.canChangeWorkStatus === true && (status !== 3 || profile.canGoOffline === true)
+  const status = profile.status === SHIPPER_STATUSES.OFFLINE ? SHIPPER_STATUSES.AVAILABLE : SHIPPER_STATUSES.OFFLINE
+  const allowed = profile.canChangeWorkStatus === true && (status !== SHIPPER_STATUSES.OFFLINE || profile.canGoOffline === true)
   const submit = async () => {
     if (lock.current || blocked && !unknown) {
       return
@@ -31,7 +32,7 @@ export default function WorkStatusControl({ profile, onUpdated }) {
         await shipperWorkspaceApi.checkProfile(profile.id)
       } else {
         const fresh = await shipperWorkspaceApi.profile()
-        if (fresh.revision !== profile.revision || !fresh.canChangeWorkStatus || status === 3 && !fresh.canGoOffline) {
+        if (fresh.revision !== profile.revision || !fresh.canChangeWorkStatus || status === SHIPPER_STATUSES.OFFLINE && !fresh.canGoOffline) {
           throw new Error('shipper.changed')
         }
         await shipperWorkspaceApi.updateWorkStatus({ id: profile.id, status, expectedRevision: profile.revision, operationId: crypto.randomUUID() })
@@ -47,7 +48,7 @@ export default function WorkStatusControl({ profile, onUpdated }) {
   return (
     <>
       <Button
-        className={`h-11 px-5 ${status === 3 ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300 dark:bg-amber-500/10 dark:hover:bg-amber-500/20' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20'}`}
+        className={`h-11 px-5 ${status === SHIPPER_STATUSES.OFFLINE ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300 dark:bg-amber-500/10 dark:hover:bg-amber-500/20' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20'}`}
         variant="outline"
         disabled={!allowed && !unknown}
         onClick={() => {
@@ -55,7 +56,7 @@ export default function WorkStatusControl({ profile, onUpdated }) {
         }}
       >
         <Power />
-        {t(unknown ? 'admin.sync.checkResult' : status === 1 ? 'storage.goAvailable' : 'storage.goOffline')}
+        {t(unknown ? 'admin.sync.checkResult' : status === SHIPPER_STATUSES.AVAILABLE ? 'storage.goAvailable' : 'storage.goOffline')}
       </Button>
       {open && (
         <ActionConfirmationDialog
@@ -68,7 +69,7 @@ export default function WorkStatusControl({ profile, onUpdated }) {
           onClose={() => {
             setOpen(false)
           }}
-          confirmLabel={t(unknown ? 'admin.sync.checkResult' : status === 1 ? 'storage.goAvailable' : 'storage.goOffline')}
+          confirmLabel={t(unknown ? 'admin.sync.checkResult' : status === SHIPPER_STATUSES.AVAILABLE ? 'storage.goAvailable' : 'storage.goOffline')}
           onConfirm={() => unknown ? submit() : form.handleSubmit(submit)()}
         >
           {!unknown && (

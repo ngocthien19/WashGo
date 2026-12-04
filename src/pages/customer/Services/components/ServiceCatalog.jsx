@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { customerCatalogApi } from '~/apis/customer/customerCatalogApi'
-import { CUSTOMER_CATALOG, SERVICE_PRICE_RANGES, SERVICE_TYPES } from '~/utils/config/constants'
+import { CUSTOMER_CATALOG, SERVICE_PRICE_RANGES, SERVICE_TYPES, USER_ROLES } from '~/utils/config/constants'
 import { formatCurrency } from '~/utils/format/formats'
 import CatalogFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 import ServiceGrid from '~/components/customer/services/ServiceGrid'
@@ -22,7 +22,7 @@ export default function ServiceCatalog() {
   const query = useMemo(() => readServiceQuery(searchParams), [searchParams])
   const load = useCallback((signal) => customerCatalogApi.getServices(buildServiceFilter(query), signal), [query])
   const { data, loading, error, retry } = useCatalogResource(load)
-  const categories = useCatalogResource(useCallback(signal => categoryLookup('Customer', signal), []))
+  const categories = useCatalogResource(useCallback(signal => categoryLookup(USER_ROLES.CUSTOMER, signal), []))
   const services = data?.list || []
   const hasFilters = !!(query.keyword || query.categoryIds.length || query.serviceTypes.length || query.priceRanges.length || query.minPrice || query.maxPrice)
   const priceRange = SERVICE_PRICE_RANGES.find((range) => range.minPrice === query.minPrice && range.maxPrice === query.maxPrice)

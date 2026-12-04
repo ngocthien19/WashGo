@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Pencil, Ban, Send, RefreshCw, MoreHorizontal, Eye } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '~/components/ui/dropdown-menu'
-import { CUSTOMER_ROUTES } from '~/utils/config/constants'
+import { CUSTOMER_ROUTES, INCIDENT_STATUSES } from '~/utils/config/constants'
 import { notify } from '~/utils/notifications/notifications'
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogHeader } from '~/components/ui/dialog'
 import { Button } from '~/components/ui/button'
@@ -31,7 +31,7 @@ export function IncidentActions({ incident: summary, onSaved, menu = false }) {
   const lock = useRef(false)
   const [fresh, setFresh] = useState(null)
   const incident = fresh || summary
-  const canEdit = incident.canEdit && incident.status === 1
+  const canEdit = incident.canEdit && incident.status === INCIDENT_STATUSES.PENDING
   const selectAction = async (next) => {
     if (lock.current) {
       return
@@ -42,7 +42,7 @@ export function IncidentActions({ incident: summary, onSaved, menu = false }) {
     lock.current = true; setBusy(true)
     try {
       const current = await customerIncidentApi.get(summary.id)
-      if (!current.canEdit || current.status !== 1) {
+      if (!current.canEdit || current.status !== INCIDENT_STATUSES.PENDING) {
         onSaved(); throw new Error('customer.sync.incidentChanged')
       }
       setFresh(current); setAction(next)
@@ -279,7 +279,7 @@ export function IncidentMessages({ incident }) {
           )}
         </div>
       )}
-      {incident.canEdit && incident.status === 1 && (
+      {incident.canEdit && incident.status === INCIDENT_STATUSES.PENDING && (
         <form
           className="grid gap-3 border-t border-border pt-4"
           onSubmit={async (event) => {

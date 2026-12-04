@@ -1,3 +1,4 @@
+import { ORDER_STATUSES, ORDER_STATUS_OPTIONS, PAYMENT_STATUSES } from '~/utils/config/constants'
 import ClearFiltersButton from '~/components/ClearFiltersButton'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,6 +13,9 @@ import useCatalogResource from '~/hooks/useCatalogResource'
 import { merchantOrderApi } from '~/apis/merchant/merchantOrderApi'
 import OrderActionDialog from '../../Orders/components/OrderActionDialog'
 import { assignmentTask } from '../../Orders/orderModel'
+
+const returnDispatchStatuses = [ORDER_STATUSES.READY_FOR_RETURN_DISPATCH, ORDER_STATUSES.RETURN_SHIPPER_ASSIGNED]
+const assignmentStatuses = [ORDER_STATUSES.MERCHANT_ASSIGNED, ORDER_STATUSES.COLLECTION_SHIPPER_ASSIGNED, ...returnDispatchStatuses, ORDER_STATUSES.CANCELLED]
 
 function AssignmentConfirmation({ id, onClose }) {
   const { t } = useTranslation()
@@ -61,10 +65,10 @@ function AssignmentConfirmation({ id, onClose }) {
 }
 export default function ShipperAssignment({ onClose }) {
   const { t } = useTranslation()
-  const [query, setQuery] = useState({ keyword: '', status: 16, page: 1 })
+  const [query, setQuery] = useState({ keyword: '', status: ORDER_STATUSES.MERCHANT_ASSIGNED, page: 1 })
   const [resetVersion, setResetVersion] = useState(0)
   const [id, setId] = useState(null)
-  const load = useCallback((signal) => merchantOrderApi.list({ ...query, take: 6, paymentStatus: [18, 19].includes(query.status) ? 2 : undefined, sortBy: [{ field: 'CreatedOn', isDescending: true }] }, signal), [query])
+  const load = useCallback((signal) => merchantOrderApi.list({ ...query, take: 6, paymentStatus: returnDispatchStatuses.includes(query.status) ? PAYMENT_STATUSES.PAID : undefined, sortBy: [{ field: 'CreatedOn', isDescending: true }] }, signal), [query])
   const resource = useCatalogResource(load)
   if (id) {
     return (
@@ -105,7 +109,7 @@ export default function ShipperAssignment({ onClose }) {
             <CatalogToolbar
               showLabel
               suggestionSource={merchantOrderApi.list}
-              suggestionFilter={{ ...query, take: 6, paymentStatus: [18, 19].includes(query.status) ? 2 : undefined, sortBy: [{ field: 'CreatedOn', isDescending: true }] }}
+              suggestionFilter={{ ...query, take: 6, paymentStatus: returnDispatchStatuses.includes(query.status) ? PAYMENT_STATUSES.PAID : undefined, sortBy: [{ field: 'CreatedOn', isDescending: true }] }}
               resetKey={resetVersion}
               embedded
               keyword={query.keyword}
@@ -118,13 +122,13 @@ export default function ShipperAssignment({ onClose }) {
               label={t('merchant.shippers.taskType')}
               value={query.status}
               onValueChange={(status) => setQuery({ ...query, status, page: 1 })}
-              options={[16, 17, 18, 19, 99].map((value) => ({ value, label: t(value === 99 ? 'merchant.shippers.tasks.99' : `customer.orders.status.${{ 16: 'MERCHANT_ASSIGNED', 17: 'COLLECTION_SHIPPER_ASSIGNED', 18: 'READY_FOR_RETURN_DISPATCH', 19: 'RETURN_SHIPPER_ASSIGNED' }[value]}`) }))}
+              options={assignmentStatuses.map(value => ({ value, label: t(value === ORDER_STATUSES.CANCELLED ? 'merchant.shippers.tasks.99' : ORDER_STATUS_OPTIONS.find(option => Number(option.value) === value).label) }))}
             />
             <ClearFiltersButton
               className="sm:col-span-2"
-              active={query.keyword || query.status !== 16}
+              active={query.keyword || query.status !== ORDER_STATUSES.MERCHANT_ASSIGNED}
               onClear={() => {
-                setResetVersion(value => value + 1); setQuery({ keyword: '', status: 16, page: 1 }); setId(null)
+                setResetVersion(value => value + 1); setQuery({ keyword: '', status: ORDER_STATUSES.MERCHANT_ASSIGNED, page: 1 }); setId(null)
               }}
             />
           </div>

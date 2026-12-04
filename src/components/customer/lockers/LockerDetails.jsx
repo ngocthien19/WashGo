@@ -9,7 +9,7 @@ import { customerCatalogApi } from '~/apis/customer/customerCatalogApi'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import CatalogFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 import { formatLockerAddress, getLockerMapLink } from '~/utils/format/formats'
-import { LOCKER_SLOT_SIZES } from '~/utils/config/constants'
+import { LOCKER_SLOT_SIZES, LOCKER_BOX_STATUSES } from '~/utils/config/constants'
 
 const slotStyles = {
   1: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300',
@@ -132,7 +132,7 @@ export default function LockerDetails({ id, onClose }) {
                           strokeWidth={1.5}
                         />
                         <span className="grid size-5 shrink-0 place-items-center rounded-full bg-current/10">
-                          {slot.status === 1 ? <Check size={10} /> : <Info size={10} />}
+                          {slot.status === LOCKER_BOX_STATUSES.AVAILABLE ? <Check size={10} /> : <Info size={10} />}
                         </span>
                       </div>
                       <p className="break-words text-sm font-bold">

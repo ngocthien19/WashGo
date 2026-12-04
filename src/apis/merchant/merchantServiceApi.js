@@ -1,3 +1,4 @@
+import { SERVICE_APPROVAL_STATUSES } from '~/utils/config/constants'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 
 const invalid = () => new Error('merchant.invalidResponse')
@@ -8,7 +9,7 @@ const pageResult = (data, page, take, validate) => {
   }
   return { ...data, currentPage: page, totalPages: Math.ceil(data.total / take) }
 }
-const validProposal = (item) => item?.id && [1, 2, 3].includes(item.status) && item.proposed && typeof item.proposed.name === 'string'
+const validProposal = (item) => item?.id && [SERVICE_APPROVAL_STATUSES.PENDING, SERVICE_APPROVAL_STATUSES.APPROVED, SERVICE_APPROVAL_STATUSES.REJECTED].includes(item.status) && item.proposed && typeof item.proposed.name === 'string'
 const validService = (item) => item?.id && item.code && typeof item.name === 'string' && typeof item.isActive === 'boolean'
 export const merchantServiceApi = {
   catalog: async (filter, signal) => {
@@ -49,7 +50,7 @@ export const merchantServiceApi = {
     }
     const path = serviceId ? `/merchant-service/${encodeURIComponent(serviceId)}/proposals` : '/merchant-service/proposals'
     const { data } = await authorizedAxios.post(path, pick(value, ['name', 'description', 'unitPrice', 'pricePerKg', 'pricePerItem', 'estimatedDurationHours', 'categoryId', 'unit', 'imageUrls', 'reason', 'expectedVersion', 'clientRequestId']))
-    if (data?.succeeded !== true || !validProposal(data.data) || data.data.requestType !== (serviceId ? 2 : 1) || data.data.status !== 1 && data.meta?.replayed !== true || serviceId && data.data.serviceId !== serviceId) {
+    if (data?.succeeded !== true || !validProposal(data.data) || data.data.requestType !== (serviceId ? 2 : 1) || data.data.status !== SERVICE_APPROVAL_STATUSES.PENDING && data.meta?.replayed !== true || serviceId && data.data.serviceId !== serviceId) {
       const error = invalid()
       error.uncertain = true
       throw error

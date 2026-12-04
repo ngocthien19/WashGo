@@ -1,3 +1,4 @@
+import { LOCKER_STATUSES, LOCKER_BOX_STATUSES } from '~/utils/config/constants'
 export const LOCKER_TAKE = 12
 export const HISTORY_TAKE = 8
 export const lockerSortOptions = { code: ['Code', false], name: ['Name', false], nameDesc: ['Name', true] }
@@ -14,5 +15,5 @@ export function lockerFilter(query) {
   const [field, isDescending] = lockerSortOptions[query.sort]
   return { keyword: query.keyword || undefined, status: query.status ? Number(query.status) : undefined, page: query.page, take: LOCKER_TAKE, sortBy: [{ field, isDescending }] }
 }
-export const lockerStateClass = (status) => ({ 1: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300', 2: 'badge-maintenance', 3: 'badge-inactive' })[status] || 'bg-muted text-muted-foreground'
-export const boxStateClass = (status) => ({ 1: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300', 2: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300', 3: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300', 4: 'border-amber-500/30 badge-maintenance' })[status] || 'border-border text-muted-foreground'
+export const lockerStateClass = (status) => ({ [LOCKER_STATUSES.ACTIVE]: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300', [LOCKER_STATUSES.MAINTENANCE]: 'badge-maintenance', [LOCKER_STATUSES.INACTIVE]: 'badge-inactive' })[status] || 'bg-muted text-muted-foreground'
+export const boxStateClass = (status) => ({ [LOCKER_BOX_STATUSES.AVAILABLE]: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300', [LOCKER_BOX_STATUSES.OCCUPIED]: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300', [LOCKER_BOX_STATUSES.RESERVED]: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300', [LOCKER_BOX_STATUSES.MAINTENANCE]: 'border-amber-500/30 badge-maintenance' })[status] || 'border-border text-muted-foreground'

@@ -1,3 +1,4 @@
+import { LOCKER_BOX_STATUSES } from '~/utils/config/constants'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Trash2, Wrench, CircleCheck } from 'lucide-react'
@@ -14,7 +15,7 @@ export default function LockerActionDialog({ locker, box, onClose, onSaved }) {
   const { t } = useTranslation()
   const [pending, setPending] = useState(false), [uncertain, setUncertain] = useState(false), [error, setError] = useState(''), [confirmed, setConfirmed] = useState(false)
   const locked = useRef(false)
-  const removing = !box, restoring = box?.status === 4
+  const removing = !box, restoring = box?.status === LOCKER_BOX_STATUSES.MAINTENANCE
   const title = removing ? 'delete' : restoring ? 'restoreBox' : 'maintainBox'
   const Icon = removing ? Trash2 : restoring ? CircleCheck : Wrench
   const submit = async () => {
@@ -28,17 +29,17 @@ export default function LockerActionDialog({ locker, box, onClose, onSaved }) {
       if (lockerSnapshot(current) !== lockerSnapshot(locker)) {
         throw new Error('admin.lockers.changed')
       }
-      if (removing && current.boxes.some(item => [2, 3].includes(item.status))) {
+      if (removing && current.boxes.some(item => [LOCKER_BOX_STATUSES.OCCUPIED, LOCKER_BOX_STATUSES.RESERVED].includes(item.status))) {
         throw new Error('admin.lockers.inUse')
       }
-      if (box && !current.boxes.some(item => item.id === box.id && item.status === box.status && [1, 4].includes(item.status))) {
+      if (box && !current.boxes.some(item => item.id === box.id && item.status === box.status && [LOCKER_BOX_STATUSES.AVAILABLE, LOCKER_BOX_STATUSES.MAINTENANCE].includes(item.status))) {
         throw new Error('admin.lockers.changed')
       }
       writing = true
       if (removing) {
         await adminLockerApi.remove(locker.id, current.version)
       } else {
-        await adminLockerApi.boxStatus({ lockerId: locker.id, boxId: box.id, expectedBoxStatus: box.status, expectedVersion: current.version, newStatus: restoring ? 1 : 4 })
+        await adminLockerApi.boxStatus({ lockerId: locker.id, boxId: box.id, expectedBoxStatus: box.status, expectedVersion: current.version, newStatus: restoring ? LOCKER_BOX_STATUSES.AVAILABLE : LOCKER_BOX_STATUSES.MAINTENANCE })
       }
       notify.success(removing ? 'admin.lockers.deleted' : 'admin.lockers.boxUpdated'); onSaved()
     } catch (failure) {

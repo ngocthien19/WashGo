@@ -58,7 +58,6 @@ export const MERCHANT_ROUTES = { HOME: '/merchant', STORAGE: '/merchant/storage'
 export const SHIPPER_ROUTES = { HOME: '/shipper', PROFILE: '/shipper/profile', NOTIFICATIONS: '/shipper/notifications', HISTORY: '/shipper/history', TASKS: '/shipper/tasks', TASK_DETAIL: '/shipper/tasks/:orderId' }
 export const ADMIN_ROUTES = { ACCOUNTS: '/admin/accounts', HOME: '/admin', STORAGE: '/admin/storage', PROFILE: '/admin/profile', NOTIFICATIONS: '/admin/notifications', MERCHANTS: '/admin/merchants', ORDERS: '/admin/orders', LOCKERS: '/admin/lockers', SERVICES: '/admin/services', CATEGORIES: '/admin/categories', PROMOTIONS: '/admin/promotions', REVIEWS: '/admin/reviews', COMPLAINTS: '/admin/complaints', FINANCE: '/admin/finance', SETTINGS: '/admin/settings' }
 export const MERCHANT_API = { PROFILE: '/merchant-profile', ORDERS: '/wash-order/filter', SETTLEMENTS: '/finance/settlements/filter' }
-export const MERCHANT_DASHBOARD = { RECENT_TAKE: 5, SETTLEMENT_TAKE: 4, STATUSES: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 99] }
 
 export const CUSTOMER_NAVIGATION = [
   { label: 'common.home', href: CUSTOMER_ROUTES.HOME },
@@ -86,14 +85,17 @@ export const RATING_CONFIG = {
 }
 export const INCIDENT_CONFIG = { ENDPOINT: '/incident', PAGE_SIZE: 6, DESCRIPTION_MAX: 2000, REPORT_WINDOW_DAYS: 3, MAX_IMAGES: 5, MAX_ITEM_VALUE: 100000000 }
 export const NOTIFICATION_CONFIG = { ENDPOINT: '/notification', HUB: '/hubs/notifications', EVENT: 'notification', PAGE_SIZE: 10, RETRY_MS: 30000, TOAST_HISTORY_LIMIT: 200 }
-export const INCIDENT_TYPES = [1, 2, 3]
-export const INCIDENT_SEVERITIES = [1, 2, 3]
+export const INCIDENT_TYPE_CODES = { DAMAGED: 1, LOST: 2, OTHER: 3 }
+export const INCIDENT_TYPES = Object.values(INCIDENT_TYPE_CODES)
+export const INCIDENT_SEVERITY_CODES = { LIGHT: 1, MEDIUM: 2, SEVERE: 3 }
+export const INCIDENT_SEVERITIES = Object.values(INCIDENT_SEVERITY_CODES)
 export const INCIDENT_STATUS_COLORS = { 1: 'amber', 2: 'emerald', 3: 'red', 4: 'slate' }
 export const ORDER_PAYMENT_METHODS = { CASH: 1, VNPAY: 2, MOMO: 3 }
 export const ORDER_STATUSES = {
   PENDING: 1, DEPOSITED: 2, COLLECTED: 3, WASHING: 4, DRYING: 5, IRONING: 6, FOLDING: 7,
   AWAITING_PAYMENT: 8, PAID: 9, READY_TO_RETURN: 10, RETURNED: 11, COMPLETED: 12, MOVED_TO_STORAGE: 13, TRANSFERRING_TO_STORAGE: 14, RETURNING_FROM_STORAGE: 15, MERCHANT_ASSIGNED: 16, COLLECTION_SHIPPER_ASSIGNED: 17, READY_FOR_RETURN_DISPATCH: 18, RETURN_SHIPPER_ASSIGNED: 19, CANCELLED: 99
 }
+export const MERCHANT_DASHBOARD = { RECENT_TAKE: 5, SETTLEMENT_TAKE: 4, STATUSES: Object.values(ORDER_STATUSES) }
 export const ORDER_STATUS_OPTIONS = [
   ['PENDING', 'slate'], ['DEPOSITED', 'sky'], ['MERCHANT_ASSIGNED', 'indigo'], ['COLLECTION_SHIPPER_ASSIGNED', 'yellow'], ['COLLECTED', 'cyan'], ['WASHING', 'blue'],
   ['DRYING', 'orange'], ['IRONING', 'violet'], ['FOLDING', 'fuchsia'], ['AWAITING_PAYMENT', 'amber'],
@@ -122,7 +124,7 @@ export const ORDER_STATUS_COLORS = {
   teal: 'bg-teal-500/10 text-teal-700 dark:text-teal-300',
   red: 'bg-red-500/10 text-red-700 dark:text-red-300'
 }
-export const ORDER_WORKFLOW = ORDER_STATUS_OPTIONS.filter((option) => ![13, 14, 15, 99].includes(Number(option.value)))
+export const ORDER_WORKFLOW = ORDER_STATUS_OPTIONS.filter((option) => ![ORDER_STATUSES.MOVED_TO_STORAGE, ORDER_STATUSES.TRANSFERRING_TO_STORAGE, ORDER_STATUSES.RETURNING_FROM_STORAGE, ORDER_STATUSES.CANCELLED].includes(Number(option.value)))
 export const ORDER_STATUS_BORDER_COLORS = {
   indigo: 'border-indigo-700 dark:border-indigo-300',
   yellow: 'border-yellow-700 dark:border-yellow-300',
@@ -152,6 +154,31 @@ export const ORDER_SORT_OPTIONS = [
   { value: 'oldest', label: 'customer.orders.oldest', sortBy: [{ field: 'CreatedOn', isDescending: false }] }
 ]
 export const PAYMENT_STATUSES = { UNPAID: 1, PAID: 2, REFUNDED: 3 }
+
+// Separate BE enums: equal numeric values do not imply equal business states.
+export const PAYMENT_TRANSACTION_STATUSES = { PENDING: 1, SUCCEEDED: 2, FAILED: 3, REFUNDED: 4, REQUIRES_REVIEW: 5 }
+export const PAYMENT_SESSION_STATES = { LEGACY: 0, CREATING: 1, READY: 2, UNKNOWN: 3, CLOSED: 4 }
+// Customer outcome DTO uses strings, independently of transaction/session enums.
+export const PAYMENT_OUTCOME_STATUSES = { NOT_STARTED: 'NotStarted', PENDING: 'Pending', SUCCEEDED: 'Succeeded', FAILED: 'Failed', CANCELLED: 'Cancelled', REQUIRES_REVIEW: 'RequiresReview', REFUNDED: 'Refunded' }
+export const PAYMENT_PURPOSES = { ORDER: 1, OVERDUE_STORAGE_FEE: 2, CANCELLATION_FEE: 3, COMBINED: 4 }
+export const REFUND_REQUEST_STATUSES = { PENDING: 1, APPROVED: 2, REJECTED: 3, REFUNDED: 4 }
+export const SETTLEMENT_STATUSES = { PENDING: 1, PAID: 2, CARRY_FORWARD: 3, NO_PAYOUT: 4 }
+export const COMPENSATION_STATUSES = { NONE: 0, PENDING: 1, PAID: 2 }
+export const INCIDENT_STATUSES = { PENDING: 1, RESOLVED: 2, REJECTED: 3, WITHDRAWN: 4 }
+export const SERVICE_APPROVAL_STATUSES = { PENDING: 1, APPROVED: 2, REJECTED: 3 }
+export const SERVICE_CHANGE_TYPES = { CREATE: 1, UPDATE: 2, DELETE: 3 }
+export const CANCELLED_GOODS_STATUSES = { NONE: 0, AT_DEPOSIT_LOCKER: 1, AT_MERCHANT: 2, AT_RETURN_LOCKER: 3, RETURNED_TO_CUSTOMER: 4 }
+export const DELIVERY_TASK_TYPES = { COLLECT: 1, RETURN: 2, STORAGE_TRANSFER: 3, STORAGE_RETURN: 4 }
+export const DELIVERY_TASK_STATUSES = { ASSIGNED: 1, COMPLETED: 2, REASSIGNED: 3, CANCELLED: 4 }
+export const SHIPPER_STATUSES = { AVAILABLE: 1, BUSY: 2, OFFLINE: 3 }
+export const VEHICLE_TYPES = { MOTORBIKE: 1, CAR: 2, BICYCLE: 3 }
+export const LOCKER_BOX_STATUSES = { AVAILABLE: 1, OCCUPIED: 2, RESERVED: 3, MAINTENANCE: 4 }
+export const LOCKER_BOX_SIZES = { SMALL: 1, STANDARD: 2, LARGE: 3 }
+export const LOCKER_STATUSES = { ACTIVE: 1, MAINTENANCE: 2, INACTIVE: 3 }
+export const MERCHANT_STATUSES = { ACTIVE: 1, INACTIVE: 2, SUSPENDED: 3 }
+export const PROMOTION_STATUSES = { INACTIVE: 0, UPCOMING: 1, ACTIVE: 2, EXPIRED: 3, EXHAUSTED: 4 }
+export const DISCOUNT_TYPES = { PERCENTAGE: 1, FIXED_AMOUNT: 2 }
+export const STORAGE_CYCLE_STATES = { AWAITING_COLLECTION: 1, INBOUND_TRANSIT: 2, STORED: 3, OUTBOUND_TRANSIT: 4, CLOSED: 5, CANCELLED: 6 }
 export const PAYMENT_OPTIONS = [
   { value: ORDER_PAYMENT_METHODS.CASH, label: 'customer.order.cash' },
   { value: ORDER_PAYMENT_METHODS.VNPAY, label: 'VNPAY' },
@@ -336,3 +363,57 @@ export const GOOGLE_SIGN_IN = {
 
 export const NEARBY_LOCKERS = { TAKE: 4, DEFAULT_RADIUS_KM: 3, RADII_KM: [3, 5, 10] }
 export const PAYMENT_RETURN_POLL = { INTERVAL_MS: 3000, MAX_READS: 12, MIN_DELAY_SECONDS: 2, MAX_DELAY_SECONDS: 120 }
+
+export const CREDENTIAL_DELIVERY_STATUSES = { UNKNOWN: 0, SENT: 1, FAILED: 2 }
+export const MERCHANT_DOCUMENT_KINDS = { BUSINESS_LICENSE: 1, CONTRACT: 2, SLA: 3 }
+// LockerUsageReader projects deposit and return usage separately.
+export const LOCKER_USAGE_TYPES = { DEPOSIT: 1, RETURN: 2 }
+export const NOTIFICATION_TYPES = {
+  ORDER_CREATED: 1,
+  DEPOSITED: 2,
+  ORDER_ACCEPTED: 3,
+  ORDER_PROCESSING: 4,
+  AWAITING_PAYMENT: 5,
+  PAYMENT_SUCCEEDED: 6,
+  PAYMENT_FAILED: 7,
+  READY_FOR_PICKUP: 8,
+  PICKED_UP: 9,
+  ORDER_CANCELLED: 10,
+  MOVED_TO_STORAGE: 11,
+  INCIDENT_PROCESSED: 12,
+  DEPOSIT_REMINDER: 13,
+  PICKUP_REMINDER: 14,
+  OVERDUE_FEE_APPLIED: 15,
+  DEPOSIT_EXPIRED: 16,
+  INCIDENT_MESSAGE: 17,
+  NEW_ORDER_FOR_MERCHANT: 20,
+  MERCHANT_RETURN_REMINDER: 21,
+  SLA_WARNING: 22,
+  STORAGE_TRANSFER_DUE: 23,
+  SETTLEMENT_CREATED: 24,
+  SETTLEMENT_PAID: 25,
+  SERVICE_PROPOSAL_REVIEWED: 26,
+  MERCHANT_PROFILE_REVIEWED: 27,
+  MERCHANT_STATUS_CHANGED: 29,
+  NEW_TASK_FOR_SHIPPER: 30,
+  SHIPPER_COLLECTED: 31,
+  SHIPPER_RETURNED: 32,
+  SHIPPER_COLLECT_REMINDER: 33,
+  SHIPPER_RETURN_REMINDER: 34,
+  NEW_INCIDENT: 40,
+  REFUND_REQUESTED: 41,
+  NEW_RATING: 42,
+  CUSTOMER_DEPOSITED: 43,
+  CUSTOMER_PICKED_UP: 44,
+  OVERDUE_SUMMARY: 45,
+  SERVICE_PROPOSAL_SUBMITTED: 46,
+  MERCHANT_PROFILE_UPDATE_REQUESTED: 47,
+  REFUND_REVIEWED: 48,
+  REFUND_CONFIRMED: 49,
+  ORDER_EVENT: 50
+}
+
+export const LOCKER_TYPES = { NORMAL: 1, REFRIGERATED: 2 }
+export const ADMIN_ALERT_SEVERITIES = { LOW: 1, MEDIUM: 2, HIGH: 3 }
+export const AUDIT_RESULTS = { SUCCESS: 1, FAILED: 2, DENIED: 3 }
+export const MERCHANT_SLA_ALERT_TYPES = { COLLECTION_OVERDUE: 1, PROCESSING_OVERDUE: 2, RETURN_OVERDUE: 3 }

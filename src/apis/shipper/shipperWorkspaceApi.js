@@ -1,3 +1,4 @@
+import { VEHICLE_TYPES, SHIPPER_STATUSES } from '~/utils/config/constants'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 import { shipperDeliveryApi } from './shipperDeliveryApi'
 import { shipperTaskApi, taskView } from './shipperTaskApi'
@@ -7,7 +8,7 @@ const invalid = () => new Error('shipper.invalidResponse')
 const profile = ({ data }) => {
   const value = data?.data
   if (data?.succeeded !== true || !value?.id || typeof value.fullName !== 'string' || typeof value.email !== 'string' || typeof value.revision !== 'string' || !value.revision.trim()
-    || ![1, 2, 3].includes(value.vehicleType) || ![1, 2, 3].includes(value.status) || typeof value.isActive !== 'boolean'
+    || ![VEHICLE_TYPES.MOTORBIKE, VEHICLE_TYPES.CAR, VEHICLE_TYPES.BICYCLE].includes(value.vehicleType) || ![SHIPPER_STATUSES.AVAILABLE, SHIPPER_STATUSES.BUSY, SHIPPER_STATUSES.OFFLINE].includes(value.status) || typeof value.isActive !== 'boolean'
     || !Number.isInteger(value.totalDeliveries) || value.totalDeliveries < 0) {
     throw invalid()
   }
@@ -58,7 +59,7 @@ export const shipperWorkspaceApi = {
     if (pendingProfiles.has(value.id)) {
       throw Object.assign(new Error('shipper.unknown'), { uncertain: true })
     }
-    if (workStatus && ![1, 3].includes(value.status)) {
+    if (workStatus && ![SHIPPER_STATUSES.AVAILABLE, SHIPPER_STATUSES.OFFLINE].includes(value.status)) {
       throw invalid()
     }
     const body = Object.fromEntries((workStatus ? ['status', 'expectedRevision', 'operationId'] : ['fullName', 'phone', 'avatarUrl', 'vehicleType', 'vehiclePlate', 'expectedRevision', 'operationId']).filter(key => value[key] !== undefined).map(key => [key, value[key]]))

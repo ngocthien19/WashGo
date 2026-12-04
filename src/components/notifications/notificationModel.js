@@ -1,7 +1,7 @@
 import i18n from '~/i18n'
 import { formatCurrency, formatDateTime } from '~/utils/format/formats'
 import { validDay, validRange, dateRangeFilter } from '~/utils/format/dateRange'
-import { CUSTOMER_ROUTES } from '~/utils/config/constants'
+import { CUSTOMER_ROUTES, USER_ROLES } from '~/utils/config/constants'
 import { NOTIFICATION_CATEGORIES, notificationTypesFor } from './notificationCatalog'
 import { eventKey } from '~/utils/orders/orderEvents'
 import { isOrderCode, isNewOrderNotification, isStorageNotification } from '~/apis/notifications/notificationOrders'
@@ -132,8 +132,8 @@ export function notificationHref(item) {
 }
 
 export const NOTIFICATION_GROUPS = ['order', 'payment', 'promotion', 'feedback', 'system']
-export const CUSTOMER_NOTIFICATION_TYPES = notificationTypesFor('Customer')
-export function notificationFilters(params, types = CUSTOMER_NOTIFICATION_TYPES, categories = NOTIFICATION_CATEGORIES.Customer) {
+export const CUSTOMER_NOTIFICATION_TYPES = notificationTypesFor(USER_ROLES.CUSTOMER)
+export function notificationFilters(params, types = CUSTOMER_NOTIFICATION_TYPES, categories = NOTIFICATION_CATEGORIES[USER_ROLES.CUSTOMER]) {
   const category = categories.find(item => item.id === params.get('group'))
   const group = category?.group || (!category && NOTIFICATION_GROUPS.includes(params.get('group')) ? params.get('group') : '')
   const type = Number(params.get('type'))

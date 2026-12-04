@@ -1,3 +1,4 @@
+import { USER_ROLES, ORDER_STATUSES } from '~/utils/config/constants'
 import useOrderRealtime from '~/hooks/useOrderRealtime'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -19,13 +20,13 @@ function LoadedStorageOrderPanel({ order, role, onUpdated, taskId, resource, pag
   return (
     <section
       data-pagination-scope
-      className={role === 'Admin' ? 'overflow-hidden rounded-2xl border border-border bg-card shadow-sm' : 'space-y-4 rounded-2xl border border-border bg-card p-5'}
+      className={role === USER_ROLES.ADMIN ? 'overflow-hidden rounded-2xl border border-border bg-card shadow-sm' : 'space-y-4 rounded-2xl border border-border bg-card p-5'}
     >
-      <h2 className={role === 'Admin' ? 'flex items-center gap-3 border-b border-border bg-teal-500/5 p-5 text-lg font-semibold' : 'flex items-center gap-3 text-xl font-bold'}>
-        <Warehouse className={role === 'Admin' ? 'size-5 text-teal-700 dark:text-teal-300' : 'text-primary'} />
+      <h2 className={role === USER_ROLES.ADMIN ? 'flex items-center gap-3 border-b border-border bg-teal-500/5 p-5 text-lg font-semibold' : 'flex items-center gap-3 text-xl font-bold'}>
+        <Warehouse className={role === USER_ROLES.ADMIN ? 'size-5 text-teal-700 dark:text-teal-300' : 'text-primary'} />
         {t('storage.title')}
       </h2>
-      <div className={role === 'Admin' ? 'space-y-5 p-5 sm:p-6' : 'space-y-4'}>
+      <div className={role === USER_ROLES.ADMIN ? 'space-y-5 p-5 sm:p-6' : 'space-y-4'}>
         {resource.loading || resource.error ? <ResourceFeedback {...resource} /> : (
           <>
             {(resource.data?.list || []).map((row, index) => (
@@ -61,7 +62,7 @@ function LoadedStorageOrderPanel({ order, role, onUpdated, taskId, resource, pag
             )}
           </>
         )}
-        {role === 'Admin' && order.storageWorkflowVersion === 0 && order.status === 13 && (
+        {role === USER_ROLES.ADMIN && order.storageWorkflowVersion === 0 && order.status === ORDER_STATUSES.MOVED_TO_STORAGE && (
           <Button
             variant="outline"
             onClick={() => setAction({ name: 'verify-legacy' })}
@@ -91,7 +92,7 @@ export default function StorageOrderPanel(props) {
   const [page, setPage] = useState(1)
   const liveRevision = useOrderRealtime(props.order.id)
   const resource = useCatalogResource(useCallback(signal => storageApi.cycles(props.order.id, page, signal), [props.order.id, page]), `${props.order.revision}:${liveRevision}`)
-  const historyOnly = props.role !== 'Shipper' && ![10, 13, 14, 15].includes(props.order.status)
+  const historyOnly = props.role !== USER_ROLES.SHIPPER && ![ORDER_STATUSES.READY_TO_RETURN, ORDER_STATUSES.MOVED_TO_STORAGE, ORDER_STATUSES.TRANSFERRING_TO_STORAGE, ORDER_STATUSES.RETURNING_FROM_STORAGE].includes(props.order.status)
   if (historyOnly) {
     if (resource.loading || resource.error) {
       return <ResourceFeedback {...resource} />

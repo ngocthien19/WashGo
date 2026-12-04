@@ -1,3 +1,4 @@
+import { PAYMENT_TRANSACTION_STATUSES, PAYMENT_SESSION_STATES } from '~/utils/config/constants'
 const verificationCodes = new Set(['PaymentVerificationRequired', 'LegacyPaymentsRequireReview', 'PaymentMethodConflict', 'PaymentPointsConflict', 'PaymentAmountChanged', 'PaymentStateChanged'])
 
 export function paymentFailure(failure) {
@@ -21,15 +22,15 @@ export function paymentFailure(failure) {
 
 // A valid redirect URL is not proof that a transaction can still be used.
 export function validatePaymentSession(result) {
-  if (result?.requiresReconciliation === true || result?.transactionStatus === 5 || result?.sessionState === 3) {
+  if (result?.requiresReconciliation === true || result?.transactionStatus === PAYMENT_TRANSACTION_STATUSES.REQUIRES_REVIEW || result?.sessionState === PAYMENT_SESSION_STATES.UNKNOWN) {
     const error = new Error('paymentSession.PaymentVerificationRequired')
     error.response = { status: 409, data: { meta: { code: 'PaymentVerificationRequired' } } }
     throw error
   }
-  if (result?.transactionStatus === 2) {
+  if (result?.transactionStatus === PAYMENT_TRANSACTION_STATUSES.SUCCEEDED) {
     return 'completed'
   }
-  if (result?.sessionState != null && result.sessionState !== 2 || result?.transactionStatus != null && result.transactionStatus !== 1) {
+  if (result?.sessionState != null && result.sessionState !== PAYMENT_SESSION_STATES.READY || result?.transactionStatus != null && result.transactionStatus !== PAYMENT_TRANSACTION_STATUSES.PENDING) {
     throw new Error('customer.payment.invalidResponse')
   }
   return 'ready'

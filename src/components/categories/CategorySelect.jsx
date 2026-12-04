@@ -1,3 +1,4 @@
+import { USER_ROLES } from '~/utils/config/constants'
 import { useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { categoryLookup } from '~/apis/categories/categoryLookupApi'
@@ -5,7 +6,7 @@ import useCatalogResource from '~/hooks/useCatalogResource'
 import { SelectField } from '~/components/ui/select'
 import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 
-export default function CategorySelect({ role = 'Admin', value, onChange, current, disabled, includeInactive = false, filter = false, onReady, ...props }) {
+export default function CategorySelect({ role = USER_ROLES.ADMIN, value, onChange, current, disabled, includeInactive = false, filter = false, onReady, ...props }) {
   const { t } = useTranslation()
   const resource = useCatalogResource(useCallback(signal => categoryLookup(role, signal, includeInactive), [role, includeInactive]))
   useEffect(() => {

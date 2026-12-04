@@ -7,15 +7,15 @@ import ShipperPanel from '../components/ShipperPanel'
 import DeliveryLocker from '../components/DeliveryLocker'
 import { taskLocker } from '../components/deliveryLockerModel'
 import { Button } from '~/components/ui/button'
-import { SHIPPER_ROUTES } from '~/utils/config/constants'
+import { SHIPPER_ROUTES, DELIVERY_TASK_TYPES } from '~/utils/config/constants'
 
 export default function TaskPreview({ resource, type, icon }) {
   const { t } = useTranslation()
   return (
     <ShipperPanel
-      title={t(type === 3 ? 'storage.taskAction' : type === 1 ? 'shipper.collect' : 'shipper.return')}
+      title={t(type === DELIVERY_TASK_TYPES.STORAGE_TRANSFER ? 'storage.taskAction' : type === DELIVERY_TASK_TYPES.COLLECT ? 'shipper.collect' : 'shipper.return')}
       icon={icon}
-      tone={type === 1 ? 'blue' : 'violet'}
+      tone={type === DELIVERY_TASK_TYPES.COLLECT ? 'blue' : 'violet'}
     >
       {resource.loading || resource.error || !resource.data?.list.length ? (
         <ResourceFeedback

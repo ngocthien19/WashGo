@@ -25,3 +25,11 @@ it('never treats reconciliation or unknown responses as paid or a usable redirec
   expect(validatePaymentSession({ sessionState: 2, transactionStatus: 1 })).toBe('ready')
   expect(validatePaymentSession({ sessionState: 4, transactionStatus: 2 })).toBe('completed')
 })
+
+it('keeps failed transactions, ready sessions and review states distinct despite overlapping enum values', () => {
+  expect(() => validatePaymentSession({ transactionStatus: 3, sessionState: 2 })).toThrow('customer.payment.invalidResponse')
+  expect(() => validatePaymentSession({ transactionStatus: 1, sessionState: 4 })).toThrow('customer.payment.invalidResponse')
+  expect(() => validatePaymentSession({ transactionStatus: 2, sessionState: 3 })).toThrow('paymentSession.PaymentVerificationRequired')
+  expect(() => validatePaymentSession({ transactionStatus: 5, sessionState: 2 })).toThrow('paymentSession.PaymentVerificationRequired')
+  expect(validatePaymentSession({ transactionStatus: 1, sessionState: 2 })).toBe('ready')
+})

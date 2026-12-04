@@ -1,9 +1,10 @@
+import { NOTIFICATION_TYPES } from '~/utils/config/constants'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 
 const uuid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
 export const isOrderCode = value => typeof value === 'string' && /^WG[A-Z0-9-]+$/i.test(value)
 export const isNewOrderNotification = item => item.messageKey === 'orderEvent.OrderCreated' || item.messageKey === 'orderCreated.admin'
-  || item.type === 1 && !item.messageKey?.endsWith('.customer')
+  || item.type === NOTIFICATION_TYPES.ORDER_CREATED && !item.messageKey?.endsWith('.customer')
 export const isStorageNotification = item => ['storage.customer.private', 'paymentSucceeded.storage.customer'].includes(item.messageKey)
 
 // Resolve only the order explicitly linked by the notification. Do not guess from message text.

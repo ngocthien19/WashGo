@@ -8,7 +8,7 @@ import OrderEstimate from './OrderEstimate'
 export default function OrderCardSummary({ order, estimate }) {
   const { t } = useTranslation()
   const status = order.status
-  const processing = [2, 16, 17, 3, 4, 5, 6, 7].includes(status)
+  const processing = [ORDER_STATUSES.DEPOSITED, ORDER_STATUSES.MERCHANT_ASSIGNED, ORDER_STATUSES.COLLECTION_SHIPPER_ASSIGNED, ORDER_STATUSES.COLLECTED, ORDER_STATUSES.WASHING, ORDER_STATUSES.DRYING, ORDER_STATUSES.IRONING, ORDER_STATUSES.FOLDING].includes(status)
   const timestamp = {
     [ORDER_STATUSES.PENDING]: order.depositDeadline,
     [ORDER_STATUSES.AWAITING_PAYMENT]: order.paymentDeadline,

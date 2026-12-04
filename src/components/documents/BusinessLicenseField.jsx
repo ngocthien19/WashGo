@@ -1,3 +1,4 @@
+import { MERCHANT_DOCUMENT_KINDS } from '~/utils/config/constants'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Upload, RotateCcw, Trash2 } from 'lucide-react'
@@ -7,7 +8,7 @@ import { privateDocumentApi, DOCUMENT_TYPES } from '~/apis/files/privateDocument
 import { getApiError } from '~/utils/http/apiError'
 import PrivateDocumentCard from './PrivateDocumentCard'
 
-export default function BusinessLicenseField({ current, value, removed, onChange, onBusy, disabled, kind = 1, label, admin = false, merchantId }) {
+export default function BusinessLicenseField({ current, value, removed, onChange, onBusy, disabled, kind = MERCHANT_DOCUMENT_KINDS.BUSINESS_LICENSE, label, admin = false, merchantId }) {
   const { t } = useTranslation()
   const input = useRef(null)
   const request = useRef(null)

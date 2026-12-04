@@ -1,3 +1,4 @@
+import { USER_ROLES, SERVICE_APPROVAL_STATUSES } from '~/utils/config/constants'
 import ImagePicker from '~/components/ImagePicker'
 import CategorySelect from '~/components/categories/CategorySelect'
 import { useRef, useState } from 'react'
@@ -52,7 +53,7 @@ export default function ProposalEditor({ service, onClose, onSaved }) {
       }
       writing = true
       const result = await merchantServiceApi.submit(service?.id, intent.current)
-      notify.success(result.status === 1 ? 'merchant.services.submitted' : 'merchant.serviceSync.recovered')
+      notify.success(result.status === SERVICE_APPROVAL_STATUSES.PENDING ? 'merchant.services.submitted' : 'merchant.serviceSync.recovered')
       onSaved()
     } catch (failure) {
       const unknown = writing && (failure.uncertain || !failure.response || failure.response.status >= 500)
@@ -153,7 +154,7 @@ export default function ProposalEditor({ service, onClose, onSaved }) {
                       aria-invalid={!!errors['categoryId']}
                       aria-describedby={errors['categoryId'] ? `proposaleditor-${'categoryId'}-error` : undefined}
                       onReady={setCategoryReady}
-                      role="Merchant"
+                      role={USER_ROLES.MERCHANT}
                       value={field.value}
                       onChange={field.onChange}
                       current={service}

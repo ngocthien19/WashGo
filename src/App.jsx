@@ -181,7 +181,7 @@ export default function App() {
               />
               <Route
                 path={MERCHANT_ROUTES.STORAGE}
-                element={<StorageWorkspace role="Merchant" />}
+                element={<StorageWorkspace role={USER_ROLES.MERCHANT} />}
               />
               <Route
                 path={MERCHANT_ROUTES.ORDERS}
@@ -217,7 +217,7 @@ export default function App() {
               />
               <Route
                 path={ADMIN_ROUTES.STORAGE}
-                element={<StorageWorkspace role="Admin" />}
+                element={<StorageWorkspace role={USER_ROLES.ADMIN} />}
               />
               <Route
                 path={ADMIN_ROUTES.ORDERS}

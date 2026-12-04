@@ -1,3 +1,4 @@
+import { USER_ROLES, ORDER_STATUSES } from '~/utils/config/constants'
 import ScrollSection from '~/components/motion/ScrollSection'
 import { lazy, Suspense, useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -26,7 +27,7 @@ function ReturnRequest({ order, onUpdated }) {
   const targetId = summary?.returnLockerId || null
   const target = useCatalogResource(useCallback(signal => targetId ? customerCatalogApi.getLocker(targetId, signal) : Promise.resolve(null), [targetId]))
   const cycleRevision = current?.orderRevision
-  const loadQuote = useCallback(signal => current?.canRequestReturn && Number.isSafeInteger(cycleRevision) && targetId && order.status === 13 ? storageApi.quote(order.id, targetId, signal) : Promise.resolve(null), [current?.canRequestReturn, cycleRevision, targetId, order.id, order.status])
+  const loadQuote = useCallback(signal => current?.canRequestReturn && Number.isSafeInteger(cycleRevision) && targetId && order.status === ORDER_STATUSES.MOVED_TO_STORAGE ? storageApi.quote(order.id, targetId, signal) : Promise.resolve(null), [current?.canRequestReturn, cycleRevision, targetId, order.id, order.status])
   const quoteResource = useCatalogResource(loadQuote)
   const quote = quoteResource.data
   const pending = storageApi.hasPending(order.id)
@@ -44,10 +45,10 @@ function ReturnRequest({ order, onUpdated }) {
         </span>
         <div className="space-y-2">
           <h2 className="text-lg font-bold">
-            {t([13, 14, 15].includes(order.status) ? 'storage.customerTitle' : 'storage.history')}
+            {t([ORDER_STATUSES.MOVED_TO_STORAGE, ORDER_STATUSES.TRANSFERRING_TO_STORAGE, ORDER_STATUSES.RETURNING_FROM_STORAGE].includes(order.status) ? 'storage.customerTitle' : 'storage.history')}
           </h2>
           <p className="text-sm leading-6 text-muted-foreground">
-            {t([13, 14, 15].includes(order.status) ? 'storageCustomer.hint' : 'storage.historyHint')}
+            {t([ORDER_STATUSES.MOVED_TO_STORAGE, ORDER_STATUSES.TRANSFERRING_TO_STORAGE, ORDER_STATUSES.RETURNING_FROM_STORAGE].includes(order.status) ? 'storageCustomer.hint' : 'storage.historyHint')}
           </p>
         </div>
       </header>
@@ -115,7 +116,7 @@ function ReturnRequest({ order, onUpdated }) {
               <StorageCycleCard
                 key={row.id}
                 row={row}
-                role="Customer"
+                role={USER_ROLES.CUSTOMER}
               />
             ))}
             {!cycles.data.list.length && (
@@ -172,7 +173,7 @@ function ReturnRequest({ order, onUpdated }) {
           order={order}
           cycle={current}
           action={action}
-          role="Customer"
+          role={USER_ROLES.CUSTOMER}
           quote={action === 'return-request' ? quote : undefined}
           onClose={() => setAction(null)}
           onSaved={done}
@@ -190,7 +191,7 @@ function ReturnRequest({ order, onUpdated }) {
   )
 }
 export default function StoragePickup(props) {
-  if (props.order.status === 13) {
+  if (props.order.status === ORDER_STATUSES.MOVED_TO_STORAGE) {
     return (
       <ReturnRequest
         key={props.order.id}

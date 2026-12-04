@@ -1,3 +1,4 @@
+import { ORDER_STATUSES } from '~/utils/config/constants'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 import { orderStatusCounts } from '~/utils/orders/orderGroups'
 
@@ -126,7 +127,7 @@ export const orderManagementApi = {
   },
   weigh: (id, weightKg, guard) => mutate(`/wash-order/${encodeURIComponent(id)}/actual-weight`, { weightKg }, id, (order) => order.actualWeightKg === weightKg, guard),
   status: (id, newStatus, note, guard) => mutate('/wash-order/status', { orderId: id, newStatus, note }, id, (order) => order.status === newStatus, guard),
-  assign: (id, shipper, note, guard) => mutate('/wash-order/assign-shipper', { orderId: id, shipperId: shipper.id, shipperName: shipper.fullName, note }, id, (order) => order.shipperId === shipper.id && order.status === ({ 16: 17, 18: 19 }[guard.expectedStatus] ?? guard.expectedStatus), guard),
-  returnReady: (id, note, guard) => mutate(`/wash-order/${encodeURIComponent(id)}/confirm-return-ready`, { note }, id, order => order.status === 18, guard, 'post'),
-  unassign: (id, reason, guard) => mutate(`/wash-order/${encodeURIComponent(id)}/unassign-shipper`, { reason }, id, order => order.status === ({ 17: 16, 19: 18 }[guard.expectedStatus]) && !order.shipperId, guard, 'post')
+  assign: (id, shipper, note, guard) => mutate('/wash-order/assign-shipper', { orderId: id, shipperId: shipper.id, shipperName: shipper.fullName, note }, id, (order) => order.shipperId === shipper.id && order.status === ({ [ORDER_STATUSES.MERCHANT_ASSIGNED]: ORDER_STATUSES.COLLECTION_SHIPPER_ASSIGNED, [ORDER_STATUSES.READY_FOR_RETURN_DISPATCH]: ORDER_STATUSES.RETURN_SHIPPER_ASSIGNED }[guard.expectedStatus] ?? guard.expectedStatus), guard),
+  returnReady: (id, note, guard) => mutate(`/wash-order/${encodeURIComponent(id)}/confirm-return-ready`, { note }, id, order => order.status === ORDER_STATUSES.READY_FOR_RETURN_DISPATCH, guard, 'post'),
+  unassign: (id, reason, guard) => mutate(`/wash-order/${encodeURIComponent(id)}/unassign-shipper`, { reason }, id, order => order.status === ({ [ORDER_STATUSES.COLLECTION_SHIPPER_ASSIGNED]: ORDER_STATUSES.MERCHANT_ASSIGNED, [ORDER_STATUSES.RETURN_SHIPPER_ASSIGNED]: ORDER_STATUSES.READY_FOR_RETURN_DISPATCH }[guard.expectedStatus]) && !order.shipperId, guard, 'post')
 }

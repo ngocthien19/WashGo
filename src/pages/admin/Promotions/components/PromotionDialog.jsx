@@ -1,3 +1,4 @@
+import { DISCOUNT_TYPES } from '~/utils/config/constants'
 import ClearFiltersButton from '~/components/ClearFiltersButton'
 import DetailTabs from '~/components/DetailTabs'
 import PromotionUsages from './PromotionUsages'
@@ -250,7 +251,7 @@ export default function PromotionDialog({ id, kind, onClose, onSaved }) {
                       </h2>
                       <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                         {[
-                          ['discountType', t(`admin.promotions.types.${value.discountType}`)], ['discountValue', value.discountType === 1 ? `${formatNumber(value.discountValue)}%` : formatCurrency(value.discountValue)], ['minOrderAmount', formatCurrency(value.minOrderAmount)], ['maxDiscountAmount', value.maxDiscountAmount == null ? t('admin.promotions.unlimited') : formatCurrency(value.maxDiscountAmount)], ['startAt', formatPromotionTime(value.startAt)], ['endAt', formatPromotionTime(value.endAt)], ['usageLimit', value.usageLimit ?? t('admin.promotions.unlimited')], ['usageLimitPerCustomer', value.usageLimitPerCustomer ?? t('admin.promotions.unlimited')], ['usedCount', formatNumber(value.usedCount)]
+                          ['discountType', t(`admin.promotions.types.${value.discountType}`)], ['discountValue', value.discountType === DISCOUNT_TYPES.PERCENTAGE ? `${formatNumber(value.discountValue)}%` : formatCurrency(value.discountValue)], ['minOrderAmount', formatCurrency(value.minOrderAmount)], ['maxDiscountAmount', value.maxDiscountAmount == null ? t('admin.promotions.unlimited') : formatCurrency(value.maxDiscountAmount)], ['startAt', formatPromotionTime(value.startAt)], ['endAt', formatPromotionTime(value.endAt)], ['usageLimit', value.usageLimit ?? t('admin.promotions.unlimited')], ['usageLimitPerCustomer', value.usageLimitPerCustomer ?? t('admin.promotions.unlimited')], ['usedCount', formatNumber(value.usedCount)]
                         ].map(([key, text]) => (
                           <div key={key}>
                             <dt className="text-base text-muted-foreground">

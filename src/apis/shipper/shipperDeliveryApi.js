@@ -1,3 +1,4 @@
+import { DELIVERY_TASK_TYPES } from '~/utils/config/constants'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 
 const pick = value => Object.fromEntries(['fromDate', 'toDate', 'taskType', 'keyword', 'lockerId', 'cancelledReturn', 'eventStatus', 'sortBy', 'page', 'take'].filter(key => value[key] !== undefined).map(key => [key, value[key]]))
@@ -29,7 +30,7 @@ export const shipperDeliveryApi = {
     const { data } = await authorizedAxios.post('/shipper-delivery/history', body, { signal })
     if (data?.succeeded !== true || !Array.isArray(data.list) || !Number.isSafeInteger(data.total) || data.total < 0
       || data.list.length > take || data.list.length > data.total || data.list.some((row) => !row.eventId || !row.orderId || !row.orderCode
-        || ![1, 2, 3, 4].includes(row.taskType) || typeof row.lockerName !== 'string' || !Number.isFinite(Date.parse(row.completedAt)))) {
+        || ![DELIVERY_TASK_TYPES.COLLECT, DELIVERY_TASK_TYPES.RETURN, DELIVERY_TASK_TYPES.STORAGE_TRANSFER, DELIVERY_TASK_TYPES.STORAGE_RETURN].includes(row.taskType) || typeof row.lockerName !== 'string' || !Number.isFinite(Date.parse(row.completedAt)))) {
       throw new Error('shipper.invalidResponse')
     }
     return { list: data.list, total: data.total, currentPage: page, totalPages: Math.ceil(data.total / take) }

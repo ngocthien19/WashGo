@@ -1,3 +1,4 @@
+import { USER_ROLES, DELIVERY_TASK_TYPES } from '~/utils/config/constants'
 import RequiredMark from '~/components/ui/RequiredMark'
 import StorageOrderPanel from '~/components/storage/StorageOrderPanel'
 import { useRef, useState } from 'react'
@@ -20,7 +21,7 @@ import { credentialSchema, matchesTaskQr, taskSnapshot, canCompleteTask } from '
 function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown }) {
   const { t } = useTranslation()
   const type = order.assignedTaskType
-  const Icon = type === 1 ? PackageOpen : Truck
+  const Icon = type === DELIVERY_TASK_TYPES.COLLECT ? PackageOpen : Truck
   const { register, handleSubmit, control, setValue, resetField, clearErrors, formState: { errors } } = useForm({ resolver: yupResolver(credentialSchema), defaultValues: { mode: 'pin', pinCode: '', qrCode: '', confirmed: false } })
   const [mode, qrCode] = useWatch({ control, name: ['mode', 'qrCode'] })
   const lock = useRef(false)
@@ -63,7 +64,7 @@ function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown 
       writing = true
       const result = await shipperTaskApi.complete(current, type, values.mode === 'pin' ? { pinCode: values.pinCode.trim() } : { qrCode: values.qrCode.trim() })
       resetField('pinCode'); setValue('qrCode', '')
-      notify.success(type === 1 ? 'shipper.tasks.collectSaved' : 'shipper.tasks.returnSaved', { box: result.boxNumber || '—' })
+      notify.success(type === DELIVERY_TASK_TYPES.COLLECT ? 'shipper.tasks.collectSaved' : 'shipper.tasks.returnSaved', { box: result.boxNumber || '—' })
       onSaved(result)
     } catch (failure) {
       const unknown = writing && (failure.uncertain || !failure.response || failure.response.status >= 500)
@@ -94,7 +95,7 @@ function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown 
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3 pr-8 text-2xl font-bold">
             <Icon />
-            {t(type === 1 ? 'shipper.tasks.confirmCollect' : 'shipper.tasks.confirmReturn')}
+            {t(type === DELIVERY_TASK_TYPES.COLLECT ? 'shipper.tasks.confirmCollect' : 'shipper.tasks.confirmReturn')}
           </DialogTitle>
           <DialogDescription className="mt-3 text-sm text-muted-foreground">
             {t('shipper.tasks.credentialHelp')}
@@ -114,7 +115,7 @@ function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown 
               <div className="mt-3">
                 <DeliveryLocker
                   {...taskLocker(order)}
-                  autoBox={type === 2}
+                  autoBox={type === DELIVERY_TASK_TYPES.RETURN}
                 />
               </div>
             </div>
@@ -208,7 +209,7 @@ function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown 
                   className="mt-1 size-5 shrink-0 accent-primary"
                   {...register('confirmed')}
                 />
-                {t(type === 1 ? 'shipper.tasks.collectCheck' : 'shipper.tasks.returnCheck')}
+                {t(type === DELIVERY_TASK_TYPES.COLLECT ? 'shipper.tasks.collectCheck' : 'shipper.tasks.returnCheck')}
               </label>
               {errors.confirmed && (
                 <p
@@ -251,7 +252,7 @@ function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown 
 
 export default function TaskActionDialog(props) {
   const { t } = useTranslation()
-  if (![3, 4].includes(props.order.assignedTaskType)) {
+  if (![DELIVERY_TASK_TYPES.STORAGE_TRANSFER, DELIVERY_TASK_TYPES.STORAGE_RETURN].includes(props.order.assignedTaskType)) {
     return <NormalTaskActionDialog {...props} />
   }
   return (
@@ -275,7 +276,7 @@ export default function TaskActionDialog(props) {
         <div data-dialog-body>
           <StorageOrderPanel
             order={props.order}
-            role="Shipper"
+            role={USER_ROLES.SHIPPER}
             taskId={props.order.taskId}
             onUpdated={() => props.onSaved({ storage: true })}
           />

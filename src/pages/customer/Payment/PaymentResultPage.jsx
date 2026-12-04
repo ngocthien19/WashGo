@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { CheckCircle2, CircleX, Ban, LoaderCircle, PackageCheck, ClipboardList, ArrowRight, CreditCard } from 'lucide-react'
 import { Button } from '~/components/ui/button'
 import { customerPaymentApi } from '~/apis/customer/customerPaymentApi'
-import { CUSTOMER_ROUTES, PAYMENT_RETURN_POLL } from '~/utils/config/constants'
+import { CUSTOMER_ROUTES, PAYMENT_RETURN_POLL, PAYMENT_PURPOSES, PAYMENT_OUTCOME_STATUSES } from '~/utils/config/constants'
 import { getApiError } from '~/utils/http/apiError'
 import { formatCurrency } from '~/utils/format/formats'
 import { paymentContext, paymentResultUrl } from './paymentOutcome'
@@ -45,11 +45,11 @@ function PaymentResult({ context, embedded }) {
       }
       resolveUncertainPayment(userId, value)
       if (!['success', 'failed', 'cancelled'].includes(value.resultPage)) {
-        if (value.status !== 'Pending') {
+        if (value.status !== PAYMENT_OUTCOME_STATUSES.PENDING) {
           navigate(CUSTOMER_ROUTES.ORDER_DETAIL.replace(':orderId', context.orderId), { replace: true })
           return
         }
-        if (value.status === 'Pending' && ++reads < PAYMENT_RETURN_POLL.MAX_READS) {
+        if (value.status === PAYMENT_OUTCOME_STATUSES.PENDING && ++reads < PAYMENT_RETURN_POLL.MAX_READS) {
           const seconds = Number.isFinite(value.retryAfterSeconds) ? value.retryAfterSeconds : 3
           timer = setTimeout(read, Math.max(2, Math.min(120, seconds)) * 1000)
         } else {
@@ -96,9 +96,9 @@ function PaymentResult({ context, embedded }) {
       </div>
     ) : null
   }
-  const outcomeTone = status === 'Succeeded'
+  const outcomeTone = status === PAYMENT_OUTCOME_STATUSES.SUCCEEDED
     ? 'border-emerald-500/20 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300'
-    : status === 'Cancelled' ? 'border-amber-500/20 bg-amber-500/5 text-amber-700 dark:text-amber-300'
+    : status === PAYMENT_OUTCOME_STATUSES.CANCELLED ? 'border-amber-500/20 bg-amber-500/5 text-amber-700 dark:text-amber-300'
       : 'border-destructive/20 bg-destructive/5 text-destructive'
   return (
     <div className={embedded ? 'space-y-4' : 'mx-auto min-h-[65vh] max-w-3xl px-4 py-8 sm:py-12'}>
@@ -107,12 +107,12 @@ function PaymentResult({ context, embedded }) {
       >
         <header className={`flex items-start gap-4 border-b p-5 sm:p-7 ${outcomeTone}`}>
           <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-current/5 ring-1 ring-current/15">
-            {status === 'Succeeded' ? (
+            {status === PAYMENT_OUTCOME_STATUSES.SUCCEEDED ? (
               <CheckCircle2
                 aria-hidden="true"
                 className="size-8"
               />
-            ) : status === 'Cancelled' ? (
+            ) : status === PAYMENT_OUTCOME_STATUSES.CANCELLED ? (
               <Ban
                 aria-hidden="true"
                 className="size-8"
@@ -146,7 +146,7 @@ function PaymentResult({ context, embedded }) {
                 <p className="break-all font-semibold text-primary">
                   {result.orderCode}
                 </p>
-                {context.purpose !== 4 && (
+                {context.purpose !== PAYMENT_PURPOSES.COMBINED && (
                   <p className="text-sm text-muted-foreground">
                     {t(`paymentResult.purpose.${context.purpose}`)}
                   </p>

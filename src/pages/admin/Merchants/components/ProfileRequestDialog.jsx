@@ -1,3 +1,4 @@
+import { SERVICE_APPROVAL_STATUSES } from '~/utils/config/constants'
 import RequiredMark from '~/components/ui/RequiredMark'
 import ProfileRequestDetails from '~/components/merchant-profile/ProfileRequestDetails'
 import ProfileRequestStatus from '~/components/merchant-profile/ProfileRequestStatus'
@@ -32,14 +33,14 @@ export default function ProfileRequestDialog({ id, onClose, onSaved }) {
   const [reason, setReason] = useState(''), [rejecting, setRejecting] = useState(false), [pending, setPending] = useState(false), [blocked, setBlocked] = useState(false), [approvalBlocked, setApprovalBlocked] = useState(false), [error, setError] = useState('')
   const lock = useRef(false)
   const review = async (approve) => {
-    if (lock.current || blocked || approve && approvalBlocked || !value || value.status !== 1 || !approve && (!reason.trim() || reason.trim().length > 1000)) {
+    if (lock.current || blocked || approve && approvalBlocked || !value || value.status !== SERVICE_APPROVAL_STATUSES.PENDING || !approve && (!reason.trim() || reason.trim().length > 1000)) {
       return
     }
     lock.current = true; setPending(true); setError(''); setExcluded([])
     let writing = false
     try {
       const latest = await adminMerchantApi.request(id)
-      if (requestSnapshot(latest) !== requestSnapshot(value) || latest.status !== 1) {
+      if (requestSnapshot(latest) !== requestSnapshot(value) || latest.status !== SERVICE_APPROVAL_STATUSES.PENDING) {
         setError('admin.merchants.changed'); setBlocked(true); return
       }
       if (approve && !profileStillCurrent(value.current, await adminMerchantApi.detail(value.merchantId))) {
@@ -103,7 +104,7 @@ export default function ProfileRequestDialog({ id, onClose, onSaved }) {
             <div data-dialog-body>
               <ProfileRequestStatus status={value.status} />
               <ProfileRequestDetails value={value} />
-              {value.status === 1 && rejecting && (
+              {value.status === SERVICE_APPROVAL_STATUSES.PENDING && rejecting && (
                 <label className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50/50 p-4 text-base font-semibold dark:border-rose-400/20 dark:bg-rose-400/5">
                   <span>
                     <span>
@@ -143,7 +144,7 @@ export default function ProfileRequestDialog({ id, onClose, onSaved }) {
               >
                 {t('common.close')}
               </Button>
-              {value.status === 1 && (
+              {value.status === SERVICE_APPROVAL_STATUSES.PENDING && (
                 <>
                   <Button
                     variant="destructive"

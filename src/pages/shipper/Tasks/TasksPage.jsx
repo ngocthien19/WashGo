@@ -17,7 +17,7 @@ import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 import OrderStatus from '~/components/orders/OrderStatus'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { shipperTaskApi } from '~/apis/shipper/shipperTaskApi'
-import { SHIPPER_ROUTES } from '~/utils/config/constants'
+import { SHIPPER_ROUTES, DELIVERY_TASK_STATUSES, DELIVERY_TASK_TYPES } from '~/utils/config/constants'
 import { formatDateTime, formatNumber } from '~/utils/format/formats'
 import DeliveryTypeBadge from '../components/DeliveryTypeBadge'
 import DateRangeFilter from '~/components/DateRangeFilter/DateRangeFilter'
@@ -111,7 +111,7 @@ export default function TasksPage() {
           label={t('shipper.sync.taskStatus')}
           value={query.taskStatus}
           onValueChange={taskStatus => update({ taskStatus })}
-          options={[1, 2, 3, 4].map(value => ({ value: String(value), label: t(`shipper.sync.statuses.${value}`) }))}
+          options={Object.values(DELIVERY_TASK_STATUSES).map(value => ({ value: String(value), label: t(`shipper.sync.statuses.${value}`) }))}
         />
         <div className="sm:col-span-full">
           <DateRangeFilter
@@ -122,7 +122,7 @@ export default function TasksPage() {
             onApply={update}
           />
         </div>
-        {(query.keyword || query.taskType || query.from || query.to || query.taskStatus !== '1' || query.sort !== 'AssignedAt') && (
+        {(query.keyword || query.taskType || query.from || query.to || query.taskStatus !== String(DELIVERY_TASK_STATUSES.ASSIGNED) || query.sort !== 'AssignedAt') && (
           <Button
             variant="secondary"
             className="h-11 px-5"
@@ -213,7 +213,7 @@ export default function TasksPage() {
                       <DeliveryLocker
                         {...taskLocker(row)}
                         fallback={t('shipper.tasks.seeDestination')}
-                        autoBox={[2, 4].includes(row.assignedTaskType)}
+                        autoBox={[DELIVERY_TASK_TYPES.RETURN, DELIVERY_TASK_TYPES.STORAGE_RETURN].includes(row.assignedTaskType)}
                         onOpenMap={() => setMapId(row.taskId)}
                       />
                     </TableCell>
@@ -257,7 +257,7 @@ export default function TasksPage() {
                             disabled={!row.nextAction && !shipperTaskApi.hasPending(row) && !storageApi.hasPending(row.id)}
                             onClick={() => setActing(row)}
                           >
-                            {row.assignedTaskType === 1 ? <PackageOpen size={17} /> : <Truck size={17} />}
+                            {row.assignedTaskType === DELIVERY_TASK_TYPES.COLLECT ? <PackageOpen size={17} /> : <Truck size={17} />}
                             {t(shipperTaskApi.hasPending(row) ? 'admin.sync.checkResult' : taskActionLabel(row.assignedTaskType))}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
