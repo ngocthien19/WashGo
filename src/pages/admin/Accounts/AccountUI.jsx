@@ -1,3 +1,4 @@
+import { USER_ROLES } from '~/utils/config/constants'
 import { cloneElement, isValidElement, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { UsersRound } from 'lucide-react'
@@ -7,10 +8,10 @@ import FormError from '~/components/ui/FormError'
 import { accountStatus } from './accountModel'
 
 const roleColors = {
-  Customer: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
-  Merchant: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  Shipper: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  Admin: 'bg-violet-500/10 text-violet-700 dark:text-violet-300'
+  [USER_ROLES.CUSTOMER]: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  [USER_ROLES.MERCHANT]: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  [USER_ROLES.SHIPPER]: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  [USER_ROLES.ADMIN]: 'bg-violet-500/10 text-violet-700 dark:text-violet-300'
 }
 export function AccountRole({ role }) {
   const { t } = useTranslation()

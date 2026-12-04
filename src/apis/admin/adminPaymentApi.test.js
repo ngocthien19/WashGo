@@ -14,3 +14,11 @@ it('reads pending reconciliation with server pagination and explicit resolved fi
     await expect(adminPaymentApi.reconciliations(2, true)).rejects.toThrow('admin.invalidResponse')
   }
 })
+
+it('accepts BE combined-payment reconciliation while keeping invalid state codes blocked', async () => {
+  const row = { id: 'combined-review', orderId: 'order-1', transactionReference: 'COMBINED-1', amount: 80000, status: 5, sessionState: 3, purpose: 4 }
+  authorizedAxios.get.mockResolvedValue({ data: { succeeded: true, list: [row], total: 1, currentPage: 1 } })
+  expect(await adminPaymentApi.reconciliations(1, false)).toMatchObject({ list: [row] })
+  authorizedAxios.get.mockResolvedValue({ data: { succeeded: true, list: [{ ...row, purpose: 5 }], total: 1, currentPage: 1 } })
+  await expect(adminPaymentApi.reconciliations(1, false)).rejects.toThrow('admin.invalidResponse')
+})

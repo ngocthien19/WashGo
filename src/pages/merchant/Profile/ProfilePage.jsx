@@ -1,3 +1,4 @@
+import { MERCHANT_STATUSES } from '~/utils/config/constants'
 import ResourceThumbnail from '~/components/ResourceThumbnail/ResourceThumbnail'
 import PartnerReviews from './components/PartnerReviews'
 import { useEffect, useState } from 'react'
@@ -29,7 +30,7 @@ export default function ProfilePage() {
   const { t, i18n } = useTranslation()
   const shop = profile.data
   const fields = shop ? ['businessName', 'taxCode', 'address', 'city', 'phone', 'email', 'openingHours'] : []
-  const status = { 1: 'active', 2: 'inactive', 3: 'suspended' }[shop?.status]
+  const status = { [MERCHANT_STATUSES.ACTIVE]: 'active', [MERCHANT_STATUSES.INACTIVE]: 'inactive', [MERCHANT_STATUSES.SUSPENDED]: 'suspended' }[shop?.status]
   useEffect(() => {
     document.title = `${t('merchant.nav.profile')} | WashGo`
   }, [t])
@@ -58,7 +59,7 @@ export default function ProfilePage() {
           </Button>
           <Button
             className="h-11 rounded-xl px-5 text-base"
-            disabled={!shop || profile.loading || !!profile.error || !!shop.pendingRequest || shop.status !== 1}
+            disabled={!shop || profile.loading || !!profile.error || !!shop.pendingRequest || shop.status !== MERCHANT_STATUSES.ACTIVE}
             onClick={() => setEditing(true)}
           >
             <Pencil size={17} />

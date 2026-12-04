@@ -1,3 +1,4 @@
+import { accountDisplayName } from './accountIdentity'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '~/components/ui/button'
@@ -12,7 +13,7 @@ import { AccountShell, AccountField, AccountTabs } from './AccountUI'
 import { ACCOUNT_PERMISSIONS, ACTION_CAPABILITIES, blockedReason } from './accountModel'
 import useAccountCommand from './useAccountCommand'
 
-export default function AccountActionDialog({ account, ids, action: initialAction, onClose, onSaved }) {
+export default function AccountActionDialog({ account, ids, identities, action: initialAction, onClose, onSaved }) {
   const { t } = useTranslation()
   const bulk = Boolean(ids)
   const [action, setAction] = useState(initialAction || 'Lock')
@@ -21,7 +22,13 @@ export default function AccountActionDialog({ account, ids, action: initialActio
   const [forceConfirm, setForceConfirm] = useState(false)
   const [permissions, setPermissions] = useState(() => ACCOUNT_PERMISSIONS.filter(permission => account?.permissions?.includes(permission)))
   const [validation, setValidation] = useState('')
-  const preview = useCatalogResource(useCallback(signal => bulk ? adminAccountApi.preview(action, ids, signal) : Promise.resolve(account), [bulk, action, ids, account]))
+  const preview = useCatalogResource(useCallback(async signal => {
+    if (!bulk) {
+      return account
+    }
+    const value = await adminAccountApi.preview(action, ids, signal)
+    return { ...value, items: value.items.map(row => ({ ...row, fullName: accountDisplayName(row, identities?.find(item => item.id === row.id)) })) }
+  }, [bulk, action, ids, account, identities]))
   const rows = preview.data?.items || []
   const eligible = rows.filter(row => row.canApply && row.found)
   const needsAuthentication = bulk ? rows.some(row => row.requiresReauthentication) : account.capabilities.requiresReauthentication
@@ -153,12 +160,12 @@ export default function AccountActionDialog({ account, ids, action: initialActio
           <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/25 p-4">
             <UserAvatar
               avatar={account.avatarUrl}
-              fullName={account.fullName}
+              fullName={accountDisplayName(account)}
               className="size-12 shrink-0"
             />
             <div className="min-w-0">
               <p className="break-words font-semibold">
-                {account.fullName}
+                {accountDisplayName(account)}
               </p>
               <p className="break-all text-sm text-muted-foreground">
                 {account.email}

@@ -1,3 +1,4 @@
+import { USER_ROLES } from '~/utils/config/constants'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 import i18n from '~/i18n'
 
@@ -11,7 +12,7 @@ const publish = () => {
 const invalid = () => new Error('admin.invalidResponse')
 const id = value => typeof value === 'string' && /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(value)
 const revision = value => Number.isSafeInteger(value) && value >= 0
-const row = value => id(value?.id) && revision(value.revision) && ['Customer', 'Merchant', 'Shipper', 'Admin'].includes(value.role)
+const row = value => id(value?.id) && revision(value.revision) && [USER_ROLES.CUSTOMER, USER_ROLES.MERCHANT, USER_ROLES.SHIPPER, USER_ROLES.ADMIN].includes(value.role)
   && ['fullName', 'email', 'signInMethod'].every(key => typeof value[key] === 'string')
   && ['isActive', 'isDeleted', 'isProtected'].every(key => typeof value[key] === 'boolean')
   && value.capabilities && ['canEdit', 'canChangeEmail', 'canLock', 'canUnlock', 'canDelete', 'canRestore', 'canManagePermissions', 'requiresReauthentication'].every(key => typeof value.capabilities[key] === 'boolean')
@@ -84,7 +85,7 @@ export const accountOperations = {
   async check(intent) {
     // The Account module now bridges both partner creates. Validate the role-
     // specific resource key before accepting a recovered account result.
-    const operationResource = intent.action === 'Create' && ['Merchant', 'Shipper'].includes(intent.body.role)
+    const operationResource = intent.action === 'Create' && [USER_ROLES.MERCHANT, USER_ROLES.SHIPPER].includes(intent.body.role)
       ? `new:${intent.body.role}` : intent.resourceId
     const operation = unwrap(await authorizedAxios.get(`${root}/operations/${intent.operationId}`), value => value?.operationId === intent.operationId
       && value.action === intent.action && value.resourceId === operationResource && ['Completed', 'Processing'].includes(value.state))

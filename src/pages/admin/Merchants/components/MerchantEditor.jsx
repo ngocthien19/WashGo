@@ -1,3 +1,4 @@
+import { CREDENTIAL_DELIVERY_STATUSES, MERCHANT_DOCUMENT_KINDS } from '~/utils/config/constants'
 import CoverageBlockedNotice from '~/components/orders/CoverageBlockedNotice'
 import OpeningScheduleEditor from '~/components/OpeningSchedule/OpeningScheduleEditor'
 import ResourceImage from '~/components/ResourceThumbnail/ResourceImage'
@@ -63,7 +64,7 @@ export default function MerchantEditor({ merchant, onClose, onSaved }) {
       }
       writing = true
       const saved = await adminMerchantApi[merchant ? 'update' : 'create'](body)
-      notify.success(merchant ? 'admin.merchants.updated' : 'admin.sync.merchantCreated', { delivery: t(`admin.sync.delivery.${saved.credentialDelivery ?? 0}`) })
+      notify.success(merchant ? 'admin.merchants.updated' : 'admin.sync.merchantCreated', { delivery: t(`admin.sync.delivery.${saved.credentialDelivery ?? CREDENTIAL_DELIVERY_STATUSES.UNKNOWN}`) })
       onSaved(saved)
     } catch (failure) {
       if (failure.response?.data?.meta?.code?.startsWith('OpeningHours')) {
@@ -225,13 +226,13 @@ export default function MerchantEditor({ merchant, onClose, onSaved }) {
                   )}
                 </div>
               )}
-              {(tab === 'basic' ? [1] : tab === 'contract' ? [2, 3] : []).map(kind => (
+              {(tab === 'basic' ? [MERCHANT_DOCUMENT_KINDS.BUSINESS_LICENSE] : tab === 'contract' ? [MERCHANT_DOCUMENT_KINDS.CONTRACT, MERCHANT_DOCUMENT_KINDS.SLA] : []).map(kind => (
                 <BusinessLicenseField
                   key={kind}
                   admin
                   kind={kind}
                   merchantId={merchant?.id}
-                  label={t(`merchant.backendSync.${{ 1: 'businessLicense', 2: 'contract', 3: 'sla' }[kind]}`)}
+                  label={t(`merchant.backendSync.${{ [MERCHANT_DOCUMENT_KINDS.BUSINESS_LICENSE]: 'businessLicense', [MERCHANT_DOCUMENT_KINDS.CONTRACT]: 'contract', [MERCHANT_DOCUMENT_KINDS.SLA]: 'sla' }[kind]}`)}
                   current={merchant?.documents?.find(document => document.kind === kind)}
                   value={documents[kind]?.value}
                   removed={documents[kind]?.removed}

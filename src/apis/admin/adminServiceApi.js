@@ -1,11 +1,12 @@
+import { SERVICE_APPROVAL_STATUSES, SERVICE_CHANGE_TYPES } from '~/utils/config/constants'
 import { adminWrite, newOperationId, versionGuard, administrativeSummary, administrativeBatch } from './adminWrite'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 import { isId } from '~/pages/admin/Merchants/merchantModel'
 import { adminLockerApi } from './adminLockerApi'
 const invalid = () => new Error('admin.invalidResponse')
 const pick = (value, keys) => Object.fromEntries(keys.filter(key => value[key] !== undefined).map(key => [key, value[key]]))
-const valid = item => isId(item?.id) && typeof item.name === 'string' && typeof item.code === 'string' && typeof item.isActive === 'boolean' && [1, 2, 3].includes(item.approvalStatus)
-const proposal = item => isId(item?.id) && isId(item.merchantId) && [1, 2, 3].includes(item.status) && [1, 2].includes(item.requestType) && typeof item.proposed?.name === 'string'
+const valid = item => isId(item?.id) && typeof item.name === 'string' && typeof item.code === 'string' && typeof item.isActive === 'boolean' && [SERVICE_APPROVAL_STATUSES.PENDING, SERVICE_APPROVAL_STATUSES.APPROVED, SERVICE_APPROVAL_STATUSES.REJECTED].includes(item.approvalStatus)
+const proposal = item => isId(item?.id) && isId(item.merchantId) && [SERVICE_APPROVAL_STATUSES.PENDING, SERVICE_APPROVAL_STATUSES.APPROVED, SERVICE_APPROVAL_STATUSES.REJECTED].includes(item.status) && [SERVICE_CHANGE_TYPES.CREATE, SERVICE_CHANGE_TYPES.UPDATE].includes(item.requestType) && typeof item.proposed?.name === 'string'
 const unwrap = (response, validate) => {
   if (response.data?.succeeded !== true || !validate(response.data.data)) {
     throw invalid()

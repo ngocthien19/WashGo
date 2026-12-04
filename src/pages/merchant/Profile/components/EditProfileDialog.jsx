@@ -1,3 +1,4 @@
+import { MERCHANT_STATUSES, MERCHANT_DOCUMENT_KINDS } from '~/utils/config/constants'
 import OpeningScheduleEditor from '~/components/OpeningSchedule/OpeningScheduleEditor'
 import { readSchedule } from '~/components/OpeningSchedule/scheduleModel'
 import ResourceImage from '~/components/ResourceThumbnail/ResourceImage'
@@ -30,7 +31,7 @@ export default function EditProfileDialog({ shop, onClose, onSubmitted }) {
   const [license, setLicense] = useState(null)
   const [removeLicense, setRemoveLicense] = useState(false)
   const [documentBusy, setDocumentBusy] = useState(false)
-  const currentDocument = shop.documents?.find((document) => document.fileId === shop.businessLicenseDocumentId && document.kind === 1)
+  const currentDocument = shop.documents?.find((document) => document.fileId === shop.businessLicenseDocumentId && document.kind === MERCHANT_DOCUMENT_KINDS.BUSINESS_LICENSE)
 
   const [mapOpen, setMapOpen] = useState(false)
   const [mapCenter, setMapCenter] = useState(hasCoordinates(shop) && (shop.latitude !== 0 || shop.longitude !== 0) ? { latitude: shop.latitude, longitude: shop.longitude } : null)
@@ -61,7 +62,7 @@ export default function EditProfileDialog({ shop, onClose, onSubmitted }) {
     let submitting = false
     try {
       const current = await merchantDashboardApi.profile()
-      if (profileSnapshot(current) !== profileSnapshot(shop) || current.pendingRequest || current.status !== 1) {
+      if (profileSnapshot(current) !== profileSnapshot(shop) || current.pendingRequest || current.status !== MERCHANT_STATUSES.ACTIVE) {
         setUncertain(true); setError('merchant.backendSync.profileChanged'); return
       }
       if (license) {

@@ -6,7 +6,7 @@ import { FcGoogle } from 'react-icons/fc'
 import { Button } from '~/components/ui/button'
 import FormError from '~/components/ui/FormError'
 import { authApi } from '~/apis/auth/authApi'
-import { DEFAULT_LANGUAGE, GOOGLE_SIGN_IN, THEME_MODES } from '~/utils/config/constants'
+import { DEFAULT_LANGUAGE, GOOGLE_SIGN_IN, THEME_MODES, USER_ROLES } from '~/utils/config/constants'
 import { loadGoogleIdentity, subscribeGoogleCredential } from '~/utils/auth/googleIdentity'
 import { getApiError } from '~/utils/http/apiError'
 import { useTheme } from '~/hooks/useTheme'
@@ -37,7 +37,7 @@ export default function GoogleSignInButton({ onSuccess, onError }) {
     setError('')
     try {
       const session = await authApi.googleLogin(credential)
-      onSuccess({ ...session, customerProfileReminder: session.user?.role === 'Customer', customerProfileReminderDismissed: false, customerProfileComplete: undefined })
+      onSuccess({ ...session, customerProfileReminder: session.user?.role === USER_ROLES.CUSTOMER, customerProfileReminderDismissed: false, customerProfileComplete: undefined })
     } catch (err) {
       if (!onError?.(err)) {
         setError(getApiError(err))

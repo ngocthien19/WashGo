@@ -11,7 +11,7 @@ import { Button } from '~/components/ui/button'
 import FormError from '~/components/ui/FormError'
 import PaymentMethodPicker from '~/components/customer/payments/PaymentMethodPicker'
 import { customerPaymentApi } from '~/apis/customer/customerPaymentApi'
-import { CUSTOMER_ROUTES, ORDER_PAYMENT_METHODS, PAYMENT_STATUSES } from '~/utils/config/constants'
+import { CUSTOMER_ROUTES, ORDER_PAYMENT_METHODS, PAYMENT_STATUSES, PAYMENT_PURPOSES } from '~/utils/config/constants'
 import { formatCurrency } from '~/utils/format/formats'
 import { getApiError } from '~/utils/http/apiError'
 import { onlinePaymentMethod, paymentBlockReason, paymentRedirectUrl } from './paymentModel'
@@ -60,7 +60,7 @@ export default function PaymentCheckout({ order, returned = false, refresh, pend
       const points = fixed?.points ?? loyalty.quote?.pointsToRedeem ?? 0
       const result = await customerPaymentApi.createUrl(order.id, method, points)
       const expectedCash = fixed?.cashAmount ?? loyalty.quote?.cashAmount
-      if (result.orderId !== order.id || result.paymentMethod !== method || !Number.isFinite(result.amount) || result.amount <= 0 || expectedCash != null && Math.abs(result.amount - expectedCash) > .001 || result.purpose != null && result.purpose !== 1 || result.pointsToRedeem != null && result.pointsToRedeem !== points || points > 0 && result.pointsToRedeem !== points) {
+      if (result.orderId !== order.id || result.paymentMethod !== method || !Number.isFinite(result.amount) || result.amount <= 0 || expectedCash != null && Math.abs(result.amount - expectedCash) > .001 || result.purpose != null && result.purpose !== PAYMENT_PURPOSES.ORDER || result.pointsToRedeem != null && result.pointsToRedeem !== points || points > 0 && result.pointsToRedeem !== points) {
         throw new Error('customer.payment.invalidResponse')
       }
       const session = validatePaymentSession(result)

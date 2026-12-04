@@ -16,7 +16,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '~
 import CustomerImageStack from '~/components/customer/CustomerImageStack'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { customerIncidentApi } from '~/apis/customer/customerIncidentApi'
-import { CUSTOMER_ROUTES, INCIDENT_CONFIG, TEXT_LINK_STYLES } from '~/utils/config/constants'
+import { CUSTOMER_ROUTES, INCIDENT_CONFIG, TEXT_LINK_STYLES, COMPENSATION_STATUSES } from '~/utils/config/constants'
 import { formatCurrency, formatDateTime } from '~/utils/format/formats'
 import IncidentStatusBadge from './components/IncidentStatusBadge'
 import { incidentListFilter } from './incidentModel'
@@ -156,7 +156,7 @@ export default function ComplaintsPage() {
                               {formatCurrency(incident.compensationAmount)}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                              {t(`customer.incidents.compensationStatus.${incident.compensationStatus ?? 0}`)}
+                              {t(`customer.incidents.compensationStatus.${incident.compensationStatus ?? COMPENSATION_STATUSES.NONE}`)}
                             </p>
                           </div>
                         ) : <span className="text-muted-foreground">—</span>}

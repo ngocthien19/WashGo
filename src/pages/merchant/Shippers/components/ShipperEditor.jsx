@@ -1,3 +1,4 @@
+import { VEHICLE_TYPES, CREDENTIAL_DELIVERY_STATUSES } from '~/utils/config/constants'
 import RequiredMark from '~/components/ui/RequiredMark'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
@@ -29,7 +30,7 @@ function ShipperForm({ shipper, onClose, onSaved, onBusy }) {
   const edit = Boolean(shipper)
   const [updateIntent, setUpdateIntent] = useState(() => edit ? pendingUpdates.get(shipper.id) : null)
   const [activeTaskCount, setActiveTaskCount] = useState(edit ? shipper.activeTaskCount : 0)
-  const { register, control, handleSubmit, setError: setFieldError, formState: { errors } } = useForm({ resolver: yupResolver(shipperSchema), context: { activeTaskCount }, defaultValues: { fullName: shipper?.fullName || '', phone: shipper?.phone || '', email: shipper?.email || '', vehicleType: shipper?.vehicleType || 1, vehiclePlate: shipper?.vehiclePlate || '', identityNumber: shipper?.identityNumber || '', isActive: shipper?.isActive ?? true, maxActiveTasks: edit ? shipper.maxActiveTasks ?? '' : SHIPPER_TASK_LIMIT.default } })
+  const { register, control, handleSubmit, setError: setFieldError, formState: { errors } } = useForm({ resolver: yupResolver(shipperSchema), context: { activeTaskCount }, defaultValues: { fullName: shipper?.fullName || '', phone: shipper?.phone || '', email: shipper?.email || '', vehicleType: shipper?.vehicleType || VEHICLE_TYPES.MOTORBIKE, vehiclePlate: shipper?.vehiclePlate || '', identityNumber: shipper?.identityNumber || '', isActive: shipper?.isActive ?? true, maxActiveTasks: edit ? shipper.maxActiveTasks ?? '' : SHIPPER_TASK_LIMIT.default } })
   const vehicleType = useWatch({ control, name: 'vehicleType' })
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(updateIntent ? 'merchant.shippers.uncertain' : '')
@@ -103,10 +104,10 @@ function ShipperForm({ shipper, onClose, onSaved, onBusy }) {
         writing = true
         result = await merchantShipperApi.create(createIntent.current)
       }
-      if (!edit && result.credentialDelivery !== 1) {
-        notify.info(result.credentialDelivery === 2 ? 'merchant.shipperSync.emailFailed' : 'merchant.shipperSync.emailUnknown')
+      if (!edit && result.credentialDelivery !== CREDENTIAL_DELIVERY_STATUSES.SENT) {
+        notify.info(result.credentialDelivery === CREDENTIAL_DELIVERY_STATUSES.FAILED ? 'merchant.shipperSync.emailFailed' : 'merchant.shipperSync.emailUnknown')
       }
-      if (edit || result.credentialDelivery === 1) {
+      if (edit || result.credentialDelivery === CREDENTIAL_DELIVERY_STATUSES.SENT) {
         notify.success(edit ? 'merchant.shippers.updated' : 'merchant.shippers.created')
       }
       onSaved()
@@ -155,14 +156,14 @@ function ShipperForm({ shipper, onClose, onSaved, onBusy }) {
                 className="mb-2 block text-base font-medium"
               >
                 {t(`merchant.shippers.${key}`)}
-                {(['fullName', 'phone', 'email'].includes(key) || key === 'vehiclePlate' && Number(vehicleType) !== 3) && <RequiredMark />}
+                {(['fullName', 'phone', 'email'].includes(key) || key === 'vehiclePlate' && Number(vehicleType) !== VEHICLE_TYPES.BICYCLE) && <RequiredMark />}
               </label>
               <Input
                 aria-describedby={errors[key] ? `shippereditor-${key}-error` : undefined}
                 placeholder={t(`merchant.shippers.placeholders.${key}`)}
                 id={`shipper-${key}`}
                 aria-label={t(`merchant.shippers.${key}`)}
-                aria-required={['fullName', 'phone', 'email'].includes(key) || key === 'vehiclePlate' && Number(vehicleType) !== 3}
+                aria-required={['fullName', 'phone', 'email'].includes(key) || key === 'vehiclePlate' && Number(vehicleType) !== VEHICLE_TYPES.BICYCLE}
                 type={key === 'email' ? 'email' : 'text'}
                 autoComplete="off"
                 {...register(key)}
@@ -199,7 +200,7 @@ function ShipperForm({ shipper, onClose, onSaved, onBusy }) {
                   label={t('merchant.shippers.vehicleType')}
                   value={field.value}
                   onValueChange={field.onChange}
-                  options={[1, 2, 3].map((value) => ({ value, label: t(`merchant.shippers.vehicles.${value}`) }))}
+                  options={Object.values(VEHICLE_TYPES).map((value) => ({ value, label: t(`merchant.shippers.vehicles.${value}`) }))}
                 />
               )}
             />

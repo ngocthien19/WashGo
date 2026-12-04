@@ -1,3 +1,4 @@
+import { USER_ROLES, STORAGE_CYCLE_STATES } from '~/utils/config/constants'
 import { useTranslation } from 'react-i18next'
 import { ShieldAlert } from 'lucide-react'
 import { cn } from '~/lib/utils'
@@ -6,10 +7,10 @@ import { DropdownMenuItem } from '~/components/ui/dropdown-menu'
 
 export default function StorageCycleActions({ row, role, taskId, onAction, disabled, current = true, menu = false, className, actionNames }) {
   const { t } = useTranslation()
-  const coordinator = ['Admin', 'Merchant'].includes(role)
+  const coordinator = [USER_ROLES.ADMIN, USER_ROLES.MERCHANT].includes(role)
   const actions = coordinator
-    ? [['assign', row.canAssign], ['cancel-assignment', row.canCancelAssignment], ['exception', current && ![5, 6].includes(row.state)]]
-    : role === 'Shipper' && row.taskId === taskId
+    ? [['assign', row.canAssign], ['cancel-assignment', row.canCancelAssignment], ['exception', current && ![STORAGE_CYCLE_STATES.CLOSED, STORAGE_CYCLE_STATES.CANCELLED].includes(row.state)]]
+    : role === USER_ROLES.SHIPPER && row.taskId === taskId
       ? [['collect', row.canCollect], ['handover', row.canHandover], ['depart', row.canDepart], ['place', row.canPlace]] : []
   return actions.filter(([name, enabled]) => enabled && (!actionNames || actionNames.includes(name))).map(([name]) => menu ? (
     <DropdownMenuItem

@@ -22,17 +22,18 @@ import useCatalogResource from '~/hooks/useCatalogResource'
 import { adminAccountApi, accountOperations } from '~/apis/admin/adminAccountApi'
 import { formatDateTime } from '~/utils/format/formats'
 import { notify } from '~/utils/notifications/notifications'
-import { SEARCH_SUGGESTIONS } from '~/utils/config/constants'
+import { SEARCH_SUGGESTIONS, CREDENTIAL_DELIVERY_STATUSES } from '~/utils/config/constants'
 import { ACCOUNT_ROLES, ACTION_CAPABILITIES, accountQuery, accountError } from './accountModel'
 import { AccountShell, AccountStatus, AccountRole } from './AccountUI'
 import AccountEditor from './AccountEditor'
+import { accountDisplayName } from './accountIdentity'
 import AccountDetails from './AccountDetails'
 import AccountActionDialog from './AccountActionDialog'
 import AccountEmailDialog from './AccountEmailDialog'
 
 const accountSuggestionSource = async (filter, signal) => {
   const page = await adminAccountApi.list(filter, signal)
-  return { list: page.items.map(item => ({ ...item, title: item.fullName, merchantName: item.partner?.businessName || item.partner?.shipperMerchantName })), totalPages: Math.ceil(page.total / page.take) }
+  return { list: page.items.map(item => ({ ...item, title: accountDisplayName(item), merchantName: item.partner?.businessName || item.partner?.shipperMerchantName })), totalPages: Math.ceil(page.total / page.take) }
 }
 const icons = { Edit: Pencil, ChangeEmail: Mail, Lock: LockKeyhole, Unlock: LockKeyholeOpen, SoftDelete: Trash2, Restore: RotateCcw, Permissions: ShieldCheck }
 export default function AccountsPage() {
@@ -83,7 +84,7 @@ export default function AccountsPage() {
       setBatchResult(value); notify[value.totals.failed || value.totals.skipped ? 'warning' : 'success']('accounts.batchDone')
     } else {
       notify.success('accounts.saved')
-      if ((value?.credentialDelivery ?? value?.partner?.credentialDelivery) === 2) {
+      if ((value?.credentialDelivery ?? value?.partner?.credentialDelivery) === CREDENTIAL_DELIVERY_STATUSES.FAILED) {
         notify.warning('accounts.credentialFailed')
       }
     }
@@ -249,7 +250,7 @@ export default function AccountsPage() {
             <Button
               className="h-11 px-5 text-base"
               disabled={accountOperations.blocked(selected)}
-              onClick={() => setModal({ action: 'Batch', ids: selected })}
+              onClick={() => setModal({ action: 'Batch', ids: selected, identities: resource.data.items.filter(row => selected.includes(row.id)) })}
             >
               <Layers size={18} />
               {t('accounts.bulk')}
@@ -321,7 +322,7 @@ export default function AccountsPage() {
                 <TableRow key={row.id}>
                   <TableCell>
                     <Checkbox
-                      aria-label={t('accounts.selectAccount', { name: row.fullName })}
+                      aria-label={t('accounts.selectAccount', { name: accountDisplayName(row) })}
                       checked={selected.includes(row.id)}
                       onCheckedChange={() => toggle(row.id)}
                     />
@@ -330,7 +331,7 @@ export default function AccountsPage() {
                     <div className="flex min-w-52 items-center gap-3">
                       <UserAvatar
                         avatar={row.avatarUrl}
-                        fullName={row.fullName}
+                        fullName={accountDisplayName(row)}
                         className="size-11 shrink-0"
                       />
                       <div className="max-w-64">
@@ -338,7 +339,7 @@ export default function AccountsPage() {
                           className="font-semibold"
                           onClick={() => setModal({ action: 'Details', id: row.id })}
                         >
-                          {row.fullName}
+                          {accountDisplayName(row)}
                         </RecordLink>
                         {row.partner?.shipperMerchantName && (
                           <p className="mt-1 whitespace-normal text-sm text-muted-foreground">
@@ -376,7 +377,7 @@ export default function AccountsPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={t('accounts.actionsFor', { name: row.fullName })}
+                          aria-label={t('accounts.actionsFor', { name: accountDisplayName(row) })}
                           className="size-10 rounded-xl bg-muted/70 text-foreground hover:bg-muted dark:bg-muted/50 dark:hover:bg-muted"
                         />
                       )}
@@ -452,6 +453,7 @@ function AccountModal({ modal, manageAdmins, onClose, onSaved }) {
     return (
       <AccountActionDialog
         ids={modal.ids}
+        identities={modal.identities}
         onClose={onClose}
         onSaved={onSaved}
       />

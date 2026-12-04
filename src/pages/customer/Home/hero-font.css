@@ -5,3 +5,21 @@
   font-weight: 400 700;
   font-display: swap;
 }
+
+.hero-typewriter-caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.8em;
+  margin-left: 0.06em;
+  vertical-align: baseline;
+  background: currentColor;
+  animation: hero-caret-blink 0.7s step-end infinite;
+}
+
+@keyframes hero-caret-blink {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-typewriter-caret { animation: none; }
+}

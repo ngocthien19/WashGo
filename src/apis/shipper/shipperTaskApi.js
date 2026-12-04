@@ -1,3 +1,4 @@
+import { ORDER_STATUSES, DELIVERY_TASK_TYPES, DELIVERY_TASK_STATUSES, CANCELLED_GOODS_STATUSES } from '~/utils/config/constants'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 import { orderManagementApi } from '~/apis/orders/orderManagementApi'
 
@@ -6,7 +7,7 @@ const pick = (value, keys) => Object.fromEntries(keys.filter(key => value[key] !
 const pending = new Map()
 // Adapt the dedicated task DTO to the existing presentation; never keep credentials/customer fields.
 export const taskView = row => {
-  if (!row?.taskId || !row.orderId || ![1, 2, 3, 4].includes(row.taskType) || ![1, 2, 3, 4].includes(row.status) || typeof row.canCollect !== 'boolean' || typeof row.canReturn !== 'boolean') {
+  if (!row?.taskId || !row.orderId || ![DELIVERY_TASK_TYPES.COLLECT, DELIVERY_TASK_TYPES.RETURN, DELIVERY_TASK_TYPES.STORAGE_TRANSFER, DELIVERY_TASK_TYPES.STORAGE_RETURN].includes(row.taskType) || ![DELIVERY_TASK_STATUSES.ASSIGNED, DELIVERY_TASK_STATUSES.COMPLETED, DELIVERY_TASK_STATUSES.REASSIGNED, DELIVERY_TASK_STATUSES.CANCELLED].includes(row.status) || typeof row.canCollect !== 'boolean' || typeof row.canReturn !== 'boolean') {
     throw invalid()
   }
   const detail = pick(row.order || {}, ['paymentStatus', 'shipperId', 'lockerId', 'boxId', 'returnLockerId', 'returnBoxId', 'cancelledGoodsStatus', 'actualWeightKg', 'merchantImageUrls', 'merchantEmail', 'merchantPhoneNumber'])
@@ -23,13 +24,13 @@ const unwrap = response => {
   return response.data.data
 }
 const resultView = (result, order, type) => {
-  const validState = type === 1 ? result?.status === 3 : result?.status === 10 || result?.status === 99 && result?.cancelledGoodsStatus === 3
-  if (result?.id !== order.id || result.assignedTaskType !== type || order.shipperId && result.shipperId !== order.shipperId || !validState || type === 2 && !result.returnBoxNumber) {
+  const validState = type === DELIVERY_TASK_TYPES.COLLECT ? result?.status === ORDER_STATUSES.COLLECTED : result?.status === ORDER_STATUSES.READY_TO_RETURN || result?.status === ORDER_STATUSES.CANCELLED && result?.cancelledGoodsStatus === CANCELLED_GOODS_STATUSES.AT_RETURN_LOCKER
+  if (result?.id !== order.id || result.assignedTaskType !== type || order.shipperId && result.shipperId !== order.shipperId || !validState || type === DELIVERY_TASK_TYPES.RETURN && !result.returnBoxNumber) {
     throw Object.assign(invalid(), { uncertain: true })
   }
-  return { status: result.status, boxNumber: type === 1 ? order.taskBoxNumber : result.returnBoxNumber }
+  return { status: result.status, boxNumber: type === DELIVERY_TASK_TYPES.COLLECT ? order.taskBoxNumber : result.returnBoxNumber }
 }
-const filter = value => ({ ...pick(value, ['keyword', 'taskType', 'assignedFrom', 'assignedTo', 'sortBy']), taskStatus: value.taskStatus ?? 1, page: value.page || 1, take: value.take || 12 })
+const filter = value => ({ ...pick(value, ['keyword', 'taskType', 'assignedFrom', 'assignedTo', 'sortBy']), taskStatus: value.taskStatus ?? DELIVERY_TASK_STATUSES.ASSIGNED, page: value.page || 1, take: value.take || 12 })
 export const shipperTaskApi = {
   list: async (query = {}, signal) => {
     const body = filter(query)
@@ -90,13 +91,13 @@ export const shipperTaskApi = {
     if (pending.has(order.taskId)) {
       throw Object.assign(new Error('shipper.tasks.unknown'), { uncertain: true })
     }
-    if (![1, 2].includes(type) || !order.taskId || order.assignmentVersion !== order.taskId || !Number.isSafeInteger(order.revision) || (type === 1 ? !order.canCollect : !order.canReturn)) {
+    if (![DELIVERY_TASK_TYPES.COLLECT, DELIVERY_TASK_TYPES.RETURN].includes(type) || !order.taskId || order.assignmentVersion !== order.taskId || !Number.isSafeInteger(order.revision) || (type === DELIVERY_TASK_TYPES.COLLECT ? !order.canCollect : !order.canReturn)) {
       throw new Error('shipper.tasks.changed')
     }
     const operationId = crypto.randomUUID()
     pending.set(order.taskId, { operationId, type, order: { id: order.id, taskBoxNumber: order.taskBoxNumber } })
     try {
-      const response = await authorizedAxios.post(`/wash-order/${encodeURIComponent(order.id)}/${type === 1 ? 'shipper-collect' : 'shipper-return'}`, { ...pick(credential, ['pinCode', 'qrCode']), taskId: order.taskId, expectedAssignmentVersion: order.assignmentVersion, expectedTaskType: type, expectedRevision: order.revision, expectedStatus: order.status, operationId })
+      const response = await authorizedAxios.post(`/wash-order/${encodeURIComponent(order.id)}/${type === DELIVERY_TASK_TYPES.COLLECT ? 'shipper-collect' : 'shipper-return'}`, { ...pick(credential, ['pinCode', 'qrCode']), taskId: order.taskId, expectedAssignmentVersion: order.assignmentVersion, expectedTaskType: type, expectedRevision: order.revision, expectedStatus: order.status, operationId })
       const result = resultView(unwrap(response), order, type)
       pending.delete(order.taskId)
       return result

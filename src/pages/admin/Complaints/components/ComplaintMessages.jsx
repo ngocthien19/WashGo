@@ -1,3 +1,4 @@
+import { USER_ROLES } from '~/utils/config/constants'
 import RequiredMark from '~/components/ui/RequiredMark'
 import TablePagination from '~/components/Pagination/TablePagination'
 import { useCallback, useRef, useState } from 'react'
@@ -97,13 +98,13 @@ export default function ComplaintMessages({ incident, onChanged }) {
           {resource.data?.list.map(message => (
             <article
               key={message.id}
-              className={`space-y-3 rounded-xl border border-border p-4 ${message.senderRole === 'Admin' ? 'bg-primary/5' : 'bg-muted/25'}`}
+              className={`space-y-3 rounded-xl border border-border p-4 ${message.senderRole === USER_ROLES.ADMIN ? 'bg-primary/5' : 'bg-muted/25'}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <p className="font-semibold">
                   {message.senderName}
                   <span className="ml-2 rounded-full bg-card px-2 py-1 text-xs font-medium text-muted-foreground">
-                    {t(message.senderRole === 'Admin' ? 'admin.workspace' : 'admin.complaints.customer')}
+                    {t(message.senderRole === USER_ROLES.ADMIN ? 'admin.workspace' : 'admin.complaints.customer')}
                   </span>
                 </p>
                 <time className="text-xs text-muted-foreground">

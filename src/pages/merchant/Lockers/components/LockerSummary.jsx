@@ -1,3 +1,4 @@
+import { LOCKER_BOX_STATUSES } from '~/utils/config/constants'
 import { useTranslation } from 'react-i18next'
 import { PanelsTopLeft, CircleCheck, Wrench, Power, DoorOpen, Package, Clock } from 'lucide-react'
 import StatCard from '~/components/merchant/StatCard'
@@ -6,10 +7,10 @@ import AnimatedNumber from '~/components/motion/AnimatedNumber'
 
 const boxStates = [
   { key: 'totalBoxes', Icon: PanelsTopLeft, color: 'text-primary', background: 'bg-primary/8' },
-  { key: 'availableBoxes', status: 1, Icon: DoorOpen, color: 'text-emerald-600 dark:text-emerald-400', background: 'bg-emerald-500/10' },
-  { key: 'occupiedBoxes', status: 2, Icon: Package, color: 'text-red-600 dark:text-red-400', background: 'bg-red-500/10' },
-  { key: 'reservedBoxes', status: 3, Icon: Clock, color: 'text-amber-600 dark:text-amber-400', background: 'bg-amber-500/10' },
-  { key: 'maintenanceBoxes', status: 4, Icon: Wrench, color: 'text-amber-800 dark:text-amber-300', background: 'bg-amber-500/15' }
+  { key: 'availableBoxes', status: LOCKER_BOX_STATUSES.AVAILABLE, Icon: DoorOpen, color: 'text-emerald-600 dark:text-emerald-400', background: 'bg-emerald-500/10' },
+  { key: 'occupiedBoxes', status: LOCKER_BOX_STATUSES.OCCUPIED, Icon: Package, color: 'text-red-600 dark:text-red-400', background: 'bg-red-500/10' },
+  { key: 'reservedBoxes', status: LOCKER_BOX_STATUSES.RESERVED, Icon: Clock, color: 'text-amber-600 dark:text-amber-400', background: 'bg-amber-500/10' },
+  { key: 'maintenanceBoxes', status: LOCKER_BOX_STATUSES.MAINTENANCE, Icon: Wrench, color: 'text-amber-800 dark:text-amber-300', background: 'bg-amber-500/15' }
 ]
 
 const cards = [

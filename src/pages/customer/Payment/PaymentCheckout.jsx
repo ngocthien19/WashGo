@@ -1,3 +1,4 @@
+import { PAYMENT_PURPOSES, ORDER_PAYMENT_METHODS } from '~/utils/config/constants'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSelector } from 'react-redux'
@@ -29,7 +30,7 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
   const { t } = useTranslation()
   const liveStale = useOrderChangedSinceOpen(order.id)
   const userId = useSelector(state => state.auth.user?.id)
-  const [points, setPoints] = useState(0), [method, setMethod] = useState([2, 3].includes(initialMethod) ? initialMethod : 2)
+  const [points, setPoints] = useState(0), [method, setMethod] = useState([ORDER_PAYMENT_METHODS.VNPAY, ORDER_PAYMENT_METHODS.MOMO].includes(initialMethod) ? initialMethod : ORDER_PAYMENT_METHODS.VNPAY)
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [changed, setChanged] = useState(null)
   const [uncertain, setUncertain] = useState(pendingRequests.current.has(order.id) || paymentIsUncertain(userId, order.id))
   const resource = useCatalogResource(useCallback(signal => customerPaymentApi.getSummary(order.id, points, signal), [order.id, points]))
@@ -56,16 +57,16 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
       return
     }
     lock.current = true; setBusy(true); setError(''); pendingRequests.current.add(order.id)
-    const purpose = session?.canContinue ? session.purpose : 4
+    const purpose = session?.canContinue ? session.purpose : PAYMENT_PURPOSES.COMBINED
     const paymentMethod = session?.canContinue ? session.paymentMethod : method
     const requested = session?.canContinue ? session.pointsToRedeem : quote.pointsToRedeem
     rememberUncertainPayment(userId, order.id, purpose)
     let navigating = false
     try {
-      const result = purpose === 4
+      const result = purpose === PAYMENT_PURPOSES.COMBINED
         ? await customerPaymentApi.checkout(order.id, paymentMethod, requested, quote.quoteToken)
-        : purpose === 1 ? await customerPaymentApi.createUrl(order.id, paymentMethod, requested)
-          : await customerPaymentApi.createFeeUrl(order.id, paymentMethod, purpose === 2 ? 'overdue' : 'cancellation')
+        : purpose === PAYMENT_PURPOSES.ORDER ? await customerPaymentApi.createUrl(order.id, paymentMethod, requested)
+          : await customerPaymentApi.createFeeUrl(order.id, paymentMethod, purpose === PAYMENT_PURPOSES.OVERDUE_STORAGE_FEE ? 'overdue' : 'cancellation')
       if (result.orderId !== order.id || result.purpose !== purpose) {
         throw new Error('customer.payment.invalidResponse')
       }
@@ -197,7 +198,7 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
                         disabled={!option.enabled}
                         onChange={() => setMethod(option.paymentMethod)}
                       />
-                      {option.paymentMethod === 2 ? 'VNPay' : 'MoMo'}
+                      {option.paymentMethod === ORDER_PAYMENT_METHODS.VNPAY ? 'VNPay' : 'MoMo'}
                     </label>
                   ))}
                 </fieldset>
@@ -214,7 +215,7 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
                 {' '}
                 ·
                 {' '}
-                {session.paymentMethod === 2 ? 'VNPay' : 'MoMo'}
+                {session.paymentMethod === ORDER_PAYMENT_METHODS.VNPAY ? 'VNPay' : 'MoMo'}
                 {' '}
                 ·
                 {' '}

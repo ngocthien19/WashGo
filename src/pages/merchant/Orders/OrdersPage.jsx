@@ -24,7 +24,7 @@ import { initialOrdersQuery } from '~/utils/orders/ordersQuery'
 import { readMerchantOrdersQuery, writeMerchantOrdersQuery, buildMerchantOrdersFilter, orderScopeFilter } from './ordersQuery'
 import OrderDateFilter from './components/OrderDateFilter'
 import OrderSummary from './components/OrderSummary'
-import { MERCHANT_ROUTES, ORDER_STATUS_OPTIONS, ORDER_SORT_OPTIONS, PAYMENT_STATUSES } from '~/utils/config/constants'
+import { MERCHANT_ROUTES, ORDER_STATUS_OPTIONS, ORDER_SORT_OPTIONS, PAYMENT_STATUSES, ORDER_STATUSES, DELIVERY_TASK_TYPES } from '~/utils/config/constants'
 import { formatDateTime } from '~/utils/format/formats'
 import { PAGE_SIZE, assignmentTask } from './orderModel'
 import OrderActionDialog from './components/OrderActionDialog'
@@ -320,14 +320,14 @@ export default function OrdersPage() {
                             <Eye size={16} />
                             {t('admin.merchants.details')}
                           </DropdownMenuItem>
-                          {(order.allowedActions ? !!assignmentTask(order) : [16, 17, 18, 19].includes(order.status)) && (
+                          {(order.allowedActions ? !!assignmentTask(order) : [ORDER_STATUSES.MERCHANT_ASSIGNED, ORDER_STATUSES.COLLECTION_SHIPPER_ASSIGNED, ORDER_STATUSES.READY_FOR_RETURN_DISPATCH, ORDER_STATUSES.RETURN_SHIPPER_ASSIGNED].includes(order.status)) && (
                             <DropdownMenuItem
                               disabled={openingAssignment}
                               onClick={() => openAssignment(order.id)}
                               className="text-teal-700 dark:text-teal-300"
                             >
                               <Truck size={16} />
-                              {t((assignmentTask(order) || ([18, 19].includes(order.status) ? 2 : 1)) === 2 ? 'merchant.orders.assignReturn' : 'merchant.orders.assignCollect')}
+                              {t((assignmentTask(order) || ([ORDER_STATUSES.READY_FOR_RETURN_DISPATCH, ORDER_STATUSES.RETURN_SHIPPER_ASSIGNED].includes(order.status) ? DELIVERY_TASK_TYPES.RETURN : DELIVERY_TASK_TYPES.COLLECT)) === DELIVERY_TASK_TYPES.RETURN ? 'merchant.orders.assignReturn' : 'merchant.orders.assignCollect')}
                             </DropdownMenuItem>
                           )}
                         </DropdownMenuContent>

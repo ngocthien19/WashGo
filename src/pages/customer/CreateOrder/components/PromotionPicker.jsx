@@ -1,3 +1,4 @@
+import { DISCOUNT_TYPES } from '~/utils/config/constants'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { BadgePercent, Check, TicketPercent, X } from 'lucide-react'
@@ -80,9 +81,9 @@ export default function PromotionPicker({ promotions = [], code, onSelect, onCle
                     <span className="block font-bold">
                       {promotion.code}
                     </span>
-                    {Number.isFinite(promotion.discountValue) && [1, 2].includes(promotion.discountType) && (
+                    {Number.isFinite(promotion.discountValue) && [DISCOUNT_TYPES.PERCENTAGE, DISCOUNT_TYPES.FIXED_AMOUNT].includes(promotion.discountType) && (
                       <span className="block text-base font-semibold text-primary">
-                        {t(promotion.discountType === 1 ? 'catalogUi.discountPercent' : 'customer.order.discountValue', { amount: promotion.discountType === 1 ? formatNumber(promotion.discountValue) : formatCurrency(promotion.discountValue) })}
+                        {t(promotion.discountType === DISCOUNT_TYPES.PERCENTAGE ? 'catalogUi.discountPercent' : 'customer.order.discountValue', { amount: promotion.discountType === DISCOUNT_TYPES.PERCENTAGE ? formatNumber(promotion.discountValue) : formatCurrency(promotion.discountValue) })}
                       </span>
                     )}
                     {promotion.description && (
@@ -99,7 +100,7 @@ export default function PromotionPicker({ promotions = [], code, onSelect, onCle
                         />
                       </span>
                     )}
-                    {promotion.discountType === 1 && Number.isFinite(promotion.maxDiscountAmount) && (
+                    {promotion.discountType === DISCOUNT_TYPES.PERCENTAGE && Number.isFinite(promotion.maxDiscountAmount) && (
                       <span className="block text-sm text-muted-foreground">
                         <Trans
                           i18nKey="catalogUi.maximumDiscount"

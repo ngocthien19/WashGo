@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SETTLEMENT_STATUSES, REFUND_REQUEST_STATUSES } from '~/utils/config/constants'
 import ClearFiltersButton from '~/components/ClearFiltersButton'
 import { readQuery, settlementFilter } from '../financeModel'
 import { adminFinanceApi } from '~/apis/admin/adminFinanceApi'
@@ -77,7 +78,7 @@ export default function FinanceFilters({ query, merchants, onChange }) {
                 value={query.status}
                 onValueChange={status => onChange({ status })}
                 className="h-12 text-sm font-normal"
-                options={[{ value: '', label: t('common.all') }, ...[1, 2, 3, 4].map(value => ({ value: String(value), label: t(`admin.finance.${query.tab === 'refunds' ? 'refundStatuses' : 'settlementStatuses'}.${value}`) }))]}
+                options={[{ value: '', label: t('common.all') }, ...Object.values(query.tab === 'refunds' ? REFUND_REQUEST_STATUSES : SETTLEMENT_STATUSES).map(value => ({ value: String(value), label: t(`admin.finance.${query.tab === 'refunds' ? 'refundStatuses' : 'settlementStatuses'}.${value}`) }))]}
               />
             </label>
             <label className="grid gap-3 text-sm font-medium">

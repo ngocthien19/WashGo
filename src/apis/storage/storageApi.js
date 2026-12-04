@@ -1,3 +1,4 @@
+import { STORAGE_CYCLE_STATES } from '~/utils/config/constants'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 
 const pending = new Map()
@@ -11,14 +12,14 @@ const unwrap = ({ data }) => {
 }
 const cycle = (response, id) => {
   const value = unwrap(response)
-  if (value.orderId !== id || !Number.isSafeInteger(value.orderRevision) || ![1, 2, 3, 4, 5, 6].includes(value.state)) {
+  if (value.orderId !== id || !Number.isSafeInteger(value.orderRevision) || ![STORAGE_CYCLE_STATES.AWAITING_COLLECTION, STORAGE_CYCLE_STATES.INBOUND_TRANSIT, STORAGE_CYCLE_STATES.STORED, STORAGE_CYCLE_STATES.OUTBOUND_TRANSIT, STORAGE_CYCLE_STATES.CLOSED, STORAGE_CYCLE_STATES.CANCELLED].includes(value.state)) {
     throw invalid()
   }
   return value
 }
 const path = id => `/storage/${encodeURIComponent(id)}`
 const paged = ({ data }) => {
-  if (data?.succeeded !== true || !Array.isArray(data.list) || !Number.isInteger(data.total) || data.total < 0 || data.list.length > data.total || !Number.isInteger(data.currentPage) || data.currentPage < 1 || !Number.isInteger(data.totalPages) || data.totalPages < 0 || data.list.some(row => !row.orderId || !row.orderCode || !Number.isSafeInteger(row.orderRevision) || ![1, 2, 3, 4, 5, 6].includes(row.state))) {
+  if (data?.succeeded !== true || !Array.isArray(data.list) || !Number.isInteger(data.total) || data.total < 0 || data.list.length > data.total || !Number.isInteger(data.currentPage) || data.currentPage < 1 || !Number.isInteger(data.totalPages) || data.totalPages < 0 || data.list.some(row => !row.orderId || !row.orderCode || !Number.isSafeInteger(row.orderRevision) || ![STORAGE_CYCLE_STATES.AWAITING_COLLECTION, STORAGE_CYCLE_STATES.INBOUND_TRANSIT, STORAGE_CYCLE_STATES.STORED, STORAGE_CYCLE_STATES.OUTBOUND_TRANSIT, STORAGE_CYCLE_STATES.CLOSED, STORAGE_CYCLE_STATES.CANCELLED].includes(row.state))) {
     throw invalid()
   }
   return data

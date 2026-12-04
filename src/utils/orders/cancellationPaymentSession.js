@@ -1,9 +1,10 @@
+import { ORDER_PAYMENT_METHODS } from '~/utils/config/constants'
 // A UI hint only: the backend remains responsible for session ownership and reuse.
 // Never store tokens, gateway URLs or transaction references here.
 const memory = new Map()
 const unsaved = new Set()
 const keyFor = (userId, orderId) => userId && orderId ? `washgo:cancellation-method:v1:${encodeURIComponent(userId)}:${encodeURIComponent(orderId)}` : null
-const valid = value => value && typeof value.review === 'boolean' && ([2, 3].includes(value.method) || value.review && value.method === null)
+const valid = value => value && typeof value.review === 'boolean' && ([ORDER_PAYMENT_METHODS.VNPAY, ORDER_PAYMENT_METHODS.MOMO].includes(value.method) || value.review && value.method === null)
 
 export function readCancellationSession(userId, orderId) {
   const key = keyFor(userId, orderId)

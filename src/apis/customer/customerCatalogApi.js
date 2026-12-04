@@ -1,5 +1,5 @@
 import authorizedAxios from '~/utils/http/authorizedAxios'
-import { CUSTOMER_API_ENDPOINTS, CUSTOMER_CATALOG, LOCKER_AREA_PAGE_SIZE } from '~/utils/config/constants'
+import { CUSTOMER_API_ENDPOINTS, CUSTOMER_CATALOG, LOCKER_AREA_PAGE_SIZE, LOCKER_BOX_STATUSES } from '~/utils/config/constants'
 export { suggestionImages as catalogImages } from '~/utils/search/searchSuggestions'
 
 const ensureSuccess = ({ data }) => {
@@ -10,7 +10,7 @@ const ensureSuccess = ({ data }) => {
 }
 
 export const lockerSlots = (locker) => Array.isArray(locker?.slots)
-  ? locker.slots : (locker?.availableSlots || []).map((slot) => ({ ...slot, status: 1 }))
+  ? locker.slots : (locker?.availableSlots || []).map((slot) => ({ ...slot, status: LOCKER_BOX_STATUSES.AVAILABLE }))
 
 export const customerCatalogApi = {
   // Catalog uses PaginatedResult (list/total), unlike the data envelope for details.

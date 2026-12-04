@@ -1,3 +1,4 @@
+import { ORDER_STATUSES, CANCELLED_GOODS_STATUSES } from '~/utils/config/constants'
 import ScrollSection from '~/components/motion/ScrollSection'
 import { useTranslation } from 'react-i18next'
 import { MapPin } from 'lucide-react'
@@ -7,7 +8,7 @@ import ResourceThumbnail from '~/components/ResourceThumbnail/ResourceThumbnail'
 export default function ReturnLockerInfo({ order, animate = false }) {
   const { t } = useTranslation()
   const Section = animate ? ScrollSection : 'section'
-  if (order.status === 99 && order.cancelledGoodsStatus === 1) {
+  if (order.status === ORDER_STATUSES.CANCELLED && order.cancelledGoodsStatus === CANCELLED_GOODS_STATUSES.AT_DEPOSIT_LOCKER) {
     order = { ...order, returnLockerName: order.lockerName, returnLockerImageUrls: order.lockerImageUrls, returnBoxNumber: order.boxNumber, returnLockerAddress: order.lockerAddress, returnLockerLatitude: order.lockerLatitude, returnLockerLongitude: order.lockerLongitude }
   }
   if (!order.returnLockerName) {

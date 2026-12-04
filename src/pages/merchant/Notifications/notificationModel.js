@@ -1,11 +1,11 @@
-import { MERCHANT_ROUTES } from '~/utils/config/constants'
+import { MERCHANT_ROUTES, USER_ROLES, NOTIFICATION_TYPES } from '~/utils/config/constants'
 import { notificationTypesFor } from '~/components/notifications/notificationCatalog'
 
 // Types currently published to Merchant accounts by the backend.
-export const MERCHANT_NOTIFICATION_TYPES = notificationTypesFor('Merchant')
+export const MERCHANT_NOTIFICATION_TYPES = notificationTypesFor(USER_ROLES.MERCHANT)
 
 export function merchantNotificationHref(item) {
-  if ([24, 25].includes(item.type)) {
+  if ([NOTIFICATION_TYPES.SETTLEMENT_CREATED, NOTIFICATION_TYPES.SETTLEMENT_PAID].includes(item.type)) {
     return MERCHANT_ROUTES.REPORTS
   }
   if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(item.linkId || '')) {

@@ -1,3 +1,4 @@
+import { USER_ROLES, ORDER_STATUSES } from '~/utils/config/constants'
 import RequiredMark from '~/components/ui/RequiredMark'
 import { useOrderChangedSinceOpen } from '~/hooks/useOrderRealtime'
 import ShipperSelection from '~/components/shippers/ShipperSelection'
@@ -33,7 +34,7 @@ export default function StorageActionDialog({ order, cycle, action, role, taskId
   const schema = yup.object({
     confirmed: yup.boolean().oneOf([true], 'storage.confirmRequired'),
     shipperId: action === 'assign' ? yup.string().required('storage.required') : yup.string(),
-    reason: role === 'Admin' || action === 'exception' ? yup.string().trim().required('storage.required').max(500) : yup.string().trim().max(500),
+    reason: role === USER_ROLES.ADMIN || action === 'exception' ? yup.string().trim().required('storage.required').max(500) : yup.string().trim().max(500),
     verificationReference: action === 'verify-legacy' ? yup.string().trim().required('storage.required').max(120) : yup.string(),
     receiptReference: action === 'handover' ? yup.string().trim().max(120) : yup.string(),
     pinCode: credential && mode === 'pin' ? yup.string().matches(/^[0-9]{6}$/, 'storage.invalidPin').required('storage.invalidPin') : yup.string(),
@@ -51,15 +52,15 @@ export default function StorageActionDialog({ order, cycle, action, role, taskId
       if (recovery) {
         await storageApi[recovery](order.id)
       } else {
-        if (action === 'return-request' && (!quote || role !== 'Customer' && Date.parse(quote.expiresAt) <= Date.now())) {
+        if (action === 'return-request' && (!quote || role !== USER_ROLES.CUSTOMER && Date.parse(quote.expiresAt) <= Date.now())) {
           throw new Error('storage.quoteExpired')
         }
         const body = { reason: values.reason || undefined }
-        if (action === 'return-request' && role === 'Customer') {
+        if (action === 'return-request' && role === USER_ROLES.CUSTOMER) {
           const latest = await customerPaymentApi.getOrder(order.id)
           const summary = await customerPaymentApi.getSummary(order.id)
           const lockerId = summary.returnLockerId
-          if (!summary.canRequestStorageReturn || latest.status !== 13 || !lockerId || quote.lockerId !== lockerId || latest.revision !== (cycle?.orderRevision ?? order.revision)) {
+          if (!summary.canRequestStorageReturn || latest.status !== ORDER_STATUSES.MOVED_TO_STORAGE || !lockerId || quote.lockerId !== lockerId || latest.revision !== (cycle?.orderRevision ?? order.revision)) {
             throw new Error('storageCustomer.paymentFirst')
           }
           const freshQuote = await storageApi.quote(order.id, lockerId)
@@ -95,7 +96,7 @@ export default function StorageActionDialog({ order, cycle, action, role, taskId
       setAttempts({ remaining: metadata.remainingAttempts, until: metadata.lockoutUntil })
       const pending = storageApi.hasPending(order.id)
       setUnknown(pending)
-      setError(pending ? 'storage.unknown' : failure.message === 'storageCustomer.paymentFirst' ? failure.message : role === 'Customer' ? 'storage.customerError' : getApiError(failure))
+      setError(pending ? 'storage.unknown' : failure.message === 'storageCustomer.paymentFirst' ? failure.message : role === USER_ROLES.CUSTOMER ? 'storage.customerError' : getApiError(failure))
       if (!pending) {
         setBlocked(true)
       }
@@ -168,7 +169,7 @@ export default function StorageActionDialog({ order, cycle, action, role, taskId
                   </FormError>
                 </>
               )}
-              {(role === 'Admin' || action === 'exception') && (
+              {(role === USER_ROLES.ADMIN || action === 'exception') && (
                 <label className="grid gap-2">
                   <span>
                     {t('storage.reason')}

@@ -13,7 +13,7 @@ import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 import OrderStatus from '~/components/orders/OrderStatus'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { shipperTaskApi } from '~/apis/shipper/shipperTaskApi'
-import { SHIPPER_ROUTES } from '~/utils/config/constants'
+import { SHIPPER_ROUTES, USER_ROLES, DELIVERY_TASK_TYPES } from '~/utils/config/constants'
 import { formatDateTime, formatNumber } from '~/utils/format/formats'
 import ShipperPanel from '../components/ShipperPanel'
 import DeliveryTypeBadge from '../components/DeliveryTypeBadge'
@@ -97,7 +97,7 @@ function Details({ id }) {
                 }
               }}
             >
-              {type === 1 ? <PackageOpen size={17} /> : <Truck size={17} />}
+              {type === DELIVERY_TASK_TYPES.COLLECT ? <PackageOpen size={17} /> : <Truck size={17} />}
               {t(unresolved ? 'admin.sync.checkResult' : taskActionLabel(type))}
             </Button>
           )}
@@ -108,7 +108,7 @@ function Details({ id }) {
           role="status"
           className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 font-medium text-emerald-700 dark:text-emerald-300"
         >
-          {t(result.storage ? 'storage.saved' : result.type === 1 ? 'shipper.tasks.collectSaved' : 'shipper.tasks.returnSaved', { box: result.boxNumber || '—' })}
+          {t(result.storage ? 'storage.saved' : result.type === DELIVERY_TASK_TYPES.COLLECT ? 'shipper.tasks.collectSaved' : 'shipper.tasks.returnSaved', { box: result.boxNumber || '—' })}
         </p>
       )}
       {unresolved && (
@@ -128,10 +128,10 @@ function Details({ id }) {
               {t('shipper.tasks.noAction')}
             </p>
           )}
-          {[3, 4].includes(type) && (
+          {[DELIVERY_TASK_TYPES.STORAGE_TRANSFER, DELIVERY_TASK_TYPES.STORAGE_RETURN].includes(type) && (
             <StorageOrderPanel
               order={order}
-              role="Shipper"
+              role={USER_ROLES.SHIPPER}
               taskId={order.taskId}
               onUpdated={() => {
                 resource.retry(); profile.retry()
@@ -147,7 +147,7 @@ function Details({ id }) {
                 <div className="px-5 pt-5">
                   <DeliveryLocker
                     {...taskLocker(order)}
-                    autoBox={[2, 4].includes(type)}
+                    autoBox={[DELIVERY_TASK_TYPES.RETURN, DELIVERY_TASK_TYPES.STORAGE_RETURN].includes(type)}
                     onOpenMap={() => setMapOpen(true)}
                   />
                 </div>
@@ -165,7 +165,7 @@ function Details({ id }) {
                         {t(key === 'deadline' ? 'shipper.sync.deadline' : `shipper.tasks.${key}`)}
                       </dt>
                       <dd className="break-words rounded-xl border border-border bg-muted/20 p-3 text-base font-medium">
-                        {value || (key === 'box' && type === 2 ? t('shipper.tasks.autoBox') : '—')}
+                        {value || (key === 'box' && type === DELIVERY_TASK_TYPES.RETURN ? t('shipper.tasks.autoBox') : '—')}
                       </dd>
                     </div>
                   ))}

@@ -82,7 +82,7 @@ export default function FinanceRecordDialog({ kind, value: original, period, onC
             >
               {value.orderCode || original.orderCode || t('customer.incidents.relatedOrder')}
             </Link>
-            <span className={`rounded-full px-3 py-1.5 text-sm font-medium ${statusClass(value.status)}`}>
+            <span className={`rounded-full px-3 py-1.5 text-sm font-medium ${statusClass(value.status, refund)}`}>
               {t(`admin.finance.refundStatuses.${value.status}`)}
             </span>
           </div>
@@ -144,7 +144,7 @@ export default function FinanceRecordDialog({ kind, value: original, period, onC
                 {' '}
                 {formatDateTime(value.periodTo, 'Asia/Ho_Chi_Minh')}
               </p>
-              <span className={`inline-flex rounded-full px-3 py-1.5 text-sm font-medium ${statusClass(value.status)}`}>
+              <span className={`inline-flex rounded-full px-3 py-1.5 text-sm font-medium ${statusClass(value.status, refund)}`}>
                 {t(`admin.finance.settlementStatuses.${value.status}`)}
               </span>
             </>

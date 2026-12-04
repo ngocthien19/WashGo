@@ -1,3 +1,4 @@
+import { STORAGE_CYCLE_STATES } from '~/utils/config/constants'
 import { useCallback, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Warehouse, RefreshCw, ListFilter } from 'lucide-react'
@@ -85,7 +86,7 @@ export default function StorageWorkspace({ role }) {
               id={stateId}
               label={t('storage.state')}
               value={query.state}
-              options={[{ value: '', label: t('common.all') }, ...[1, 2, 3, 4, 5, 6].map(value => ({ value: String(value), label: t(`storage.states.${value}`) }))]}
+              options={[{ value: '', label: t('common.all') }, ...Object.values(STORAGE_CYCLE_STATES).map(value => ({ value: String(value), label: t(`storage.states.${value}`) }))]}
               onValueChange={state => update({ state })}
             />
           </div>

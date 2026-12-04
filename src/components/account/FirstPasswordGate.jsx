@@ -1,3 +1,4 @@
+import { USER_ROLES } from '~/utils/config/constants'
 import { useDispatch, useSelector } from 'react-redux'
 import { lazy, Suspense } from 'react'
 import { completeFirstPasswordChange } from '~/redux/auth/authSlice'
@@ -9,7 +10,7 @@ const PasswordDialog = lazy(() => import('./PasswordDialog'))
 export default function FirstPasswordGate({ children }) {
   const { user, passwordChangePendingIds = [] } = useSelector(state => state.auth)
   const dispatch = useDispatch()
-  const required = ['Merchant', 'Shipper'].includes(user?.role) && (user.requiresPasswordChange === true || passwordChangePendingIds.includes(user.id))
+  const required = [USER_ROLES.MERCHANT, USER_ROLES.SHIPPER].includes(user?.role) && (user.requiresPasswordChange === true || passwordChangePendingIds.includes(user.id))
   if (!required) {
     return children
   }

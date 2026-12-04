@@ -1,3 +1,4 @@
+import { SERVICE_APPROVAL_STATUSES } from '~/utils/config/constants'
 import RequiredMark from '~/components/ui/RequiredMark'
 import ActionConfirmationDialog from '~/components/ActionConfirmationDialog'
 import { useCallback, useRef, useState } from 'react'
@@ -33,10 +34,10 @@ export default function ServiceRecordDialog({ id, kind, onClose, onSaved, mercha
     try {
       const latest = await load()
       const compare = proposal ? proposalSnapshot : snapshot
-      if (compare(latest) !== compare(value) || proposal && latest.status !== 1) {
+      if (compare(latest) !== compare(value) || proposal && latest.status !== SERVICE_APPROVAL_STATUSES.PENDING) {
         setBlocked(true); throw new Error('admin.services.changed')
       }
-      if (!proposal && action === 'toggle' && latest.approvalStatus !== 2) {
+      if (!proposal && action === 'toggle' && latest.approvalStatus !== SERVICE_APPROVAL_STATUSES.APPROVED) {
         throw new Error('admin.services.approvedOnly')
       }
       if (!proposal && (action === 'delete' && latest.canDelete === false || action === 'toggle' && (latest.canChangeAvailability === false || !latest.isActive && latest.categoryIsActive === false))) {
@@ -178,7 +179,7 @@ export default function ServiceRecordDialog({ id, kind, onClose, onSaved, mercha
                   {t(`merchant.services.approval.${proposal ? value.status : value.approvalStatus}`)}
                 </span>
               </div>
-              {!proposal && value.approvalStatus !== 2 && (
+              {!proposal && value.approvalStatus !== SERVICE_APPROVAL_STATUSES.APPROVED && (
                 <p className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
                   {t('admin.services.approvedOnly')}
                 </p>
@@ -263,7 +264,7 @@ export default function ServiceRecordDialog({ id, kind, onClose, onSaved, mercha
                   {t(pending ? 'admin.services.saving' : 'admin.services.confirm')}
                 </Button>
               )}
-              {proposal && value.status === 1 && (
+              {proposal && value.status === SERVICE_APPROVAL_STATUSES.PENDING && (
                 <>
                   <Button
                     variant="outline"

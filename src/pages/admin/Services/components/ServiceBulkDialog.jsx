@@ -1,3 +1,4 @@
+import { SERVICE_APPROVAL_STATUSES } from '~/utils/config/constants'
 import AdministrativeBatchControls from '~/components/AdministrativeBatchControls'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,7 +11,7 @@ export default function ServiceBulkDialog({ services, onClose, onSaved }) {
   const [frozen, setFrozen] = useState(false), [busy, setBusy] = useState(false)
   const { t } = useTranslation()
   const [action, setAction] = useState('pause')
-  const affected = services.filter(service => action === 'delete' || service.approvalStatus === 2 && (action !== 'activate' || service.categoryIsActive !== false) && service.isActive === (action === 'pause'))
+  const affected = services.filter(service => action === 'delete' || service.approvalStatus === SERVICE_APPROVAL_STATUSES.APPROVED && (action !== 'activate' || service.categoryIsActive !== false) && service.isActive === (action === 'pause'))
   return (
     <Dialog
       open

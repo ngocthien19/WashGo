@@ -1,3 +1,4 @@
+import { USER_ROLES } from '~/utils/config/constants'
 import { useLayoutEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, Outlet, useLocation } from 'react-router-dom'
@@ -200,10 +201,10 @@ export default function WorkspaceLayout({ navigation, homeHref, profileHref, not
           <div
             aria-hidden="true"
             data-workspace-scroll-progress
-            className="pointer-events-none absolute inset-x-0 top-0 h-1 overflow-hidden bg-[var(--scrollbar-thumb)]/10"
+            className="pointer-events-none absolute inset-x-0 top-0 h-1 overflow-hidden bg-primary/10 dark:bg-[var(--scrollbar-thumb)]/10"
           >
             <motion.div
-              className="h-full origin-left bg-[var(--scrollbar-thumb)]"
+              className="h-full origin-left bg-primary dark:bg-[var(--scrollbar-thumb)]"
               style={{ scaleX: scrollYProgress }}
             />
           </div>
@@ -265,7 +266,7 @@ export default function WorkspaceLayout({ navigation, homeHref, profileHref, not
           </div>
         </aside>
         <main className={`min-w-0 p-4 transition-none lg:transition-[margin-left] duration-300 ease-in-out motion-reduce:transition-none sm:p-6 lg:p-8 ${collapsed ? 'lg:ml-20' : admin ? 'lg:ml-72' : 'lg:ml-64'}`}>
-          <OrderRoleContext.Provider value={user?.role || (admin ? 'Admin' : prefix === 'shipper' ? 'Shipper' : 'Merchant')}>
+          <OrderRoleContext.Provider value={user?.role || (admin ? USER_ROLES.ADMIN : prefix === 'shipper' ? USER_ROLES.SHIPPER : USER_ROLES.MERCHANT)}>
             <Outlet context={{ ...context, logout, logoutPending: pending }} />
           </OrderRoleContext.Provider>
         </main>

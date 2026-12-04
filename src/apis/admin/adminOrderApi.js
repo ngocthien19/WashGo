@@ -1,4 +1,5 @@
 import { newOperationId } from './adminWrite'
+import { ORDER_STATUSES } from '~/utils/config/constants'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 import { orderManagementApi } from '~/apis/orders/orderManagementApi'
 import { isId } from '~/pages/admin/Merchants/merchantModel'
@@ -119,6 +120,6 @@ export const adminOrderApi = {
   cancellationQuote: (id, signal) => authorizedAxios.get(`/wash-order/${encodeURIComponent(id)}/admin-cancellation-quote`, { signal }).then(response => unwrap(response, value => value?.orderId === id && Number.isSafeInteger(value.revision) && typeof value.canCancel === 'boolean' && ['paidAmount', 'feeAmount', 'refundAmount', 'feeOutstanding'].every(key => Number.isFinite(value[key])))),
   cancelExpired: (quote, reason) => {
     const body = { reason, expectedRevision: quote.revision, expectedStatus: quote.status, expectedFeeAmount: quote.feeAmount, operationId: newOperationId() }
-    return orderWrite(`/wash-order/${quote.orderId}/cancel-expired-deposit`, body, quote.orderId, 'CancelExpiredDeposit', value => value?.id === quote.orderId && value.status === 12)
+    return orderWrite(`/wash-order/${quote.orderId}/cancel-expired-deposit`, body, quote.orderId, 'CancelExpiredDeposit', value => value?.id === quote.orderId && value.status === ORDER_STATUSES.COMPLETED)
   }
 }

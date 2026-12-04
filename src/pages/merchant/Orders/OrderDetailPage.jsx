@@ -17,7 +17,7 @@ import OrderStatus from '~/components/orders/OrderStatus'
 import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { merchantOrderApi } from '~/apis/merchant/merchantOrderApi'
-import { MERCHANT_ROUTES } from '~/utils/config/constants'
+import { MERCHANT_ROUTES, USER_ROLES, ORDER_STATUSES, DELIVERY_TASK_TYPES } from '~/utils/config/constants'
 import { formatCurrency, formatDateTime } from '~/utils/format/formats'
 import { processingSteps, canWeigh, assignmentTask } from './orderModel'
 import OrderActionDialog from './components/OrderActionDialog'
@@ -147,7 +147,7 @@ export default function OrderDetailPage() {
                   onClick={() => setAction('assign')}
                 >
                   <Truck size={18} />
-                  {t(assignmentTask(order) === 1 ? 'merchant.orders.assignCollect' : 'merchant.orders.assignReturn')}
+                  {t(assignmentTask(order) === DELIVERY_TASK_TYPES.COLLECT ? 'merchant.orders.assignCollect' : 'merchant.orders.assignReturn')}
                 </Button>
               )}
             </div>
@@ -157,10 +157,10 @@ export default function OrderDetailPage() {
               {t('actuals.errors.ActualsRequired')}
             </p>
           )}
-          {([10, 13, 14, 15].includes(order.status) || order.storageWorkflowVersion >= 1 && [11, 12, 99].includes(order.status)) && (
+          {([ORDER_STATUSES.READY_TO_RETURN, ORDER_STATUSES.MOVED_TO_STORAGE, ORDER_STATUSES.TRANSFERRING_TO_STORAGE, ORDER_STATUSES.RETURNING_FROM_STORAGE].includes(order.status) || order.storageWorkflowVersion >= 1 && [ORDER_STATUSES.RETURNED, ORDER_STATUSES.COMPLETED, ORDER_STATUSES.CANCELLED].includes(order.status)) && (
             <StorageOrderPanel
               order={order}
-              role="Merchant"
+              role={USER_ROLES.MERCHANT}
               onUpdated={done}
             />
           )}

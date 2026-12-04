@@ -17,7 +17,7 @@ import ResourceThumbnail from '~/components/ResourceThumbnail/ResourceThumbnail'
 import Reveal from '~/components/motion/Reveal'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { adminFinanceApi } from '~/apis/admin/adminFinanceApi'
-import { ADMIN_ROUTES } from '~/utils/config/constants'
+import { ADMIN_ROUTES, SETTLEMENT_STATUSES, REFUND_REQUEST_STATUSES } from '~/utils/config/constants'
 import { formatCurrency, formatNumber, formatDateTime } from '~/utils/format/formats'
 import { notify } from '~/utils/notifications/notifications'
 import { getApiError } from '~/utils/http/apiError'
@@ -75,13 +75,13 @@ export default function FinancePage() {
           <Eye size={16} />
           {t('admin.finance.detail')}
         </DropdownMenuItem>
-        {(refund ? row.status === 1 : row.status === 1 && row.payoutAmount > 0) && (
+        {(refund ? row.status === REFUND_REQUEST_STATUSES.PENDING : row.status === SETTLEMENT_STATUSES.PENDING && row.payoutAmount > 0) && (
           <DropdownMenuItem onClick={() => setModal({ kind: refund ? 'approve' : 'pay', value: row })}>
             <Check size={16} />
             {t(refund ? 'admin.finance.approve' : 'admin.finance.pay')}
           </DropdownMenuItem>
         )}
-        {refund && row.status === 1 && (
+        {refund && row.status === REFUND_REQUEST_STATUSES.PENDING && (
           <DropdownMenuItem
             onClick={() => setModal({ kind: 'reject', value: row })}
             className="text-destructive"
@@ -90,7 +90,7 @@ export default function FinancePage() {
             {t('admin.finance.reject')}
           </DropdownMenuItem>
         )}
-        {refund && row.status === 2 && (
+        {refund && row.status === REFUND_REQUEST_STATUSES.APPROVED && (
           <DropdownMenuItem onClick={() => setModal({ kind: 'confirmRefund', value: row })}>
             <Undo2 size={16} />
             {t('admin.finance.confirmRefund')}
@@ -426,7 +426,7 @@ export default function FinancePage() {
                     {row.reason}
                   </p>
                 ) }, { key: 'status', label: 'admin.finance.status', className: 'min-w-44 whitespace-nowrap', render: row => (
-                  <span className={`rounded-full px-3 py-1.5 text-sm font-medium ${statusClass(row.status)}`}>
+                  <span className={`rounded-full px-3 py-1.5 text-sm font-medium ${statusClass(row.status, true)}`}>
                     {t(`admin.finance.refundStatuses.${row.status}`)}
                   </span>
                 ) }, { key: 'created', label: 'customer.incidents.createdAt', className: 'min-w-48', render: row => formatDateTime(row.createdOn) }, { key: 'actions', label: 'customer.incidents.actions', render: row => actionMenu(row, true) }]}

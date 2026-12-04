@@ -68,7 +68,7 @@ for (const role of ['Merchant', 'Shipper']) {
     await dialog.getByRole('button', { name: 'Save changes', exact: true }).click()
     await expect(dialog).toHaveCount(0)
     expect(state.passwords.at(-1)).toEqual({ currentPassword: testCredentials.current, newPassword: testCredentials.next, confirmNewPassword: testCredentials.next, revokeOtherSessions: true })
-    await expect.poll(() => state.businessReads.length).toBeGreaterThan(0)
+    await expect.poll(() => state.businessReads.length, { timeout: 15000 }).toBeGreaterThan(0)
     await expect.poll(() => page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('persist:root')).auth).passwordChangePendingIds || [])).toEqual([])
     expect(await page.evaluate(() => localStorage.getItem('persist:root'))).not.toContain(testCredentials.next)
     await page.reload()

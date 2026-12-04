@@ -1,3 +1,4 @@
+import { MERCHANT_STATUSES } from '~/utils/config/constants'
 import RecordLink from '~/components/RecordLink'
 import ProfileRequestStatus from '~/components/merchant-profile/ProfileRequestStatus'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -98,11 +99,11 @@ export default function MerchantsPage() {
               {t('admin.merchants.edit')}
             </DropdownMenuItem>
             <DropdownMenuItem
-              className={row.status === 1 ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'}
+              className={row.status === MERCHANT_STATUSES.ACTIVE ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'}
               onClick={() => setDialog({ kind: 'status', id: row.id })}
             >
-              {row.status === 1 ? <LockKeyhole size={16} /> : <LockKeyholeOpen size={16} />}
-              {t(row.status === 1 ? 'admin.merchants.lock' : 'admin.merchants.unlock')}
+              {row.status === MERCHANT_STATUSES.ACTIVE ? <LockKeyhole size={16} /> : <LockKeyholeOpen size={16} />}
+              {t(row.status === MERCHANT_STATUSES.ACTIVE ? 'admin.merchants.lock' : 'admin.merchants.unlock')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => update({ tab: 'requests', merchantId: row.id, state: '', keyword: '', city: '', district: '' })}>
               <FileCheck size={16} />

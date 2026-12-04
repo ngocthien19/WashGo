@@ -1,3 +1,4 @@
+import { SETTLEMENT_STATUSES, REFUND_REQUEST_STATUSES } from '~/utils/config/constants'
 import { adminWrite, versionGuard, newOperationId } from './adminWrite'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 import { adminLockerApi } from './adminLockerApi'
@@ -10,8 +11,8 @@ const period = value => pick(value, ['merchantId', 'fromDate', 'toDate', 'granul
 const moneyKeys = ['grossRevenue', 'refundedAmount', 'netRevenue', 'commissionRate', 'commissionAmount', 'payoutAmount']
 const feeIncome = value => ['storageFeeIncome', 'cancellationFeeIncome'].every(key => value?.[key] === undefined || Number.isFinite(value[key]))
 const commission = value => feeIncome(value) && isId(value?.merchantId) && typeof value.merchantName === 'string' && moneyKeys.every(key => Number.isFinite(value[key])) && Number.isInteger(value.paidOrderCount) && value.paidOrderCount >= 0
-const settlement = value => isId(value?.id) && isId(value.merchantId) && typeof value.merchantName === 'string' && moneyKeys.every(key => Number.isFinite(value[key])) && [1, 2, 3, 4].includes(value.status) && ['periodFrom', 'periodTo'].every(key => Number.isFinite(Date.parse(value[key]))) && Number.isInteger(value.orderCount) && value.orderCount >= 0
-const refund = value => isId(value?.id) && isId(value.orderId) && isId(value.customerId) && [1, 2, 3, 4].includes(value.status) && Number.isFinite(value.amount) && value.amount >= 0 && (value.amount > 0 || Number.isSafeInteger(value.pointsAmount) && value.pointsAmount > 0) && (value.pointsAmount == null || Number.isSafeInteger(value.pointsAmount) && value.pointsAmount >= 0) && (value.rewardPointsReversed == null || Number.isSafeInteger(value.rewardPointsReversed) && value.rewardPointsReversed >= 0) && typeof value.reason === 'string'
+const settlement = value => isId(value?.id) && isId(value.merchantId) && typeof value.merchantName === 'string' && moneyKeys.every(key => Number.isFinite(value[key])) && [SETTLEMENT_STATUSES.PENDING, SETTLEMENT_STATUSES.PAID, SETTLEMENT_STATUSES.CARRY_FORWARD, SETTLEMENT_STATUSES.NO_PAYOUT].includes(value.status) && ['periodFrom', 'periodTo'].every(key => Number.isFinite(Date.parse(value[key]))) && Number.isInteger(value.orderCount) && value.orderCount >= 0
+const refund = value => isId(value?.id) && isId(value.orderId) && isId(value.customerId) && [REFUND_REQUEST_STATUSES.PENDING, REFUND_REQUEST_STATUSES.APPROVED, REFUND_REQUEST_STATUSES.REJECTED, REFUND_REQUEST_STATUSES.REFUNDED].includes(value.status) && Number.isFinite(value.amount) && value.amount >= 0 && (value.amount > 0 || Number.isSafeInteger(value.pointsAmount) && value.pointsAmount > 0) && (value.pointsAmount == null || Number.isSafeInteger(value.pointsAmount) && value.pointsAmount >= 0) && (value.rewardPointsReversed == null || Number.isSafeInteger(value.rewardPointsReversed) && value.rewardPointsReversed >= 0) && typeof value.reason === 'string'
 const unwrap = (response, valid) => {
   if (response.data?.succeeded !== true || !valid(response.data.data)) {
     throw invalid()
@@ -48,8 +49,8 @@ export const adminFinanceApi = {
     return data
   },
   quote: (body, signal) => authorizedAxios.post('/finance/settlements/quote', period(body), { signal }).then(response => unwrap(response, value => typeof value?.quoteToken === 'string' && value.quoteToken.length > 0 && typeof value.canCreate === 'boolean' && commission(value.summary) && Array.isArray(value.breakdown?.lines))),
-  create: body => write('/finance/settlements', { ...period(body), quoteToken: body.quoteToken, operationId: newOperationId() }, value => settlement(value) && value.merchantId === body.merchantId && [1, 3, 4].includes(value.status) && Math.floor(Date.parse(value.periodFrom) / 1000) === body.fromDate && Math.floor(Date.parse(value.periodTo) / 1000) === body.toDate, 'CreateSettlement', body.merchantId),
-  pay: (id, reference, version) => write(`/finance/settlements/${encodeURIComponent(id)}/confirm-paid`, { reference, ...versionGuard(version) }, value => settlement(value) && value.id === id && value.status === 2 && value.paymentReference === reference, 'ConfirmSettlementPaid', id),
+  create: body => write('/finance/settlements', { ...period(body), quoteToken: body.quoteToken, operationId: newOperationId() }, value => settlement(value) && value.merchantId === body.merchantId && [SETTLEMENT_STATUSES.PENDING, SETTLEMENT_STATUSES.CARRY_FORWARD, SETTLEMENT_STATUSES.NO_PAYOUT].includes(value.status) && Math.floor(Date.parse(value.periodFrom) / 1000) === body.fromDate && Math.floor(Date.parse(value.periodTo) / 1000) === body.toDate, 'CreateSettlement', body.merchantId),
+  pay: (id, reference, version) => write(`/finance/settlements/${encodeURIComponent(id)}/confirm-paid`, { reference, ...versionGuard(version) }, value => settlement(value) && value.id === id && value.status === SETTLEMENT_STATUSES.PAID && value.paymentReference === reference, 'ConfirmSettlementPaid', id),
   refunds: async (query, signal) => {
     const { data } = await authorizedAxios.post('/payment/refund-requests/filter', pick(query, ['status', 'orderId', 'merchantId', 'customerId', 'keyword', 'fromDate', 'toDate', 'dateBasis', 'minAmount', 'maxAmount', 'sortBy', 'page', 'take']), { signal })
     if (data?.succeeded !== true || !Array.isArray(data.list) || !data.list.every(refund) || !Number.isInteger(data.total)) {
@@ -58,8 +59,8 @@ export const adminFinanceApi = {
     return { ...data, currentPage: query.page, totalPages: Math.ceil(data.total / query.take) }
   },
   refund: (id, signal) => authorizedAxios.get(`/payment/refund-requests/${encodeURIComponent(id)}`, { signal }).then(response => unwrap(response, value => refund(value) && value.id === id)),
-  review: (id, approve, reviewNote, version) => write(`/payment/refund-requests/${encodeURIComponent(id)}/review`, { approve, reviewNote, ...versionGuard(version) }, value => refund(value) && value.id === id && value.status === (approve ? 2 : 3), 'ReviewRefund', id),
-  confirmRefund: (id, refundReference, version) => write(`/payment/refund-requests/${encodeURIComponent(id)}/confirm-refunded`, { refundReference, ...versionGuard(version) }, value => refund(value) && value.id === id && value.status === 4 && value.refundReference === refundReference, 'ConfirmRefund', id),
+  review: (id, approve, reviewNote, version) => write(`/payment/refund-requests/${encodeURIComponent(id)}/review`, { approve, reviewNote, ...versionGuard(version) }, value => refund(value) && value.id === id && value.status === (approve ? REFUND_REQUEST_STATUSES.APPROVED : REFUND_REQUEST_STATUSES.REJECTED), 'ReviewRefund', id),
+  confirmRefund: (id, refundReference, version) => write(`/payment/refund-requests/${encodeURIComponent(id)}/confirm-refunded`, { refundReference, ...versionGuard(version) }, value => refund(value) && value.id === id && value.status === REFUND_REQUEST_STATUSES.REFUNDED && value.refundReference === refundReference, 'ConfirmRefund', id),
   export: async query => {
     const response = await authorizedAxios.post('/finance/revenue-report/export', period(query), { responseType: 'blob' })
     if (!(response.data instanceof Blob) || !response.data.size || !/^text\/csv\b/i.test(response.headers['content-type'] || '')) {

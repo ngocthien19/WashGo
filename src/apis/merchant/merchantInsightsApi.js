@@ -1,3 +1,4 @@
+import { MERCHANT_SLA_ALERT_TYPES } from '~/utils/config/constants'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 
 const invalid = () => new Error('merchant.invalidResponse')
@@ -21,7 +22,7 @@ export const merchantInsightsApi = {
   }),
   alerts: (signal, { page = 1, take = 5, alertType } = {}) => authorizedAxios.get('/merchant/sla-alerts', { params: { page, take, alertType }, signal }).then(({ data }) => {
     const alerts = data?.data
-    if (data?.succeeded !== true || !count(alerts?.totalAlerts) || !['collectionAlertsCount', 'processingAlertsCount', 'returnAlertsCount'].every((key) => count(alerts[key])) || !Array.isArray(alerts.priorityOrders) || alerts.priorityOrders.some((item) => !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(item.orderId) || !item.orderCode || ![1, 2, 3].includes(item.alertType) || !count(item.overdueMinutes) || !Number.isFinite(Date.parse(item.deadline)))) {
+    if (data?.succeeded !== true || !count(alerts?.totalAlerts) || !['collectionAlertsCount', 'processingAlertsCount', 'returnAlertsCount'].every((key) => count(alerts[key])) || !Array.isArray(alerts.priorityOrders) || alerts.priorityOrders.some((item) => !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(item.orderId) || !item.orderCode || !Object.values(MERCHANT_SLA_ALERT_TYPES).includes(item.alertType) || !count(item.overdueMinutes) || !Number.isFinite(Date.parse(item.deadline)))) {
       throw invalid()
     }
     if (!count(alerts.priorityTotal) || alerts.page !== page || alerts.take !== take || alerts.priorityOrders.length > take || !instant(alerts.serverNow) || alerts.priorityOrders.some((item) => !instant(item.deadline))) {

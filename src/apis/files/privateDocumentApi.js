@@ -1,3 +1,4 @@
+import { MERCHANT_DOCUMENT_KINDS } from '~/utils/config/constants'
 import { hasControlCharacters } from '~/utils/format/formats'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 
@@ -9,7 +10,7 @@ export const validateDocumentFile = (file) => {
   return Boolean(DOCUMENT_TYPES[extension] && file.size > 0 && file.size <= DOCUMENT_LIMIT && file.name.length <= 180 && !hasControlCharacters(file.name) && !/[/\\]/.test(file.name) && (!file.type || file.type === DOCUMENT_TYPES[extension]))
 }
 const metadata = (value) => {
-  if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(value?.fileId || '') || ![1, 2, 3].includes(value.kind) || typeof value.originalFileName !== 'string' || !value.originalFileName || (hasControlCharacters(value.originalFileName) || /[/\\]/.test(value.originalFileName)) || !Object.values(DOCUMENT_TYPES).includes(value.contentType) || !Number.isSafeInteger(value.size) || value.size <= 0 || value.size > DOCUMENT_LIMIT) {
+  if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(value?.fileId || '') || !Object.values(MERCHANT_DOCUMENT_KINDS).includes(value.kind) || typeof value.originalFileName !== 'string' || !value.originalFileName || (hasControlCharacters(value.originalFileName) || /[/\\]/.test(value.originalFileName)) || !Object.values(DOCUMENT_TYPES).includes(value.contentType) || !Number.isSafeInteger(value.size) || value.size <= 0 || value.size > DOCUMENT_LIMIT) {
     throw invalid()
   }
   return value

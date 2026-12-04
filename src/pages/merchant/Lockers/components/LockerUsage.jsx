@@ -13,7 +13,7 @@ import useCatalogResource from '~/hooks/useCatalogResource'
 import { merchantLockerApi } from '~/apis/merchant/merchantLockerApi'
 import { dateRangeFilter } from '~/utils/format/dateRange'
 import { formatDateTime } from '~/utils/format/formats'
-import { MERCHANT_ROUTES } from '~/utils/config/constants'
+import { MERCHANT_ROUTES, LOCKER_USAGE_TYPES } from '~/utils/config/constants'
 import { HISTORY_TAKE } from '../lockerModel'
 
 export default function LockerUsage({ locker, api = merchantLockerApi, orderBase = MERCHANT_ROUTES.ORDERS }) {
@@ -94,7 +94,7 @@ export default function LockerUsage({ locker, api = merchantLockerApi, orderBase
                   </TableCell>
                   <TableCell>
                     <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                      {row.usageType === 1 ? (
+                      {row.usageType === LOCKER_USAGE_TYPES.DEPOSIT ? (
                         <ArrowDownToLine
                           size={16}
                           className="text-primary"

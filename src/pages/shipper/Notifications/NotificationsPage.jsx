@@ -1,9 +1,10 @@
+import { USER_ROLES } from '~/utils/config/constants'
 import { useTranslation } from 'react-i18next'
 import Reveal from '~/components/motion/Reveal'
 import NotificationCenter from '~/components/notifications/NotificationCenter'
 import { notificationTypesFor } from '~/components/notifications/notificationCatalog'
 
-const types = notificationTypesFor('Shipper')
+const types = notificationTypesFor(USER_ROLES.SHIPPER)
 export default function NotificationsPage() {
   const { t } = useTranslation()
   return (

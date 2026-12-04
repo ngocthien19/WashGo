@@ -9,7 +9,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '~/components/ui/tooltip
 import { customerProfileApi } from '~/apis/customer/customerProfileApi'
 import { dismissCustomerProfileReminder } from '~/redux/auth/authSlice'
 import { missingCustomerContact } from '~/utils/auth/customerProfileCompletion'
-import { CUSTOMER_ROUTES } from '~/utils/config/constants'
+import { CUSTOMER_ROUTES, USER_ROLES } from '~/utils/config/constants'
 import useCatalogResource from '~/hooks/useCatalogResource'
 
 export default function ProfileCompletionReminder({ blocked = false }) {
@@ -18,7 +18,7 @@ export default function ProfileCompletionReminder({ blocked = false }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { user, customerProfileReminder, customerProfileReminderDismissed, customerProfileComplete } = useSelector(state => state.auth)
-  const eligible = user?.role === 'Customer' && customerProfileReminder === true
+  const eligible = user?.role === USER_ROLES.CUSTOMER && customerProfileReminder === true
   const load = useCallback(signal => eligible ? customerProfileApi.getProfile(signal) : Promise.resolve(null), [eligible])
   const resource = useCatalogResource(load)
   // Failed reads and responses belonging to another account are never treated as an incomplete profile.

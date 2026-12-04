@@ -1,3 +1,4 @@
+import { DISCOUNT_TYPES } from '~/utils/config/constants'
 import { hasTwoDecimals } from '~/utils/validation/decimal'
 import * as yup from 'yup'
 import { dateRangeFilter, validRange, validDay } from '~/utils/format/dateRange'
@@ -17,7 +18,7 @@ const money = () => yup.number().typeError('validationSync.money').min(0, 'valid
 export const promotionSchema = yup.object({
   code: yup.string().trim().uppercase().matches(/^[A-Z0-9_-]{3,50}$/, 'validationSync.promotionCode').required('validationSync.promotionCode'),
   description: yup.string().max(500, 'validationSync.max500'),
-  discountType: yup.number().typeError('validationSync.choice').oneOf([1, 2], 'validationSync.choice').required('validationSync.choice'),
+  discountType: yup.number().typeError('validationSync.choice').oneOf([DISCOUNT_TYPES.PERCENTAGE, DISCOUNT_TYPES.FIXED_AMOUNT], 'validationSync.choice').required('validationSync.choice'),
   discountValue: money().moreThan(0, 'validationSync.positiveMoney').required('validationSync.required').when('discountType', { is: 1, then: schema => schema.max(100, 'validationSync.discount') }),
   minOrderAmount: money().required('validationSync.required'),
   maxDiscountAmount: nullable(money().moreThan(0, 'validationSync.positiveMoney')),
@@ -31,7 +32,7 @@ export const promotionSchema = yup.object({
   }),
   isActive: yup.boolean().required()
 })
-export const defaults = value => ({ code: value?.code || '', description: value?.description || '', discountType: value?.discountType || 1, discountValue: value?.discountValue ?? '', minOrderAmount: value?.minOrderAmount ?? 0, maxDiscountAmount: value?.maxDiscountAmount ?? '', startAt: localTime(value?.startAt), endAt: localTime(value?.endAt), usageLimit: value?.usageLimit ?? '', usageLimitPerCustomer: value?.usageLimitPerCustomer ?? '', isActive: value?.isActive ?? true })
+export const defaults = value => ({ code: value?.code || '', description: value?.description || '', discountType: value?.discountType || DISCOUNT_TYPES.PERCENTAGE, discountValue: value?.discountValue ?? '', minOrderAmount: value?.minOrderAmount ?? 0, maxDiscountAmount: value?.maxDiscountAmount ?? '', startAt: localTime(value?.startAt), endAt: localTime(value?.endAt), usageLimit: value?.usageLimit ?? '', usageLimitPerCustomer: value?.usageLimitPerCustomer ?? '', isActive: value?.isActive ?? true })
 export const payload = (values, current) => ({
   ...(current ? { id: current.id, expectedVersion: current.version } : {}), code: values.code.trim().toUpperCase(), description: values.description?.trim() || null,
   discountType: Number(values.discountType), discountValue: Number(values.discountValue), minOrderAmount: Number(values.minOrderAmount),

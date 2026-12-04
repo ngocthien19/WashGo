@@ -1,3 +1,4 @@
+import { LOCKER_STATUSES } from '~/utils/config/constants'
 import AdministrativeBatchControls from '~/components/AdministrativeBatchControls'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -27,7 +28,7 @@ export default function LockerBulkDialog({ lockers, onClose, onSaved }) {
         closeLabel="common.close"
         data-dialog-fixed
       >
-        <LockerDialogHeader tone={action === 'delete' ? 'danger' : status === '1' ? 'success' : 'warning'}>
+        <LockerDialogHeader tone={action === 'delete' ? 'danger' : status === String(LOCKER_STATUSES.ACTIVE) ? 'success' : 'warning'}>
           <DialogTitle className="flex items-center gap-3 pr-8 text-2xl font-semibold">
             <Layers className="text-primary" />
             {t('admin.lockers.bulkActions')}

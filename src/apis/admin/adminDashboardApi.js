@@ -1,3 +1,4 @@
+import { USER_ROLES } from '~/utils/config/constants'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 import { orderStatusCounts } from '~/utils/orders/orderGroups'
 
@@ -31,7 +32,7 @@ export function validateRevenue(value) {
 }
 export const adminDashboardApi = {
   profile: (signal) => authorizedAxios.get('/auth/me', { signal }).then(unwrap).then((value) => {
-    if (!value.id || value.role !== 'Admin' || typeof value.fullName !== 'string' || typeof value.email !== 'string') {
+    if (!value.id || value.role !== USER_ROLES.ADMIN || typeof value.fullName !== 'string' || typeof value.email !== 'string') {
       throw invalid()
     }
     return value

@@ -1,3 +1,4 @@
+import { USER_ROLES, INCIDENT_STATUSES, COMPENSATION_STATUSES, INCIDENT_TYPES, INCIDENT_SEVERITIES } from '~/utils/config/constants'
 import { adminWrite, versionGuard, administrativeSummary } from './adminWrite'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 import { isId } from '~/pages/admin/Merchants/merchantModel'
@@ -7,8 +8,8 @@ import { customerContact, merchantContact } from '~/pages/admin/Complaints/compl
 const pick = (value, keys) => Object.fromEntries(keys.filter(key => value[key] !== undefined).map(key => [key, value[key]]))
 const invalid = () => new Error('admin.invalidResponse')
 const media = item => ['imageUrls', 'videoUrls'].every(key => item[key] == null || Array.isArray(item[key]) && item[key].every(url => typeof url === 'string'))
-const valid = item => isId(item?.id) && isId(item.orderId) && isId(item.customerId) && typeof item.orderCode === 'string' && typeof item.customerName === 'string' && typeof item.description === 'string' && [1, 2, 3, 4].includes(item.status) && [1, 2, 3].includes(item.type) && [1, 2, 3].includes(item.severity) && [0, 1, 2].includes(item.compensationStatus) && Number.isFinite(item.compensationAmount) && media(item)
-const message = (item, id) => isId(item?.id) && item.incidentId === id && typeof item.content === 'string' && typeof item.senderName === 'string' && ['Admin', 'Customer'].includes(item.senderRole) && media(item)
+const valid = item => isId(item?.id) && isId(item.orderId) && isId(item.customerId) && typeof item.orderCode === 'string' && typeof item.customerName === 'string' && typeof item.description === 'string' && [INCIDENT_STATUSES.PENDING, INCIDENT_STATUSES.RESOLVED, INCIDENT_STATUSES.REJECTED, INCIDENT_STATUSES.WITHDRAWN].includes(item.status) && INCIDENT_TYPES.includes(item.type) && INCIDENT_SEVERITIES.includes(item.severity) && [COMPENSATION_STATUSES.NONE, COMPENSATION_STATUSES.PENDING, COMPENSATION_STATUSES.PAID].includes(item.compensationStatus) && Number.isFinite(item.compensationAmount) && media(item)
+const message = (item, id) => isId(item?.id) && item.incidentId === id && typeof item.content === 'string' && typeof item.senderName === 'string' && [USER_ROLES.ADMIN, USER_ROLES.CUSTOMER].includes(item.senderRole) && media(item)
 const unwrap = (response, validate) => {
   if (response.data?.succeeded !== true || !validate(response.data.data)) {
     throw invalid()
@@ -64,9 +65,9 @@ export const adminComplaintApi = {
   },
   detail: (id, signal) => authorizedAxios.get(`/incident/${encodeURIComponent(id)}`, { signal }).then(response => unwrap(response, value => valid(value) && value.id === id)),
   settings: signal => authorizedAxios.get('/system-setting', { signal }).then(response => unwrap(response, value => compensationKeys.every(key => Number.isInteger(value?.[key]) && value[key] >= 0 && value[key] <= 1000))).then(value => pick(value, [...compensationKeys, 'version'])),
-  resolve: (id, body) => write(`/incident/${encodeURIComponent(id)}/resolve`, pick(body, ['resolutionNote', 'responsibleParty', 'compensationLevel', 'itemValue', 'expectedSettingsVersion']), item => valid(item) && item.id === id && item.status === 2, body.expectedVersion, 'Resolve', id),
-  reject: (id, reason, version) => write(`/incident/${encodeURIComponent(id)}/reject`, { reason }, item => valid(item) && item.id === id && item.status === 3, version, 'Reject', id),
-  pay: (id, reference, version, proofImageUrls = []) => write(`/incident/${encodeURIComponent(id)}/confirm-compensation`, { reference, proofImageUrls }, item => valid(item) && item.id === id && item.status === 2 && item.compensationStatus === 2 && item.compensationReference === reference, version, 'ConfirmCompensation', id),
+  resolve: (id, body) => write(`/incident/${encodeURIComponent(id)}/resolve`, pick(body, ['resolutionNote', 'responsibleParty', 'compensationLevel', 'itemValue', 'expectedSettingsVersion']), item => valid(item) && item.id === id && item.status === INCIDENT_STATUSES.RESOLVED, body.expectedVersion, 'Resolve', id),
+  reject: (id, reason, version) => write(`/incident/${encodeURIComponent(id)}/reject`, { reason }, item => valid(item) && item.id === id && item.status === INCIDENT_STATUSES.REJECTED, version, 'Reject', id),
+  pay: (id, reference, version, proofImageUrls = []) => write(`/incident/${encodeURIComponent(id)}/confirm-compensation`, { reference, proofImageUrls }, item => valid(item) && item.id === id && item.status === INCIDENT_STATUSES.RESOLVED && item.compensationStatus === COMPENSATION_STATUSES.PAID && item.compensationReference === reference, version, 'ConfirmCompensation', id),
   messagesPage: async (id, page, signal) => {
     const { data } = await authorizedAxios.get(`/incident/${encodeURIComponent(id)}/messages/page`, { params: { page, take: 10 }, signal })
     if (data?.succeeded !== true || !Array.isArray(data.list) || data.list.some(item => !message(item, id)) || !Number.isInteger(data.total)) {
@@ -75,5 +76,5 @@ export const adminComplaintApi = {
     return data
   },
   messages: (id, signal) => authorizedAxios.get(`/incident/${encodeURIComponent(id)}/messages`, { signal }).then(response => unwrap(response, items => Array.isArray(items) && items.every(item => message(item, id)))),
-  message: (id, body) => write(`/incident/${encodeURIComponent(id)}/messages`, pick(body, ['content', 'imageUrls', 'videoUrls']), item => message(item, id) && item.senderRole === 'Admin', body.expectedVersion, 'Message', id)
+  message: (id, body) => write(`/incident/${encodeURIComponent(id)}/messages`, pick(body, ['content', 'imageUrls', 'videoUrls']), item => message(item, id) && item.senderRole === USER_ROLES.ADMIN, body.expectedVersion, 'Message', id)
 }

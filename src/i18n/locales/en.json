@@ -46,7 +46,8 @@
     "save": "Save account", "saving": "Processing…", "saved": "Account updated.", "confirm": "Confirm", "bulk": "Bulk actions",
     "stats": { "total": "Total non-deleted accounts", "active": "Active", "locked": "Locked", "deleted": "Soft deleted" },
     "roles": { "Customer": "Customer", "Merchant": "Laundry partner", "Shipper": "Shipper", "Admin": "Administrator" }, "status": { "active": "Active", "locked": "Locked", "deleted": "Soft deleted" },
-    "fields": { "account": "Account", "contact": "Contact information", "fullName": "Full name", "businessName": "Business name", "email": "Email", "phone": "Phone number", "role": "Role", "status": "Status", "createdAt": "Created", "updatedAt": "Last updated", "lastLoginAt": "Last sign-in", "signInMethod": "Sign-in method", "avatarUrl": "Avatar (optional)", "address": "Address", "city": "Province / City", "latitude": "Latitude", "longitude": "Longitude", "depositAmount": "Deposit (VND)", "commissionRate": "Commission (%)", "serviceRadiusKm": "Service radius (km)", "maxCapacity": "Maximum capacity", "merchantSearch": "Search laundry partners", "merchantId": "Managing laundry partner", "vehicleType": "Vehicle", "vehiclePlate": "License plate", "reason": "Reason", "password": "Your password", "newEmail": "New email", "code": "Verification code" },
+    "fields": {
+      "accountName": "Account name", "account": "Account", "contact": "Contact information", "fullName": "Full name", "businessName": "Business name", "email": "Email", "phone": "Phone number", "role": "Role", "status": "Status", "createdAt": "Created", "updatedAt": "Last updated", "lastLoginAt": "Last sign-in", "signInMethod": "Sign-in method", "avatarUrl": "Avatar (optional)", "address": "Address", "city": "Province / City", "latitude": "Latitude", "longitude": "Longitude", "depositAmount": "Deposit (VND)", "commissionRate": "Commission (%)", "serviceRadiusKm": "Service radius (km)", "maxCapacity": "Maximum capacity", "merchantSearch": "Search laundry partners", "merchantId": "Managing laundry partner", "vehicleType": "Vehicle", "vehiclePlate": "License plate", "reason": "Reason", "password": "Your password", "newEmail": "New email", "code": "Verification code" },
     "actions": { "Edit": "Edit account", "ChangeEmail": "Change email", "Lock": "Lock account", "Unlock": "Unlock account", "SoftDelete": "Soft delete account", "Restore": "Restore account", "Permissions": "Manage permissions" },
     "descriptions": { "Lock": "Locking revokes current sessions. The profile and history are retained.", "Unlock": "Unlocking allows sign-in again. Partner profile status is managed separately.", "SoftDelete": "The account will be soft deleted. Related business records and history are preserved.", "Restore": "The account is restored in a locked state. Restoration is blocked if its email or Google identity is already in use.", "Permissions": "Select the complete set of additional permissions for this administrator. You cannot change your own permissions.", "Bulk": "Review eligibility and individual results before confirming.", "ChangeEmail": "Verify ownership of the new email using an OTP. The existing Google link is retained." },
     "methods": { "Password": "Password", "Google": "Google", "PasswordAndGoogle": "Password and Google" },
@@ -206,7 +207,8 @@
     "purposes": {
       "1": "Laundry",
       "2": "Storage / overdue fee",
-      "3": "Cancellation fee"
+      "3": "Cancellation fee",
+      "4": "Combined payment"
     },
     "statuses": {
       "1": "Pending",
@@ -1121,6 +1123,7 @@
       "changed": "The data has changed. Close and reopen to review before confirming.",
       "unknown": "The outcome is unknown. Close and refresh to check before performing another action.",
       "editorHint": "The name, prices and processing time apply to the shared system-wide catalog.",
+      "unitOptions": { "đôi": "pair", "cái": "item", "kg": "kg" },
       "detailHint": "View service details and manage availability.",
       "reviewHint": "Compare the merchant proposal with the snapshot recorded when it was submitted before deciding.",
       "imagesUnavailable": "Service photo editing is currently unavailable.",
@@ -3431,6 +3434,7 @@
     "homeWashgo": "Home | WashGo",
     "smartLaundry": "Smart laundry,",
     "everydayConvenience": "everyday convenience.",
+    "heroPhrases": ["everyday ease.", "fresh every day.", "less laundry to do.", "more time for you.", "drop off, relax."],
     "dropYourLaundryInALockerAndLetWashgo": "Drop your laundry in a locker and let WashGo handle the rest. Choose the right service and make time for what you love.",
     "exploreServices": "Explore services",
     "learnMore": "Learn more",

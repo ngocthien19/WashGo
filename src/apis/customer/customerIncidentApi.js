@@ -1,5 +1,5 @@
 import authorizedAxios from '~/utils/http/authorizedAxios'
-import { INCIDENT_CONFIG } from '~/utils/config/constants'
+import { INCIDENT_CONFIG, INCIDENT_STATUSES } from '~/utils/config/constants'
 
 const invalid = () => new Error('customer.incidents.invalidResponse')
 const unwrap = ({ data }) => {
@@ -33,7 +33,7 @@ export const customerIncidentApi = {
     } return item
   }),
   withdraw: (id, reason) => authorizedAxios.post(`${INCIDENT_CONFIG.ENDPOINT}/${encodeURIComponent(id)}/withdraw`, { reason }).then(unwrap).then((item) => {
-    if (item.id !== id || item.status !== 4) {
+    if (item.id !== id || item.status !== INCIDENT_STATUSES.WITHDRAWN) {
       throw invalid()
     } return item
   }),
@@ -65,7 +65,7 @@ export const customerIncidentApi = {
   }),
   create: ({ orderId, itemValue, type, severity, description, imageUrls, videoUrls, clientRequestId }) => authorizedAxios.post(INCIDENT_CONFIG.ENDPOINT, { orderId, itemValue, type, severity, description, imageUrls, videoUrls, clientRequestId })
     .then(unwrap).then((item) => {
-      if (item.orderId !== orderId || item.status !== 1) {
+      if (item.orderId !== orderId || item.status !== INCIDENT_STATUSES.PENDING) {
         throw invalid()
       }
       return item

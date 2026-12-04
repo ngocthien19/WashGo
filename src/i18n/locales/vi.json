@@ -48,7 +48,8 @@
     "stats": { "total": "Tổng tài khoản chưa xóa", "active": "Đang hoạt động", "locked": "Đang khóa", "deleted": "Đã xóa mềm" },
     "roles": { "Customer": "Khách hàng", "Merchant": "Tiệm giặt", "Shipper": "Shipper", "Admin": "Quản trị viên" },
     "status": { "active": "Đang hoạt động", "locked": "Đang khóa", "deleted": "Đã xóa mềm" },
-    "fields": { "account": "Tài khoản", "contact": "Thông tin liên hệ", "fullName": "Họ và tên", "businessName": "Tên tiệm giặt", "email": "Email", "phone": "Số điện thoại", "role": "Vai trò", "status": "Trạng thái", "createdAt": "Ngày tạo", "updatedAt": "Cập nhật gần nhất", "lastLoginAt": "Đăng nhập gần nhất", "signInMethod": "Phương thức đăng nhập", "avatarUrl": "Ảnh đại diện (không bắt buộc)", "address": "Địa chỉ", "city": "Tỉnh / Thành phố", "latitude": "Vĩ độ", "longitude": "Kinh độ", "depositAmount": "Tiền đặt cọc (đ)", "commissionRate": "Hoa hồng (%)", "serviceRadiusKm": "Bán kính phục vụ (km)", "maxCapacity": "Công suất tối đa", "merchantSearch": "Tìm tiệm giặt", "merchantId": "Tiệm giặt quản lý", "vehicleType": "Phương tiện", "vehiclePlate": "Biển số xe", "reason": "Lý do", "password": "Mật khẩu của bạn", "newEmail": "Email mới", "code": "Mã xác minh" },
+    "fields": {
+      "accountName": "Tên tài khoản", "account": "Tài khoản", "contact": "Thông tin liên hệ", "fullName": "Họ và tên", "businessName": "Tên tiệm giặt", "email": "Email", "phone": "Số điện thoại", "role": "Vai trò", "status": "Trạng thái", "createdAt": "Ngày tạo", "updatedAt": "Cập nhật gần nhất", "lastLoginAt": "Đăng nhập gần nhất", "signInMethod": "Phương thức đăng nhập", "avatarUrl": "Ảnh đại diện (không bắt buộc)", "address": "Địa chỉ", "city": "Tỉnh / Thành phố", "latitude": "Vĩ độ", "longitude": "Kinh độ", "depositAmount": "Tiền đặt cọc (đ)", "commissionRate": "Hoa hồng (%)", "serviceRadiusKm": "Bán kính phục vụ (km)", "maxCapacity": "Công suất tối đa", "merchantSearch": "Tìm tiệm giặt", "merchantId": "Tiệm giặt quản lý", "vehicleType": "Phương tiện", "vehiclePlate": "Biển số xe", "reason": "Lý do", "password": "Mật khẩu của bạn", "newEmail": "Email mới", "code": "Mã xác minh" },
     "actions": { "Edit": "Sửa tài khoản", "ChangeEmail": "Đổi email", "Lock": "Khóa tài khoản", "Unlock": "Mở khóa tài khoản", "SoftDelete": "Xóa mềm tài khoản", "Restore": "Khôi phục tài khoản", "Permissions": "Quản lý quyền" },
     "descriptions": { "Lock": "Khóa tài khoản sẽ thu hồi các phiên đăng nhập hiện tại. Hồ sơ và lịch sử vẫn được giữ lại.", "Unlock": "Mở khóa cho phép đăng nhập lại; trạng thái hồ sơ đối tác được quản lý riêng.", "SoftDelete": "Tài khoản được xóa mềm. Dữ liệu nghiệp vụ và lịch sử liên quan vẫn được bảo toàn.", "Restore": "Khôi phục tài khoản về trạng thái khóa. Email hoặc liên kết Google đã được dùng lại sẽ chặn khôi phục.", "Permissions": "Chọn toàn bộ quyền cấp riêng cho quản trị viên này. Không thể tự thay đổi quyền của mình.", "Bulk": "Xem điều kiện và kết quả riêng cho từng tài khoản trước khi xác nhận.", "ChangeEmail": "Xác minh quyền sở hữu email mới bằng OTP. Liên kết Google hiện tại được giữ nguyên." },
     "methods": { "Password": "Mật khẩu", "Google": "Google", "PasswordAndGoogle": "Mật khẩu và Google" },
@@ -279,7 +280,8 @@
     "purposes": {
       "1": "Tiền giặt",
       "2": "Phí lưu kho / quá hạn",
-      "3": "Phí hủy"
+      "3": "Phí hủy",
+      "4": "Thanh toán gộp"
     },
     "statuses": {
       "1": "Đang chờ",
@@ -1161,6 +1163,7 @@
       "changed": "Dữ liệu đã thay đổi. Hãy đóng và mở lại để kiểm tra trước khi xác nhận.",
       "unknown": "Chưa xác định được kết quả. Hãy đóng và tải lại để kiểm tra trước khi thực hiện thao tác khác.",
       "editorHint": "Tên, giá và thời gian xử lý áp dụng cho danh mục dịch vụ chung toàn hệ thống.",
+      "unitOptions": { "đôi": "đôi", "cái": "cái", "kg": "kg" },
       "detailHint": "Xem thông tin dịch vụ và quản lý trạng thái cung cấp.",
       "reviewHint": "So sánh nội dung Merchant gửi với bản ghi nhận lúc đề xuất trước khi quyết định.",
       "imagesUnavailable": "Chỉnh sửa ảnh dịch vụ hiện chưa khả dụng.",
@@ -3451,6 +3454,7 @@
     "homeWashgo": "Trang chủ | WashGo",
     "smartLaundry": "Giặt ủi thông minh,",
     "everydayConvenience": "tiện lợi mỗi ngày.",
+    "heroPhrases": ["tiện lợi mỗi ngày.", "sạch thơm mỗi ngày.", "nhẹ gánh giặt giũ.", "thêm giờ thảnh thơi.", "gửi nhận dễ dàng."],
     "dropYourLaundryInALockerAndLetWashgo": "Gửi đồ tại locker, WashGo lo phần còn lại. Chọn dịch vụ phù hợp và dành thời gian cho những điều bạn yêu thích.",
     "exploreServices": "Khám phá dịch vụ",
     "learnMore": "Tìm hiểu thêm",

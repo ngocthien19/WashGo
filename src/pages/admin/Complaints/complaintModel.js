@@ -2,7 +2,7 @@ import { hasTwoDecimals } from '~/utils/validation/decimal'
 import * as yup from 'yup'
 import { isId } from '~/pages/admin/Merchants/merchantModel'
 import { dateRangeFilter, validRange } from '~/utils/format/dateRange'
-import { INCIDENT_TYPES, INCIDENT_SEVERITIES } from '~/utils/config/constants'
+import { INCIDENT_TYPES, INCIDENT_SEVERITIES, INCIDENT_STATUSES, COMPENSATION_STATUSES } from '~/utils/config/constants'
 export { unknownWrite } from '~/pages/admin/Services/serviceModel'
 export const TAKE = 12
 export const statuses = [1, 2, 3, 4]
@@ -14,7 +14,7 @@ export const readQuery = params => {
 export const writeQuery = query => Object.fromEntries(Object.entries(query).filter(([key, value]) => value !== '' && !(key === 'page' && value === 1)))
 export const filter = query => ({ compensationStatus: query.compensationStatus === '' ? undefined : Number(query.compensationStatus), orderId: query.orderId || undefined, customerId: query.customerId || undefined, keyword: query.keyword || undefined, ...Object.fromEntries(['status', 'severity', 'type'].map(key => [key, query[key] ? Number(query[key]) : undefined])), merchantId: query.merchantId || undefined, page: query.page, take: TAKE, ...dateRangeFilter(query) })
 export const snapshot = value => JSON.stringify(['version', 'id', 'orderId', 'customerId', 'merchantId', 'type', 'severity', 'description', 'imageUrls', 'videoUrls', 'status', 'resolutionNote', 'responsibleParty', 'compensationLevel', 'itemValue', 'compensationAmount', 'compensationStatus', 'compensationReference', 'compensationPaidAt', 'reviewedAt', 'customerUpdatedAt', 'withdrawnAt', 'withdrawReason'].map(key => value[key] ?? null))
-export const canAct = (value, action) => (value[{ resolve: 'canResolve', reject: 'canReject', pay: 'canConfirmCompensation' }[action]] !== false) && (action === 'pay' ? value.status === 2 && value.compensationStatus === 1 && value.compensationAmount > 0 : value.status === 1)
+export const canAct = (value, action) => (value[{ resolve: 'canResolve', reject: 'canReject', pay: 'canConfirmCompensation' }[action]] !== false) && (action === 'pay' ? value.status === INCIDENT_STATUSES.RESOLVED && value.compensationStatus === COMPENSATION_STATUSES.PENDING && value.compensationAmount > 0 : value.status === INCIDENT_STATUSES.PENDING)
 export const threadSnapshot = messages => JSON.stringify(messages.map(item => [item.id, item.content, item.imageUrls || [], item.videoUrls || []]))
 export const actionSchema = action => yup.object({
   note: yup.string().trim().max(2000, action === 'reject' ? 'validationSync.rejection' : 'validationSync.resolution').when([], { is: () => action !== 'pay', then: schema => schema.required(action === 'reject' ? 'validationSync.rejection' : 'validationSync.resolution') }),

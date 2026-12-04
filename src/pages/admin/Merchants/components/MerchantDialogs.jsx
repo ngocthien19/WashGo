@@ -1,3 +1,4 @@
+import { MERCHANT_STATUSES, MERCHANT_DOCUMENT_KINDS } from '~/utils/config/constants'
 import PrivateDocumentCard from '~/components/documents/PrivateDocumentCard'
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -93,7 +94,7 @@ function Detail({ merchant, onClose }) {
                 <PrivateDocumentCard
                   key={document.fileId}
                   document={document}
-                  label={t(`merchant.backendSync.${{ 1: 'businessLicense', 2: 'contract', 3: 'sla' }[document.kind]}`)}
+                  label={t(`merchant.backendSync.${{ [MERCHANT_DOCUMENT_KINDS.BUSINESS_LICENSE]: 'businessLicense', [MERCHANT_DOCUMENT_KINDS.CONTRACT]: 'contract', [MERCHANT_DOCUMENT_KINDS.SLA]: 'sla' }[document.kind]}`)}
                 />
               ))}
             </div>
@@ -164,7 +165,7 @@ function Detail({ merchant, onClose }) {
 }
 function StatusDialog({ merchant, onClose, onSaved }) {
   const { t } = useTranslation()
-  const locking = merchant.status === 1
+  const locking = merchant.status === MERCHANT_STATUSES.ACTIVE
   const [reasonTouched, setReasonTouched] = useState(false)
   const [reason, setReason] = useState(''), [confirmed, setConfirmed] = useState(false), [pending, setPending] = useState(false), [blocked, setBlocked] = useState(false), [error, setError] = useState('')
   const lock = useRef(false)

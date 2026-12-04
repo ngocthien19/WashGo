@@ -1,3 +1,4 @@
+import { PAYMENT_OUTCOME_STATUSES } from '~/utils/config/constants'
 const uncertain = new Map()
 const key = (userId, orderId) => `${userId}:${orderId}`
 export const paymentIsUncertain = (userId, orderId) => uncertain.has(key(userId, orderId))
@@ -9,7 +10,7 @@ export function clearUncertainPayment(userId, orderId, purpose) {
 }
 export function resolveUncertainPayment(userId, result) {
   const scope = key(userId, result.orderId)
-  if (uncertain.get(scope) === result.purpose && !result.supersededByNewerSession && ['Succeeded', 'Failed', 'Cancelled', 'Refunded'].includes(result.status)) {
+  if (uncertain.get(scope) === result.purpose && !result.supersededByNewerSession && [PAYMENT_OUTCOME_STATUSES.SUCCEEDED, PAYMENT_OUTCOME_STATUSES.FAILED, PAYMENT_OUTCOME_STATUSES.CANCELLED, PAYMENT_OUTCOME_STATUSES.REFUNDED].includes(result.status)) {
     uncertain.delete(scope)
   }
 }

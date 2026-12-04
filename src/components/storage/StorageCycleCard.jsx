@@ -1,3 +1,4 @@
+import { USER_ROLES, STORAGE_CYCLE_STATES } from '~/utils/config/constants'
 import { useTranslation } from 'react-i18next'
 import { MapPin, Store, Hash, CalendarClock, ReceiptText, PackageCheck, Clock3, Wallet, CircleCheck, CircleDollarSign } from 'lucide-react'
 import StorageCycleActions from './StorageCycleActions'
@@ -5,7 +6,7 @@ import { formatCurrency, formatDateTime } from '~/utils/format/formats'
 
 export default function StorageCycleCard({ row, role, taskId, onAction, disabled, current = true }) {
   const { t } = useTranslation()
-  const admin = role === 'Admin'
+  const admin = role === USER_ROLES.ADMIN
   return (
     <article className={admin ? 'space-y-5 rounded-2xl border border-teal-500/20 bg-card p-5 shadow-sm sm:p-6' : 'space-y-4 rounded-xl border border-border p-4'}>
       <div className="flex flex-wrap justify-between gap-3">
@@ -64,7 +65,7 @@ export default function StorageCycleCard({ row, role, taskId, onAction, disabled
           )}
         </>
       )}
-      {role !== 'Customer' && !admin && (
+      {role !== USER_ROLES.CUSTOMER && !admin && (
         <div className={admin ? 'grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2 [&>p]:min-w-0 [&>p]:break-words' : 'space-y-4'}>
           {row.currentLocation && (
             <p className={admin ? 'font-medium sm:col-span-2' : 'font-semibold'}>
@@ -151,7 +152,7 @@ export default function StorageCycleCard({ row, role, taskId, onAction, disabled
           {t(`storage.returnStates.${row.returnState}`)}
         </p>
       )}
-      {role !== 'Customer' && (
+      {role !== USER_ROLES.CUSTOMER && (
         <dl className={admin ? 'grid gap-4 sm:grid-cols-3' : 'flex flex-wrap gap-5'}>
           {['feeTotal', 'feePaid', 'outstanding'].map(key => (
             <div
@@ -177,7 +178,7 @@ export default function StorageCycleCard({ row, role, taskId, onAction, disabled
           ))}
         </dl>
       )}
-      {!admin && role !== 'Customer' && (
+      {!admin && role !== USER_ROLES.CUSTOMER && (
         <dl className="grid gap-2 text-sm text-muted-foreground">
           {['frozenLockerFee', 'frozenWarehouseFee'].filter(key => Number.isFinite(row[key])).map(key => (
             <div
@@ -194,12 +195,12 @@ export default function StorageCycleCard({ row, role, taskId, onAction, disabled
           ))}
         </dl>
       )}
-      {role !== 'Customer' && !admin && (
+      {role !== USER_ROLES.CUSTOMER && !admin && (
         <p className="text-xs text-muted-foreground">
           {t('storage.feeBasis')}
         </p>
       )}
-      {role === 'Shipper' && row.departBlockedReason && row.state === 3 && (
+      {role === USER_ROLES.SHIPPER && row.departBlockedReason && row.state === STORAGE_CYCLE_STATES.STORED && (
         <p className="text-amber-600">
           {t(`storage.blocked.${row.departBlockedReason}`, { defaultValue: t('storage.departBlocked') })}
         </p>

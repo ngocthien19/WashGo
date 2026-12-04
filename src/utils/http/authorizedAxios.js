@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { API_TIMEOUT_MS, AUTH_API_ENDPOINTS } from '~/utils/config/constants'
+import { API_TIMEOUT_MS, AUTH_API_ENDPOINTS, USER_ROLES } from '~/utils/config/constants'
 import { resolveApiUrl } from './apiConfig'
 import { accountAccessIssue, accountAccessReason } from '~/utils/auth/accountAccess'
 
@@ -26,7 +26,7 @@ authorizedAxios.interceptors.response.use((response) => response, async (error) 
   const authForRequest = session.getAuth()
   if (request && !request.skipAuth && error.response?.status === 403
     && error.response.data?.meta?.code === 'PasswordChangeRequired'
-    && ['Merchant', 'Shipper'].includes(authForRequest?.user?.role)
+    && [USER_ROLES.MERCHANT, USER_ROLES.SHIPPER].includes(authForRequest?.user?.role)
     && authForRequest.accessToken && request.headers?.Authorization === `Bearer ${authForRequest.accessToken}`) {
     session.setSession({ ...authForRequest, user: { ...authForRequest.user, requiresPasswordChange: true } })
     throw error

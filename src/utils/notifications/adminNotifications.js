@@ -1,7 +1,7 @@
-import { ADMIN_ROUTES } from '../config/constants'
+import { ADMIN_ROUTES, NOTIFICATION_TYPES } from '~/utils/config/constants'
 
 export function adminNotificationHref(item) {
-  if (item.type === 45 && !item.linkId) {
+  if (item.type === NOTIFICATION_TYPES.OVERDUE_SUMMARY && !item.linkId) {
     return ADMIN_ROUTES.ORDERS
   }
   if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(item.linkId || '')) {
@@ -14,7 +14,7 @@ export function adminNotificationHref(item) {
     return `${ADMIN_ROUTES.MERCHANTS}?merchant=${item.linkId}`
   }
   if (item.linkType === 'order') {
-    if (item.type === 41) {
+    if (item.type === NOTIFICATION_TYPES.REFUND_REQUESTED) {
       return `${ADMIN_ROUTES.FINANCE}?tab=refunds&orderId=${item.linkId}`
     }
     return `${ADMIN_ROUTES.ORDERS}/${item.linkId}`

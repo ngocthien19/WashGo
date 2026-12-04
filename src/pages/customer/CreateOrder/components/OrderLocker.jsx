@@ -14,7 +14,7 @@ import LocationButton from '~/components/maps/LocationButton'
 import Pagination from '~/components/Pagination/Pagination'
 import FormError from '~/components/ui/FormError'
 import { Button } from '~/components/ui/button'
-import { CUSTOMER_CATALOG, LOCKER_SLOT_SIZES, ORDER_CHOICE_STYLES } from '~/utils/config/constants'
+import { CUSTOMER_CATALOG, LOCKER_SLOT_SIZES, ORDER_CHOICE_STYLES, LOCKER_BOX_STATUSES } from '~/utils/config/constants'
 import { formatDistance, formatLockerAddress } from '~/utils/format/formats'
 import SelectionBadge from './SelectionBadge'
 import ChoiceIndicator from './ChoiceIndicator'
@@ -37,7 +37,7 @@ export default function OrderLocker({ locker, box, onLocker, onBox }) {
   const loadDetail = useCallback((signal) => locker ? customerCatalogApi.getLocker(locker.id, signal) : Promise.resolve(null), [locker])
   const detail = useCatalogResource(loadDetail)
   const slots = lockerSlots(detail.data)
-  const visibleSlots = slots.filter((slot) => slotFilter === 'all' || (slotFilter === 'available' && slot.status === 1) || (slotFilter === 'selected' && slot.id === box?.id) || (slotFilter === 'occupied' && slot.status === 2) || (slotFilter === 'reserved' && slot.status === 3))
+  const visibleSlots = slots.filter((slot) => slotFilter === 'all' || (slotFilter === 'available' && slot.status === LOCKER_BOX_STATUSES.AVAILABLE) || (slotFilter === 'selected' && slot.id === box?.id) || (slotFilter === 'occupied' && slot.status === LOCKER_BOX_STATUSES.OCCUPIED) || (slotFilter === 'reserved' && slot.status === LOCKER_BOX_STATUSES.RESERVED))
   const lockers = list.data?.list || []
   const choose = (id) => {
     const next = lockers.find((item) => item.id === id) || (locker?.id === id ? locker : null)
@@ -245,7 +245,7 @@ export default function OrderLocker({ locker, box, onLocker, onBox }) {
                 variant="ghost"
                 aria-label={`${t('customer.order.box', { number: slot.slotNumber })} ${t(LOCKER_SLOT_SIZES[slot.size] || 'customer.order.unknownSize')}`}
                 aria-pressed={box?.id === slot.id}
-                disabled={slot.status !== 1}
+                disabled={slot.status !== LOCKER_BOX_STATUSES.AVAILABLE}
                 onClick={() => onBox(slot)}
                 className={`relative h-auto min-h-18 min-w-0 flex-col gap-1.5 rounded-lg border px-1.5 py-3 aria-pressed:border-violet-500 aria-pressed:bg-violet-500/8 aria-pressed:text-violet-700 aria-pressed:[&:hover]:bg-violet-500/15 aria-pressed:[&:hover]:text-violet-800 dark:aria-pressed:text-violet-300 dark:aria-pressed:[&:hover]:text-violet-200 disabled:opacity-100 ${slotColors[slot.status] || slotColors[4]}`}
               >

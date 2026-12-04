@@ -1,3 +1,4 @@
+import { USER_ROLES } from '~/utils/config/constants'
 import useNotificationFeed from './useNotificationFeed'
 import ScrollSection from '~/components/motion/ScrollSection'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -38,12 +39,12 @@ export default function NotificationInbox({ revealFrom, onNavigate, page = 1, un
   }, [])
   const loadPage = useCallback(async (targetPage, signal) => {
     const result = await (filters ? notificationApi.filter({ ...filters, page: targetPage, unreadOnly }, signal) : notificationApi.list(targetPage, unreadOnly, signal))
-    if (role === 'Customer') {
+    if (role === USER_ROLES.CUSTOMER) {
       const storage = await resolveNotificationOrders(result.list.filter(isStorageNotification), signal)
       const resolved = new Map(storage.map(item => [item.id, item]))
       return { ...result, list: result.list.map(item => resolved.get(item.id) || item) }
     }
-    return role === 'Admin' ? { ...result, list: await resolveNotificationOrders(result.list, signal) } : result
+    return role === USER_ROLES.ADMIN ? { ...result, list: await resolveNotificationOrders(result.list, signal) } : result
   }, [unreadOnly, filters, role])
   const load = useCallback(signal => compact ? Promise.resolve(null) : loadPage(page, signal), [compact, loadPage, page])
   const pagedResource = useCatalogResource(load, revision, true)

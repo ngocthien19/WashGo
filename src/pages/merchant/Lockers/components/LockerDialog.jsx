@@ -1,3 +1,4 @@
+import { LOCKER_BOX_STATUSES } from '~/utils/config/constants'
 import ResourceGallery from '~/components/ResourceThumbnail/ResourceGallery'
 import { Tabs } from '@base-ui/react/tabs'
 import { useCallback, useState } from 'react'
@@ -206,13 +207,13 @@ export default function LockerDialog({ id, initialTab = 'details', onClose, api 
                           <span className="text-xs font-medium">
                             {t(`merchant.lockers.boxStates.${box.status}`, { defaultValue: '—' })}
                           </span>
-                          {onBoxAction && [1, 4].includes(box.status) && (
+                          {onBoxAction && [LOCKER_BOX_STATUSES.AVAILABLE, LOCKER_BOX_STATUSES.MAINTENANCE].includes(box.status) && (
                             <Button
                               variant="outline"
                               className="mt-2 h-11 px-2 text-xs"
                               onClick={() => onBoxAction(locker, box, resource.retry)}
                             >
-                              {t(box.status === 1 ? 'admin.lockers.maintainBox' : 'admin.lockers.restoreBox')}
+                              {t(box.status === LOCKER_BOX_STATUSES.AVAILABLE ? 'admin.lockers.maintainBox' : 'admin.lockers.restoreBox')}
                             </Button>
                           )}
                         </div>

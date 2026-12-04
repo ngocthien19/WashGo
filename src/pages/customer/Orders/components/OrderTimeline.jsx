@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import OrderStatusIcon from '~/components/orders/OrderStatusIcon'
 import OrderStatusDescription from '~/components/orders/OrderStatusDescription'
-import { ORDER_WORKFLOW, ORDER_STATUS_OPTIONS } from '~/utils/config/constants'
+import { ORDER_WORKFLOW, ORDER_STATUS_OPTIONS, ORDER_STATUSES } from '~/utils/config/constants'
 import { formatDateTime } from '~/utils/format/formats'
 import { milestoneEvents } from '~/utils/orders/orderEvents'
 import { cn } from '~/lib/utils'
@@ -33,11 +33,11 @@ export default function OrderTimeline({ order }) {
       current: Number(step.value) === currentStatus,
       key: step.value
     }
-    if (Number(step.value) === 10) {
+    if (Number(step.value) === ORDER_STATUSES.READY_TO_RETURN) {
       // Status10 starts waiting for pickup when the goods enter the locker.
       // Show its delivery milestone first without inventing another BE status or time.
       return [{
-        step: { value: 'lockerDelivered', label: 'orderProgress.lockerDeliveredTitle', iconStatus: 2 },
+        step: { value: 'lockerDelivered', label: 'orderProgress.lockerDeliveredTitle', iconStatus: ORDER_STATUSES.DEPOSITED },
         event: event || (row.current ? {} : undefined),
         current: false,
         key: 'lockerDelivered',

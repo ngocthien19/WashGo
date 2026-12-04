@@ -1,3 +1,4 @@
+import { DISCOUNT_TYPES, PROMOTION_STATUSES } from '~/utils/config/constants'
 import { adminWrite, newOperationId, versionGuard, administrativeSummary, administrativeBatch } from './adminWrite'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 import { isId } from '~/pages/admin/Merchants/merchantModel'
@@ -5,7 +6,7 @@ import { isId } from '~/pages/admin/Merchants/merchantModel'
 const pick = (value, keys) => Object.fromEntries(keys.filter(key => value[key] !== undefined).map(key => [key, value[key]]))
 export const promotionFields = ['code', 'description', 'discountType', 'discountValue', 'minOrderAmount', 'maxDiscountAmount', 'startAt', 'endAt', 'usageLimit', 'usageLimitPerCustomer', 'isActive']
 const invalid = () => new Error('admin.invalidResponse')
-const valid = value => isId(value?.id) && typeof value.code === 'string' && [1, 2].includes(value.discountType) && [0, 1, 2, 3, 4].includes(value.status) && typeof value.isActive === 'boolean' && Number.isInteger(value.usedCount) && value.usedCount >= 0 && ['discountValue', 'minOrderAmount'].every(key => Number.isFinite(value[key])) && ['startAt', 'endAt'].every(key => Number.isFinite(Date.parse(value[key])))
+const valid = value => isId(value?.id) && typeof value.code === 'string' && [DISCOUNT_TYPES.PERCENTAGE, DISCOUNT_TYPES.FIXED_AMOUNT].includes(value.discountType) && [PROMOTION_STATUSES.INACTIVE, PROMOTION_STATUSES.UPCOMING, PROMOTION_STATUSES.ACTIVE, PROMOTION_STATUSES.EXPIRED, PROMOTION_STATUSES.EXHAUSTED].includes(value.status) && typeof value.isActive === 'boolean' && Number.isInteger(value.usedCount) && value.usedCount >= 0 && ['discountValue', 'minOrderAmount'].every(key => Number.isFinite(value[key])) && ['startAt', 'endAt'].every(key => Number.isFinite(Date.parse(value[key])))
 const unwrap = (response, validate) => {
   if (response.data?.succeeded !== true || !validate(response.data.data)) {
     throw invalid()

@@ -1,3 +1,4 @@
+import { LOCKER_BOX_SIZES } from '~/utils/config/constants'
 export const groupKey = groups => JSON.stringify((groups || []).map(group => ({ size: Number(group.size), count: Number(group.count) })).filter(group => group.count !== 0).sort((a, b) => a.size - b.size))
 
 export const savedLayoutMatches = (saved, layout) => !layout || (
@@ -16,7 +17,7 @@ export const validLayoutPlan = (plan, groups) => {
     return false
   }
   const layout = plan.boxLayout
-  if (layout.some(box => ![1, 2, 3].includes(box.size) || !/^[1-9][0-9]*$/.test(box.boxNumber)
+  if (layout.some(box => ![LOCKER_BOX_SIZES.SMALL, LOCKER_BOX_SIZES.STANDARD, LOCKER_BOX_SIZES.LARGE].includes(box.size) || !/^[1-9][0-9]*$/.test(box.boxNumber)
     || (box.id != null && (typeof box.id !== 'string' || !box.id)))) {
     return false
   }
@@ -24,6 +25,6 @@ export const validLayoutPlan = (plan, groups) => {
   return new Set(layout.map(box => Number(box.boxNumber))).size === layout.length
     && new Set(ids).size === ids.length && ids.length === plan.keptCount
     && plan.keptCount + plan.added.length === plan.totalBoxes
-    && [...plan.added, ...plan.removed].every(box => typeof box.boxNumber === 'string' && /^[1-9][0-9]*$/.test(box.boxNumber) && [1, 2, 3].includes(box.size))
-    && groupKey([1, 2, 3].map(size => ({ size, count: layout.filter(box => box.size === size).length }))) === groupKey(groups)
+    && [...plan.added, ...plan.removed].every(box => typeof box.boxNumber === 'string' && /^[1-9][0-9]*$/.test(box.boxNumber) && [LOCKER_BOX_SIZES.SMALL, LOCKER_BOX_SIZES.STANDARD, LOCKER_BOX_SIZES.LARGE].includes(box.size))
+    && groupKey(Object.values(LOCKER_BOX_SIZES).map(size => ({ size, count: layout.filter(box => box.size === size).length }))) === groupKey(groups)
 }

@@ -11,7 +11,7 @@ import CustomerImageGallery from '~/components/customer/CustomerImageGallery'
 import { Button } from '~/components/ui/button'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { customerIncidentApi } from '~/apis/customer/customerIncidentApi'
-import { CUSTOMER_ROUTES, TEXT_LINK_STYLES } from '~/utils/config/constants'
+import { CUSTOMER_ROUTES, TEXT_LINK_STYLES, COMPENSATION_STATUSES, INCIDENT_STATUSES } from '~/utils/config/constants'
 import { formatCurrency, formatDateTime } from '~/utils/format/formats'
 import IncidentStatusBadge from './components/IncidentStatusBadge'
 
@@ -153,7 +153,7 @@ export default function ComplaintDetailPage() {
                   </h2>
                   <div className="space-y-4 p-5 text-sm">
                     <p className="text-muted-foreground">
-                      {t(`customer.incidents.compensationStatus.${incident.compensationStatus ?? 0}`, { defaultValue: t('customer.orders.unknown') })}
+                      {t(`customer.incidents.compensationStatus.${incident.compensationStatus ?? COMPENSATION_STATUSES.NONE}`, { defaultValue: t('customer.orders.unknown') })}
                     </p>
                     {incident.compensationAmount > 0 && (
                       <div className="space-y-3">
@@ -202,7 +202,7 @@ export default function ComplaintDetailPage() {
                   </h2>
                   <div className="space-y-4 p-5 sm:p-6">
                     <p className="whitespace-pre-wrap break-words rounded-xl bg-muted/30 p-4 text-sm leading-7">
-                      {incident.resolutionNote || t(incident.status === 1 ? 'customer.incidents.awaitingReview' : 'customer.incidents.noResolution')}
+                      {incident.resolutionNote || t(incident.status === INCIDENT_STATUSES.PENDING ? 'customer.incidents.awaitingReview' : 'customer.incidents.noResolution')}
                     </p>
                     {incident.reviewedAt && (
                       <p className="text-xs text-muted-foreground">

@@ -1,3 +1,4 @@
+import { LOCKER_TYPES } from '~/utils/config/constants'
 import RequiredMark from '~/components/ui/RequiredMark'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { hasCoordinates } from '~/utils/format/formats'
@@ -234,7 +235,7 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
                         label={t('merchant.lockers.type')}
                         value={String(values.lockerType)}
                         onValueChange={value => setValue('lockerType', Number(value))}
-                        options={[1, 2].map(value => ({ value: String(value), label: t(`merchant.lockers.types.${value}`) }))}
+                        options={Object.values(LOCKER_TYPES).map(value => ({ value: String(value), label: t(`merchant.lockers.types.${value}`) }))}
                       />
                     </label>
                     {locker && (

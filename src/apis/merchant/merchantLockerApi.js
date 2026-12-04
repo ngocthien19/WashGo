@@ -1,3 +1,4 @@
+import { LOCKER_USAGE_TYPES } from '~/utils/config/constants'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 
 const invalid = () => new Error('merchant.invalidResponse')
@@ -31,7 +32,7 @@ export const merchantLockerApi = {
   },
   history: async (id, { page, take, boxId, fromDate, toDate }, signal) => {
     const { data } = await authorizedAxios.get(`/locker/${encodeURIComponent(id)}/usage-history`, { params: { page, take, boxId, fromDate, toDate }, signal })
-    const result = pageResult(data, page, take, (item) => item.orderId && typeof item.usageId === 'string' && item.usageId.length > 0 && typeof item.orderCode === 'string' && [1, 2].includes(item.usageType))
+    const result = pageResult(data, page, take, (item) => item.orderId && typeof item.usageId === 'string' && item.usageId.length > 0 && typeof item.orderCode === 'string' && Object.values(LOCKER_USAGE_TYPES).includes(item.usageType))
     if (new Set(result.list.map((item) => item.usageId)).size !== result.list.length) {
       throw invalid()
     }

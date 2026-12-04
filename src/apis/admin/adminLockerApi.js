@@ -1,3 +1,4 @@
+import { LOCKER_STATUSES } from '~/utils/config/constants'
 import { adminWrite, newOperationId, versionGuard, administrativeBatch } from './adminWrite'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 import { merchantLockerApi } from '~/apis/merchant/merchantLockerApi'
@@ -6,7 +7,7 @@ import { validLayoutPlan, savedLayoutMatches } from '~/pages/admin/Lockers/locke
 
 const invalid = () => new Error('admin.invalidResponse')
 const pick = (value, keys) => Object.fromEntries(keys.filter(key => value[key] !== undefined).map(key => [key, value[key]]))
-const valid = item => isId(item?.id) && typeof item.name === 'string' && typeof item.code === 'string' && [1, 2, 3].includes(item.status)
+const valid = item => isId(item?.id) && typeof item.name === 'string' && typeof item.code === 'string' && [LOCKER_STATUSES.ACTIVE, LOCKER_STATUSES.MAINTENANCE, LOCKER_STATUSES.INACTIVE].includes(item.status)
 const unwrapWrite = async (method, path, body, validate, guard = {}, action = 'Update', resource = body?.boxId || body?.id || 'new') => {
   const { data } = await adminWrite('Locker', action, resource, method, path, method === 'delete' ? undefined : { ...body, ...guard }, method === 'delete' ? guard : undefined)
   if (data?.succeeded !== true || !validate(data.data)) {

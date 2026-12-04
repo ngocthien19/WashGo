@@ -1,13 +1,14 @@
+import { MERCHANT_STATUSES, SERVICE_APPROVAL_STATUSES } from '~/utils/config/constants'
 import { newOperationId, versionGuard } from './adminWrite'
 import authorizedAxios from '~/utils/http/authorizedAxios'
 import { isId } from '~/pages/admin/Merchants/merchantModel'
 
 const invalid = () => new Error('admin.invalidResponse')
-const isMerchant = (value) => isId(value?.id) && ['businessName', 'email', 'phone', 'address', 'city', 'district'].every((key) => typeof value[key] === 'string') && [1, 2, 3].includes(value.status)
+const isMerchant = (value) => isId(value?.id) && ['businessName', 'email', 'phone', 'address', 'city', 'district'].every((key) => typeof value[key] === 'string') && [MERCHANT_STATUSES.ACTIVE, MERCHANT_STATUSES.INACTIVE, MERCHANT_STATUSES.SUSPENDED].includes(value.status)
   && ['latitude', 'longitude', 'commissionRate', 'depositAmount', 'totalRevenue'].every((key) => Number.isFinite(value[key]))
   && ['totalOrders', 'unfinishedOrders', 'maxCapacity', 'serviceRadiusKm'].every((key) => Number.isInteger(value[key]) && value[key] >= 0)
   && Array.isArray(value.imageUrls) && value.imageUrls.every((url) => typeof url === 'string') && Array.isArray(value.serviceAreaIds) && value.serviceAreaIds.every(isId)
-const isRequest = (value) => isId(value?.id) && isId(value.merchantId) && [1, 2, 3].includes(value.status) && value.current && value.proposed && Array.isArray(value.changedFields) && value.changedFields.every((key) => typeof key === 'string')
+const isRequest = (value) => isId(value?.id) && isId(value.merchantId) && [SERVICE_APPROVAL_STATUSES.PENDING, SERVICE_APPROVAL_STATUSES.APPROVED, SERVICE_APPROVAL_STATUSES.REJECTED].includes(value.status) && value.current && value.proposed && Array.isArray(value.changedFields) && value.changedFields.every((key) => typeof key === 'string')
 const unwrap = (validate) => ({ data }) => {
   if (data?.succeeded !== true || !validate(data.data)) {
     throw invalid()

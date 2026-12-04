@@ -1,3 +1,4 @@
+import { USER_ROLES } from '~/utils/config/constants'
 import ScrollSection from '~/components/motion/ScrollSection'
 import NotificationFilters from './NotificationFilters'
 import { notificationFilters, CUSTOMER_NOTIFICATION_TYPES } from './notificationModel'
@@ -20,7 +21,7 @@ export default function NotificationCenter({ animate = false, stickyClassName = 
   const rawPage = Number(params.get('page') || 1)
   const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1
   const unreadOnly = params.get('unread') === 'true'
-  const { unread, revision, categories = NOTIFICATION_CATEGORIES.Customer } = useNotifications()
+  const { unread, revision, categories = NOTIFICATION_CATEGORIES[USER_ROLES.CUSTOMER] } = useNotifications()
   const loadCounts = useCallback(signal => advanced ? notificationApi.categoryCounts(categories, signal) : Promise.resolve([]), [advanced, categories])
   const categoryCounts = useCatalogResource(loadCounts, revision, true)
   const activeCategory = categories.find(item => item.id === params.get('group'))

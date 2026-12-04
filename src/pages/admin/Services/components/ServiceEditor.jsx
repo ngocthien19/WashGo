@@ -1,3 +1,4 @@
+import { USER_ROLES } from '~/utils/config/constants'
 import CategorySelect from '~/components/categories/CategorySelect'
 import { useRef, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
@@ -7,12 +8,15 @@ import { Shirt, Save } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogHeader } from '~/components/ui/dialog'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
+import { SelectField } from '~/components/ui/select'
 import ImagePicker from '~/components/ImagePicker'
 import useImages from '~/hooks/useImages'
 import { adminServiceApi } from '~/apis/admin/adminServiceApi'
 import { notify } from '~/utils/notifications/notifications'
 import { getApiError } from '~/utils/http/apiError'
 import { defaults, payload, serviceSchema, snapshot, unknownWrite } from '../serviceModel'
+
+const serviceUnits = ['đôi', 'cái', 'kg']
 
 export default function ServiceEditor({ service, onClose, onSaved }) {
   const { t } = useTranslation()
@@ -105,7 +109,7 @@ export default function ServiceEditor({ service, onClose, onSaved }) {
                         aria-invalid={!!errors['categoryId']}
                         aria-describedby={errors['categoryId'] ? `serviceeditor-${'categoryId'}-error` : undefined}
                         onReady={setCategoryReady}
-                        role="Admin"
+                        role={USER_ROLES.ADMIN}
                         value={field.value}
                         onChange={field.onChange}
                         current={service}
@@ -119,6 +123,39 @@ export default function ServiceEditor({ service, onClose, onSaved }) {
                       className="text-sm text-destructive"
                     >
                       {t('categories.choose')}
+                    </span>
+                  )}
+                </div>
+              ) : key === 'unit' ? (
+                <div
+                  key={key}
+                  className="grid min-w-0 content-start gap-3"
+                >
+                  <Controller
+                    name="unit"
+                    control={control}
+                    render={({ field }) => (
+                      <SelectField
+                        showLabel
+                        required
+                        label={t('admin.services.fields.unit')}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        onBlur={field.onBlur}
+                        disabled={pending || blocked}
+                        options={(service?.unit && !serviceUnits.includes(service.unit) ? [...serviceUnits, service.unit] : serviceUnits).map(value => ({ value, label: t(`admin.services.unitOptions.${value}`, { defaultValue: value }) }))}
+                        aria-invalid={!!errors.unit}
+                        aria-describedby={errors.unit ? 'serviceeditor-unit-error' : undefined}
+                        className="text-base font-normal"
+                      />
+                    )}
+                  />
+                  {errors.unit && (
+                    <span
+                      id="serviceeditor-unit-error"
+                      className="text-xs font-normal text-destructive"
+                    >
+                      {t(errors.unit.message)}
                     </span>
                   )}
                 </div>
