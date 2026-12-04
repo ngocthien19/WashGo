@@ -262,10 +262,10 @@ export default function CustomerHeader() {
       <div
         aria-hidden="true"
         data-customer-scroll-progress
-        className="pointer-events-none absolute inset-x-0 top-0 h-1 overflow-hidden bg-[var(--scrollbar-thumb)]/10"
+        className="pointer-events-none absolute inset-x-0 top-0 h-1 overflow-hidden bg-primary/10 dark:bg-[var(--scrollbar-thumb)]/10"
       >
         <motion.div
-          className="h-full origin-left bg-[var(--scrollbar-thumb)]"
+          className="h-full origin-left bg-primary dark:bg-[var(--scrollbar-thumb)]"
           style={{ scaleX: scrollYProgress }}
         />
       </div>
