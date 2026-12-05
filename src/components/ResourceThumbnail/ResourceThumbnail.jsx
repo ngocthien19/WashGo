@@ -4,7 +4,7 @@ import { getImageUrl } from '~/utils/format/formats'
 import { cn } from '~/lib/utils'
 import { getUniqueImageUrls } from '~/utils/media/images'
 
-export default function ResourceThumbnail({ urls = [], name, icon: Icon = Image, className }) {
+export default function ResourceThumbnail({ urls = [], name, icon: Icon = Image, className, loading = 'eager' }) {
   const [failed, setFailed] = useState(null)
   const images = getUniqueImageUrls(urls)
   const url = images[0]
@@ -15,7 +15,8 @@ export default function ResourceThumbnail({ urls = [], name, icon: Icon = Image,
         <img
           src={src}
           alt={name}
-          loading="lazy"
+          loading={loading}
+          decoding="async"
           className="size-full object-cover"
           onError={() => setFailed(src)}
         />

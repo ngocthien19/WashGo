@@ -40,6 +40,7 @@ export default function ServiceGrid({ services, className, featured = false, sli
               <ResourceThumbnail
                 urls={catalogImages(service)}
                 name={service.name}
+                loading={index < 4 ? 'eager' : 'lazy'}
                 className="aspect-square h-auto w-full rounded-xl"
               />
               <span className="absolute left-1.5 top-1.5 max-w-[calc(100%-0.75rem)] truncate rounded-full border border-border/60 bg-card/95 px-2 py-1 text-[11px] font-medium text-foreground shadow-sm sm:left-2 sm:top-2 sm:text-xs">
