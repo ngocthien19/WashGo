@@ -10,6 +10,7 @@ import { getApiError } from '~/utils/http/apiError'
 import { formatCurrency } from '~/utils/format/formats'
 import { paymentContext, paymentResultUrl } from './paymentOutcome'
 import PaymentSummary from './PaymentSummary'
+import PaymentResultSummary from './PaymentResultSummary'
 import { resolveUncertainPayment } from './paymentAttemptMemory'
 
 export default function PaymentResultPage({ embedded = false, orderId }) {
@@ -146,7 +147,7 @@ function PaymentResult({ context, embedded }) {
                 <p className="break-all font-semibold text-primary">
                   {result.orderCode}
                 </p>
-                {context.purpose !== PAYMENT_PURPOSES.COMBINED && (
+                {status !== PAYMENT_OUTCOME_STATUSES.SUCCEEDED && context.purpose !== PAYMENT_PURPOSES.COMBINED && (
                   <p className="text-sm text-muted-foreground">
                     {t(`paymentResult.purpose.${context.purpose}`)}
                   </p>
@@ -173,30 +174,7 @@ function PaymentResult({ context, embedded }) {
               {t('paymentResult.older')}
             </p>
           )}
-          {result?.summary && <PaymentSummary summary={result.summary} />}
-          {!!result?.allocations?.length && (
-            <ul className="space-y-3 rounded-xl border border-border/70 bg-muted/20 p-4 text-sm">
-              {result.allocations.map(row => (
-                <li
-                  key={row.purpose}
-                  className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
-                >
-                  <span className="text-muted-foreground">
-                    {t(`paymentResult.purpose.${row.purpose}`)}
-                  </span>
-                  <span className="font-medium tabular-nums">
-                    {formatCurrency(row.cashAmount)}
-                    {' '}
-                    ·
-                    {' '}
-                    {row.points}
-                    {' '}
-                    {t('combined.points')}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          {status === PAYMENT_OUTCOME_STATUSES.SUCCEEDED ? <PaymentResultSummary result={result} /> : result?.summary && <PaymentSummary summary={result.summary} />}
           {error && (
             <p
               role="alert"

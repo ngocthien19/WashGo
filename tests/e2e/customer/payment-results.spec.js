@@ -40,9 +40,12 @@ async function setup(page, { status = 'Pending', purpose = 1, paymentMethod = 2,
     if (path === `/wash-order/${orderId}`) {
       return ok({ id: orderId, orderCode: 'WG2611238696', status: 8, paymentStatus: 1, finalAmount: 80000, items: [], timeline: [], lockerName: 'Locker' })
     }
+    if (path === `/wash-order/${orderId}/receipt`) {
+      return ok({ orderId, receiptNumber: 'BL-TEST', servicesAmount: 90000, weightSurchargeAmount: 0, discountAmount: 9200, redeemedPoints: 800, laundryAmount: 80000, totalPaid: 80000, lines: [], fees: [], payments: [] })
+    }
     if (path === `/payment/orders/${orderId}/result`) {
       state.reads.push(Object.fromEntries(url.searchParams))
-      return ok({ orderId, orderCode: 'WG2611238696', purpose, sessionId, paymentMethod, status: state.status, resultPage: pages[state.status], verified: state.status === 'Succeeded', obligationSettled: state.status === 'Succeeded', amount: 80000, serverNow: '2026-11-24T10:00:00Z', supersededByNewerSession: superseded, capabilities: { canVerify: state.status === 'Pending', canRetry: ['Failed', 'Cancelled'].includes(state.status), canContinue: false, canViewOrder: true } })
+      return ok({ orderId, orderCode: 'WG2611238696', purpose, sessionId, paymentMethod, status: state.status, resultPage: pages[state.status], verified: state.status === 'Succeeded', obligationSettled: state.status === 'Succeeded', amount: 80000, serverNow: '2026-11-24T10:00:00Z', supersededByNewerSession: superseded, summary: state.status === 'Succeeded' ? { orderId, currency: 'VND', settled: true, canRequestStorageReturn: false, quote: { orderId, purpose: 4, cashAmount: 0, pointsToRedeem: 0, maximumPoints: 0, canCreate: false, quoteToken: '', methods: [] }, outstanding: 0, obligations: [{ purpose: 1, due: 80000, paid: 80000, outstanding: 0 }] } : undefined, allocations: [{ purpose: 1, cashAmount: 80000, points: 800 }], capabilities: { canVerify: state.status === 'Pending', canRetry: ['Failed', 'Cancelled'].includes(state.status), canContinue: false, canViewOrder: true } })
     }
     if (path === `/payment/orders/${orderId}/verify-session`) {
       const body = request.postDataJSON(); state.writes.push(body)
@@ -81,7 +84,12 @@ for (const [width, dark] of [[375, false], [1280, true]]) {
       expect((await button.boundingBox()).height).toBe(48)
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await page.screenshot({ path: `tests/ci/results/payment-result-${width}.png`, fullPage: true })
+    for (const [label, amount] of [['Service price', '90,000'], ['Discount', '9,200'], ['Reward points applied', '800']]) {
+      await expect(page.getByText(label, { exact: true }).locator('..')).toContainText(amount)
+    }
+    await expect(page.getByText('Total outstanding', { exact: true })).toHaveCount(1)
+    await expect(page.getByText('Service amount', { exact: true })).toHaveCount(0)
+    await expect(page.getByText(/800 points/)).toHaveCount(0)
   })
 }
 for (const paymentMethod of [2, 3]) {
