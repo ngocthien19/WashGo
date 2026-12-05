@@ -51,6 +51,7 @@ export default function OrderLocker({ locker, box, onLocker, onBox }) {
     <div className="space-y-6">
       <CatalogToolbar
         showLabel
+        className="md:items-end"
         suggestionType="locker"
         suggestionFilter={position || {}}
         keyword={query.keyword}

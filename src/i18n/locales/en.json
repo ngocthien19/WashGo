@@ -1,4 +1,17 @@
 {
+  "orderPriceBreakdown": {
+    "title": "Order price breakdown",
+    "service": "Service price",
+    "surcharge": "Weight surcharge",
+    "storage": "Storage fee",
+    "totalWithStorage": "Total outstanding",
+    "discount": "Discount",
+    "points": "Reward points applied",
+    "estimatedTotal": "Estimated total",
+    "total": "Total outstanding",
+    "estimateNotice": "Estimated amount; subject to change when pricing is confirmed.",
+    "pointsUnknown": "The applied points are awaiting confirmation. The total after points cannot be confirmed yet."
+  },
   "paymentReturn": {
     "waiting": "WashGo is waiting for payment confirmation. We will refresh the order status automatically for a short time. If you have already paid, check the payment below.",
     "checking": "The server is verifying the existing payment. Please wait; do not pay again.",

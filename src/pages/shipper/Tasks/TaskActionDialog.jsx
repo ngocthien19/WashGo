@@ -1,7 +1,8 @@
-import { USER_ROLES, DELIVERY_TASK_TYPES } from '~/utils/config/constants'
+import { USER_ROLES, DELIVERY_TASK_TYPES, SHIPPER_ROUTES } from '~/utils/config/constants'
 import RequiredMark from '~/components/ui/RequiredMark'
 import StorageOrderPanel from '~/components/storage/StorageOrderPanel'
 import { useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useTranslation } from 'react-i18next'
@@ -20,6 +21,7 @@ import { credentialSchema, matchesTaskQr, taskSnapshot, canCompleteTask } from '
 
 function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown }) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const type = order.assignedTaskType
   const Icon = type === DELIVERY_TASK_TYPES.COLLECT ? PackageOpen : Truck
   const { register, handleSubmit, control, setValue, resetField, clearErrors, formState: { errors } } = useForm({ resolver: yupResolver(credentialSchema), defaultValues: { mode: 'pin', pinCode: '', qrCode: '', confirmed: false } })
@@ -35,6 +37,7 @@ function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown 
     lock.current = true; setPending(true)
     try {
       const result = await shipperTaskApi.check(order); onSaved(result)
+      navigate(SHIPPER_ROUTES.HISTORY, { replace: true })
     } catch (failure) {
       setError(getApiError(failure))
     } finally {
@@ -66,6 +69,7 @@ function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown 
       resetField('pinCode'); setValue('qrCode', '')
       notify.success(type === DELIVERY_TASK_TYPES.COLLECT ? 'shipper.tasks.collectSaved' : 'shipper.tasks.returnSaved', { box: result.boxNumber || '—' })
       onSaved(result)
+      navigate(SHIPPER_ROUTES.HISTORY, { replace: true })
     } catch (failure) {
       const unknown = writing && (failure.uncertain || !failure.response || failure.response.status >= 500)
       setError(unknown ? 'shipper.tasks.unknown' : getApiError(failure))

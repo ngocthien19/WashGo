@@ -266,7 +266,12 @@ export default function OrderDetailPage() {
                       icon={ReceiptText}
                       title={t('orderPaymentOverview.title')}
                     >
-                      {value ? <OrderPaymentOverviewContent value={value} /> : feedback}
+                      {value ? (
+                        <OrderPaymentOverviewContent
+                          value={value}
+                          order={order}
+                        />
+                      ) : feedback}
                     </Panel>
                     {value && <OrderCommission finance={value.merchantFinance} />}
                   </>

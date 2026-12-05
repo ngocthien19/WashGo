@@ -7,6 +7,26 @@ import { merchantSession } from '../helpers/merchantSession'
 const id = '11111111-1111-4111-8111-111111111111'
 const shipperId = '22222222-2222-4222-8222-222222222222'
 
+test('Merchant sees the provisional service price and voucher discount on mobile dark', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  const state = await setup(page, { dark: true })
+  Object.assign(state.order, { totalAmount: 80000, discountAmount: 5600, finalAmount: 74400 })
+  state.overview = paymentOverviewFixture(id, { serviceValueBeforePoints: 74400, servicePricingState: 'Provisional', heldPointsApplicable: 0, points: { held: 0, redeemed: 0, pendingReturn: 0, returned: 0, rewardsReversed: 0, netRedeemed: 0 }, sessions: [], currentSessionId: null })
+  state.overview.obligations = state.overview.obligations.map(row => ({ ...row, applicability: 'NotYetPayable', due: 0, paid: 0, outstanding: 0 }))
+  Object.assign(state.overview.totals, { grossOutstanding: 0, cashOutstandingAfterPoints: 0, cashPaid: 0, cashTargetTotal: 0 })
+  await page.goto(`/merchant/orders/${id}`)
+  const breakdown = page.getByRole('region', { name: 'Order price breakdown', exact: true })
+  await expect(breakdown.getByText('Estimated total', { exact: true }).locator('..')).toContainText('74,400', { timeout: 20000 })
+  await expect(breakdown.getByText('Service price', { exact: true }).locator('..')).toContainText('80,000')
+  await expect(breakdown.getByText('Discount', { exact: true }).locator('..')).toContainText('5,600')
+  await expect(breakdown.getByText(/Estimated amount; subject to change/)).toBeVisible()
+  await expect(breakdown.getByText('Reward points applied', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Total outstanding', { exact: true })).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  expect(state.calls.some(path => path.startsWith('/payment/'))).toBe(false)
+  expect(state.writes).toHaveLength(0)
+})
+
 test('Merchant payment overview uses staff points and totals on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const state = await setup(page, { status: 8 })
@@ -19,8 +39,8 @@ test('Merchant payment overview uses staff points and totals on mobile', async (
   })
   await page.goto(`/merchant/orders/${id}`)
   const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Payment summary', exact: true }) })
-  await expect(panel.getByText('Service amount')).toBeVisible({ timeout: 20000 })
-  await expect(panel.getByText('Points used (800 points)')).toBeVisible()
+  await expect(panel.getByText('Service price')).toBeVisible({ timeout: 20000 })
+  await expect(panel.getByText('Reward points applied', { exact: true })).toBeVisible()
   await expect(panel.getByText('Total outstanding', { exact: true }).locator('..')).toContainText('239,200')
   await expect(panel.getByText(/Paid:/)).toContainText('239,200')
   expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)

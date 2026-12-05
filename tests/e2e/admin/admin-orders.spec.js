@@ -3,6 +3,24 @@ import { expectQuietDismissal } from '../helpers/modalDismissal'
 import { expect, test } from '@playwright/test'
 import { setupAdminOrders, orderId, merchantId, serviceId } from '../helpers/adminOrderSession'
 
+test('Admin sees the provisional service price and voucher discount before payment is due', async ({ page }) => {
+  const state = await setupAdminOrders(page, { status: 1 })
+  Object.assign(state.orders[0], { totalAmount: 80000, discountAmount: 5600, finalAmount: 74400, actualWeightKg: null })
+  state.overview = paymentOverviewFixture(orderId, { serviceValueBeforePoints: 74400, servicePricingState: 'Provisional', heldPointsApplicable: 0, points: { held: 0, redeemed: 0, pendingReturn: 0, returned: 0, rewardsReversed: 0, netRedeemed: 0 }, sessions: [], currentSessionId: null })
+  state.overview.obligations = state.overview.obligations.map(row => ({ ...row, applicability: 'NotYetPayable', due: 0, paid: 0, outstanding: 0 }))
+  Object.assign(state.overview.totals, { grossOutstanding: 0, cashOutstandingAfterPoints: 0, cashPaid: 0, cashTargetTotal: 0 })
+  await page.goto(`/admin/orders/${orderId}`)
+  const breakdown = page.getByRole('region', { name: 'Order price breakdown', exact: true })
+  await expect(breakdown.getByText('Estimated total', { exact: true }).locator('..')).toContainText('74,400', { timeout: 20000 })
+  await expect(breakdown.getByText('Service price', { exact: true }).locator('..')).toContainText('80,000')
+  await expect(breakdown.getByText('Discount', { exact: true }).locator('..')).toContainText('5,600')
+  await expect(breakdown.getByText(/Estimated amount; subject to change/)).toBeVisible()
+  await expect(breakdown.getByText('Reward points applied', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Total outstanding', { exact: true })).toHaveCount(0)
+  expect(state.calls.some(call => call.path.startsWith('/payment/'))).toBe(false)
+  expect(state.writes).toHaveLength(0)
+})
+
 test('Admin payment overview refreshes points and total with an unchanged order revision', async ({ page }) => {
   const state = await setupAdminOrders(page, { status: 8, merchant: true })
   state.overview = paymentOverviewFixture(orderId)
@@ -14,8 +32,8 @@ test('Admin payment overview refreshes points and total with an unchanged order 
   })
   await page.goto(`/admin/orders/${orderId}`)
   const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Payment summary', exact: true }) })
-  await expect(panel.getByText('Service amount')).toBeVisible({ timeout: 20000 })
-  await expect(panel.getByText('Points used (800 points)')).toBeVisible()
+  await expect(panel.getByText('Service price')).toBeVisible({ timeout: 20000 })
+  await expect(panel.getByText('Reward points applied', { exact: true })).toBeVisible()
   await expect(panel.getByText('Total outstanding', { exact: true }).locator('..')).toContainText('239,200')
   Object.assign(state.overview.totals, { dataStatus: 'Partial', cashOutstandingAfterPoints: 240000, cashTargetTotal: 240000 })
   state.overview.heldPointsApplicable = 0
@@ -40,10 +58,10 @@ test('staff overview access failure can retry without using Customer payment API
   await page.goto(`/admin/orders/${orderId}`)
   const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Payment summary', exact: true }) })
   await expect(panel.getByRole('alert')).toBeVisible({ timeout: 20000 })
-  await expect(panel.getByText('Points used (800 points)')).toHaveCount(0)
+  await expect(panel.getByText('Reward points applied', { exact: true })).toHaveCount(0)
   state.overviewError = 0
   await panel.getByRole('button', { name: 'Try again', exact: true }).click()
-  await expect(panel.getByText('Points used (800 points)')).toBeVisible()
+  await expect(panel.getByText('Reward points applied', { exact: true })).toBeVisible()
   expect(state.calls.some(call => call.path.startsWith('/payment/'))).toBe(false)
   expect(state.writes).toHaveLength(0)
 })

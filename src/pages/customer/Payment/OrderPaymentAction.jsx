@@ -8,6 +8,8 @@ import { Button } from '~/components/ui/button'
 import { formatCurrency } from '~/utils/format/formats'
 import { orderPaymentAmounts } from './combinedPaymentModel'
 import PaymentSummary from './PaymentSummary'
+import OrderPriceBreakdown from './OrderPriceBreakdown'
+import { ORDER_STATUSES } from '~/utils/config/constants'
 const PaymentDialog = lazy(() => import('./PaymentDialog'))
 
 export default function OrderPaymentAction({ order, onUpdated, autoOpen = false, onClose, compact = false, initialMethod, secondaryAction }) {
@@ -18,6 +20,9 @@ export default function OrderPaymentAction({ order, onUpdated, autoOpen = false,
   const resource = useCatalogResource(useCallback(signal => customerPaymentApi.getSummary(order.id, 0, signal), [order.id]), `${order.revision}:${liveRevision}`, true)
   const summary = resource.data
   const amounts = summary ? orderPaymentAmounts(summary) : null
+  const showBalance = !compact && summary && (summary.settled || summary.obligations.some(row => row.due > 0 || row.paid > 0 || row.outstanding > 0) || summary.quote.activeSession)
+  const showPriceBreakdown = order.status !== ORDER_STATUSES.CANCELLED
+    && [order.totalAmount, order.discountAmount, order.finalAmount].every(value => Number.isFinite(value) && value >= 0)
   const close = () => {
     setOpen(false); resource.retry(); onClose?.()
   }
@@ -26,10 +31,23 @@ export default function OrderPaymentAction({ order, onUpdated, autoOpen = false,
       {resource.error || resource.loading && !summary ? <ResourceFeedback {...resource} /> : summary && (
         <>
           {!compact ? (
-            <PaymentSummary
-              summary={summary}
-              amounts={amounts.pointsToRedeem > 0 ? amounts : undefined}
-            />
+            <>
+              {showPriceBreakdown && (
+                <OrderPriceBreakdown
+                  order={order}
+                  paymentSnapshot={summary}
+                  showTotal={!showBalance}
+                />
+              )}
+              {showBalance && (
+                <PaymentSummary
+                  summary={summary}
+                  amounts={amounts.pointsToRedeem > 0 ? amounts : undefined}
+                  hideServiceLine={showPriceBreakdown}
+                  hidePointsLine={showPriceBreakdown}
+                />
+              )}
+            </>
           ) : (
             <>
               <p className="text-sm text-muted-foreground">
@@ -40,7 +58,7 @@ export default function OrderPaymentAction({ order, onUpdated, autoOpen = false,
               </p>
             </>
           )}
-          {!compact && summary.outstanding === 0 && (
+          {!compact && summary.outstanding === 0 && (summary.settled || !showPriceBreakdown) && (
             <p className="text-sm text-muted-foreground">
               {t(summary.settled ? 'combined.settled' : 'combined.notDue')}
             </p>

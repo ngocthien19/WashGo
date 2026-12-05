@@ -8,6 +8,20 @@ beforeEach(async () => {
   await i18n.changeLanguage('en')
 })
 
+it('keeps fees and paid progress when the service price is already shown in the order breakdown', () => {
+  render(<PaymentSummary
+    hideServiceLine
+    hidePointsLine
+    amounts={{ pointsToRedeem: 100, cashAmount: 44900 }}
+    summary={{ outstanding: 45000, obligations: [{ purpose: 1, due: 80000, paid: 40000, outstanding: 40000 }, { purpose: 2, due: 5000, paid: 0, outstanding: 5000 }] }}
+  />)
+  expect(screen.queryByText('Service amount', { exact: true })).not.toBeInTheDocument()
+  expect(screen.getByText('Total outstanding', { exact: true }).closest('div')).toHaveTextContent(formatCurrency(44900))
+  expect(screen.getByText(/^Paid:/)).toHaveTextContent(`${formatCurrency(40000)} / ${formatCurrency(84900)}`)
+  expect(screen.queryByText(/Reward points used/)).not.toBeInTheDocument()
+  expect(screen.getByText(formatCurrency(5000))).toBeVisible()
+})
+
 it.each([false, true])('deducts points from paid progress with checkout=%s', checkout => {
   const summary = {
     outstanding: 240000,

@@ -380,7 +380,12 @@ export default function OrderDetailPage() {
                       title={t('orderPaymentOverview.title')}
                       icon={Wallet}
                     >
-                      {value ? <OrderPaymentOverviewContent value={value} /> : feedback}
+                      {value ? (
+                        <OrderPaymentOverviewContent
+                          value={value}
+                          order={order}
+                        />
+                      ) : feedback}
                     </Panel>
                     {value && <OrderCommission finance={value.merchantFinance} />}
                   </>

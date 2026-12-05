@@ -1,6 +1,6 @@
 import StorageOrderPanel from '~/components/storage/StorageOrderPanel'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useOutletContext, useParams } from 'react-router-dom'
+import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, RefreshCw, PackageOpen, Truck, MapPin, Clock, Store, Package, Info, Mail, Phone } from 'lucide-react'
 import ResourceThumbnail from '~/components/ResourceThumbnail/ResourceThumbnail'
@@ -24,6 +24,7 @@ import TaskMapDialog from './TaskMapDialog'
 
 function Details({ id }) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const { profile } = useOutletContext()
   const [acting, setActing] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
@@ -42,6 +43,7 @@ function Details({ id }) {
   const check = async () => {
     try {
       const value = await shipperTaskApi.check(order); setResult({ ...value, type }); setUnknown(false); resource.retry(); profile.retry()
+      navigate(SHIPPER_ROUTES.HISTORY, { replace: true })
     } catch {
       setUnknown(true)
     }
