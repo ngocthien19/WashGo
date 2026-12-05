@@ -9,7 +9,7 @@ import { formatCurrency } from '~/utils/format/formats'
 import { orderPaymentAmounts } from './combinedPaymentModel'
 import PaymentSummary from './PaymentSummary'
 import OrderPriceBreakdown from './OrderPriceBreakdown'
-import { ORDER_STATUSES } from '~/utils/config/constants'
+import { ORDER_STATUSES, PAYMENT_STATUSES } from '~/utils/config/constants'
 const PaymentDialog = lazy(() => import('./PaymentDialog'))
 
 export default function OrderPaymentAction({ order, onUpdated, autoOpen = false, onClose, compact = false, initialMethod, secondaryAction }) {
@@ -24,6 +24,10 @@ export default function OrderPaymentAction({ order, onUpdated, autoOpen = false,
   const showBalance = !compact && summary && (summary.settled || summary.obligations.some(row => row.due > 0 || row.paid > 0 || row.outstanding > 0) || summary.quote.activeSession)
   const showPriceBreakdown = order.status !== ORDER_STATUSES.CANCELLED
     && [order.totalAmount, order.discountAmount, order.finalAmount].every(value => Number.isFinite(value) && value >= 0)
+  const showEstimate = compact && showPriceBreakdown && summary && !summary.settled && !order.actualsConfirmedAt
+    && ![PAYMENT_STATUSES.PAID, PAYMENT_STATUSES.REFUNDED].includes(order.paymentStatus)
+    && !summary.requiresReconciliation && summary.outstanding === 0 && !summary.quote.activeSession
+    && !summary.obligations?.some(row => row.due > 0 || row.paid > 0 || row.outstanding > 0)
   const close = () => {
     setOpen(false); resource.retry(); onClose?.()
   }
@@ -52,10 +56,10 @@ export default function OrderPaymentAction({ order, onUpdated, autoOpen = false,
           ) : (
             <>
               <p className="text-sm text-muted-foreground">
-                {t('combined.total')}
+                {t(showEstimate ? 'orderPriceBreakdown.estimatedTotal' : 'combined.total')}
               </p>
               <p className="text-lg font-semibold tabular-nums text-primary">
-                {formatCurrency(amounts.cashAmount)}
+                {formatCurrency(showEstimate ? order.finalAmount : amounts.cashAmount)}
               </p>
             </>
           )}

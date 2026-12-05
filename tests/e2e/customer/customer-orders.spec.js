@@ -222,6 +222,32 @@ async function setup(page, options = {}) {
 }
 
 for (const dark of [false, true]) {
+  test(`order cards show an estimate before collection is due, then the actual balance (dark=${dark})`, async ({ page }) => {
+    const state = await setup(page, { dark })
+    await page.setViewportSize({ width: dark ? 390 : 1440, height: 1000 })
+    Object.assign(state.order, { revision: 1, totalAmount: 80000, discountAmount: 5600, finalAmount: 74400 })
+    await page.goto('/orders')
+    const card = page.getByRole('article').filter({ hasText: state.order.orderCode })
+    await expect(card.getByText('Estimated total', { exact: true })).toBeVisible()
+    await expect(card.getByText('Estimated total', { exact: true }).locator('..')).toContainText(/74[.,]400/)
+    await expect(card.getByText('Total outstanding', { exact: true })).toHaveCount(0)
+    await expect(card.getByRole('button', { name: 'Pay now', exact: true })).toHaveCount(0)
+    await expect(card.getByRole('button', { name: 'Details', exact: true })).toBeVisible()
+    Object.assign(state.order, { revision: 2, status: 8, totalAmount: 100000, discountAmount: 7000, finalAmount: 93000, actualsConfirmedAt: '2026-12-05T08:00:00Z' })
+    await page.reload()
+    await expect(card.getByText('Estimated total', { exact: true })).toHaveCount(0)
+    await expect(card.getByText('Total outstanding', { exact: true }).locator('..')).toContainText(/93[.,]000/)
+    await expect(card.getByRole('button', { name: 'Pay now', exact: true })).toBeEnabled()
+    Object.assign(state.order, { revision: 3, status: 9, paymentStatus: 2 })
+    await page.reload()
+    await expect(card.getByText('Total outstanding', { exact: true }).locator('..').getByText(/^(?:₫\s*0|0\s*₫)$/)).toBeVisible()
+    await expect(card.getByText('Estimated total', { exact: true })).toHaveCount(0)
+    await expect(card.getByRole('button', { name: 'Pay now', exact: true })).toHaveCount(0)
+    expect(state.staffOverviewCalls).toBe(0)
+    expect(state.feeCalls).toHaveLength(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+
   test(`order pricing shows the initial estimate and refreshes confirmed discounts and points (dark=${dark})`, async ({ page }) => {
     const state = await setup(page, { dark })
     await page.setViewportSize({ width: dark ? 390 : 1440, height: 1000 })
