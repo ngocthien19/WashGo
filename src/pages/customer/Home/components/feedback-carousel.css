@@ -1,11 +1,12 @@
 .feedback-carousel-track {
   position: relative;
   min-width: 0;
+  /* Reserve room for the four-line preview, photos and date on narrow screens. */
+  height: 36rem;
   list-style: none;
   margin: 0;
   padding: 1rem 0;
   perspective: 1200px;
-  transition: height .45s ease;
 }
 .feedback-carousel-card {
   position: absolute;
@@ -29,6 +30,7 @@
   visibility: hidden;
 }
 @media (min-width: 640px) {
+  .feedback-carousel-track { height: 34rem; }
   .feedback-carousel-card { width: min(56%, 32rem); }
 }
 @media (prefers-reduced-motion: reduce) {

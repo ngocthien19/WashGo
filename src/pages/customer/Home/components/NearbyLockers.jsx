@@ -60,6 +60,7 @@ export default function NearbyLockers() {
         ) : (
           <LockerResults
             animate
+            scrollList={false}
             lockers={lockers}
           />
         )}

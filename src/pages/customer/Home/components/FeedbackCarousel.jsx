@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '~/components/ui/button'
@@ -7,24 +7,11 @@ import './feedback-carousel.css'
 
 export default function FeedbackCarousel({ rows }) {
   const { t } = useTranslation()
-  const ref = useRef(null)
   const [selected, setSelected] = useState(0)
-  const [height, setHeight] = useState(320)
   const active = selected % rows.length
-
-  useLayoutEffect(() => {
-    const card = ref.current?.querySelector('[data-active="true"]')
-    if (!card) {
-      return
-    }
-    const observer = new ResizeObserver(() => setHeight(card.offsetHeight + 48))
-    observer.observe(card)
-    return () => observer.disconnect()
-  }, [active, rows])
 
   return (
     <div
-      ref={ref}
       role="region"
       aria-label={t('customerReviews.carousel')}
     >
@@ -32,7 +19,6 @@ export default function FeedbackCarousel({ rows }) {
         <ul
           className="feedback-carousel-track"
           aria-live="polite"
-          style={{ height }}
         >
           {rows.map((row, index) => {
             let offset = (index - active + rows.length) % rows.length

@@ -405,6 +405,48 @@ test('Home locker map and list remain usable after their slide-in animation', as
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280)
 })
 
+test('Home fits all three locker cards beside the map without an inner scrollbar', async ({ page }) => {
+  await setup(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const lockers = Array.from({ length: 4 }, (_, index) => ({
+    ...locker, id: `home-locker-${index}`, name: `WashGo locker ${index + 1} - Central collection and return station`,
+    address: '123 Riverside Street, Central residential neighbourhood, Ho Chi Minh City',
+    latitude: 10.7769 + index * .01, longitude: 106.7009 + index * .01
+  }))
+  await page.route(/\/api\/customer\/lockers(?:\?|$)/, route => route.fulfill({ json: {
+    succeeded: true, currentPage: 1, totalPages: 1, total: lockers.length, list: lockers
+  } }))
+  await page.route(/https:\/\/[^/]*tile\.openstreetmap\.org\//, route => route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMC/wCfyO0AAAAASUVORK5CYII=', 'base64') }))
+  await page.goto('/')
+  const section = page.locator('#lockers')
+  const cards = section.locator('article')
+  await expect(cards).toHaveCount(3)
+  const map = section.getByRole('region', { name: 'Locker location map', exact: true })
+  for (const width of [390, 1024, 1280, 1600]) {
+    await page.setViewportSize({ width, height: 1000 })
+    await cards.last().scrollIntoViewIfNeeded()
+    const geometry = await cards.last().evaluate(card => {
+      const list = card.parentElement.parentElement
+      const box = list.getBoundingClientRect()
+      const map = card.closest('section').querySelector('[role="region"]').getBoundingClientRect()
+      return { scrolls: list.scrollHeight > list.clientHeight + 1, overflow: getComputedStyle(list).overflowY, bottom: card.getBoundingClientRect().bottom, listBottom: box.bottom, listHeight: box.height, mapHeight: map.height }
+    })
+    expect(geometry.scrolls).toBe(false)
+    expect(['auto', 'scroll']).not.toContain(geometry.overflow)
+    expect(geometry.bottom).toBeLessThanOrEqual(geometry.listBottom + 1)
+    if (width >= 1024) {
+      expect(geometry.mapHeight).toBeCloseTo(geometry.listHeight, 0)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  await cards.last().getByRole('button', { name: 'Show on map', exact: true }).click()
+  await expect(map.getByRole('status')).toContainText(lockers[2].name)
+  await expect(cards.last().getByRole('button', { name: 'Show on map', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await section.getByRole('button', { name: 'View all', exact: true }).click()
+  await expect(page).toHaveURL('/lockers')
+  await expect(page.locator('article')).toHaveCount(4)
+})
+
 test('service and locker images and names open details on Home and catalog pages', async ({ page }) => {
   await setup(page)
   await page.emulateMedia({ reducedMotion: 'reduce' })

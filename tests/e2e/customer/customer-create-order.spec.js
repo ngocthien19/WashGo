@@ -239,6 +239,40 @@ async function chooseLocker(page) {
   await expect(page.getByRole('button', { name: 'Confirm order', exact: true })).toBeEnabled()
 }
 
+test('locker selection map fits the full card list and pagination without an inner scroll', async ({ page }) => {
+  const state = await setup(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const lockers = [locker, ...Array.from({ length: 3 }, (_, index) => ({
+    ...locker, id: `other-locker-${index}`, name: `WashGo collection station ${index + 2}`,
+    address: '123 Riverside Street, Central residential neighbourhood, Ho Chi Minh City',
+    latitude: locker.latitude + (index + 1) * .01, longitude: locker.longitude + (index + 1) * .01
+  }))]
+  await page.route(/\/api\/customer\/lockers(?:\?|$)/, route => route.fulfill({ json: paged(lockers) }))
+  await page.getByRole('button', { name: 'Select Everyday wash', exact: true }).click()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  const map = page.getByRole('region', { name: 'Locker location map', exact: true })
+  const list = page.locator('[data-pagination-scope]').filter({ has: page.getByRole('button', { name: /^Ben Thanh Locker/ }) })
+  await expect(list.locator('button[aria-pressed]')).toHaveCount(4)
+  for (const width of [390, 1024, 1280, 1600]) {
+    await page.setViewportSize({ width, height: 1000 })
+    const listBox = await list.boundingBox()
+    const mapBox = await map.boundingBox()
+    expect(await list.evaluate(node => node.scrollHeight <= node.clientHeight + 1)).toBe(true)
+    if (width >= 1024) {
+      expect(mapBox.height).toBeCloseTo(listBox.height, 0)
+      expect(mapBox.y).toBeCloseTo(listBox.y, 0)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  await page.getByRole('button', { name: /^Ben Thanh Locker/ }).click()
+  await expect(map.getByRole('status')).toContainText(locker.name)
+  await expect.poll(async () => Math.abs((await map.boundingBox()).height - (await list.boundingBox()).height)).toBeLessThan(1)
+  await page.getByRole('button', { name: 'Compartment 1 Standard', exact: true }).click()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Confirm order', exact: true })).toBeEnabled()
+  expect(state.creates).toHaveLength(0)
+})
+
 test('mixed services, server voucher and confirmation work with language switching', async ({ page }) => {
   const state = await setup(page)
   await page.getByRole('button', { name: 'Select Shirt ironing', exact: true }).click()

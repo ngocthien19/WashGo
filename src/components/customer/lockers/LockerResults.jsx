@@ -12,12 +12,13 @@ import { UI_MOTION } from '~/utils/config/constants'
 import LockerMap from './LockerMap'
 import LockerDetails from './LockerDetails'
 
-export default function LockerResults({ lockers, position, animate = false, showMap = true }) {
+export default function LockerResults({ lockers, position, animate = false, showMap = true, scrollList = true }) {
   const { t } = useTranslation()
   const [selectedId, setSelectedId] = useState(null)
   const [detailId, setDetailId] = useState(null)
   const [selectionVersion, setSelectionVersion] = useState(0)
   const mapRef = useRef(null)
+  const fitMapToList = showMap && !scrollList
   const selectLocker = (id, scroll = false) => {
     setSelectedId(id)
     setSelectionVersion((version) => version + 1)
@@ -27,15 +28,16 @@ export default function LockerResults({ lockers, position, animate = false, show
   }
   return (
     <>
-      <div className={showMap ? 'grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]' : 'min-w-0'}>
+      <div className={showMap ? cn('grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]', fitMapToList && 'lg:items-stretch') : 'min-w-0'}>
         {showMap && (
           <div
             ref={mapRef}
-            className="min-w-0 scroll-mt-[var(--customer-header-offset)]"
+            className={cn('min-w-0 scroll-mt-[var(--customer-header-offset)]', fitMapToList && 'relative lg:min-h-[32rem]')}
           >
             <ScrollAccent
               direction="left"
               disabled={!animate}
+              className={fitMapToList ? 'lg:absolute lg:inset-0' : undefined}
             >
               <LockerMap
                 lockers={lockers}
@@ -43,6 +45,7 @@ export default function LockerResults({ lockers, position, animate = false, show
                 selectionVersion={selectionVersion}
                 position={position}
                 onSelect={selectLocker}
+                fillHeight={fitMapToList}
               />
             </ScrollAccent>
           </div>
@@ -52,7 +55,7 @@ export default function LockerResults({ lockers, position, animate = false, show
           disabled={!animate}
           className="min-w-0"
         >
-          <div className={showMap ? 'space-y-3 lg:max-h-[32rem] lg:overflow-y-auto lg:pr-1' : 'grid gap-3 sm:grid-cols-2'}>
+          <div className={showMap ? cn('space-y-3', scrollList && 'lg:max-h-[32rem] lg:overflow-y-auto lg:pr-1') : 'grid gap-3 sm:grid-cols-2'}>
             {lockers.map((locker, index) => {
               const distance = hasCoordinates(position)
                 ? formatDistance(locker.distanceKm ?? getDistanceKm(position, locker)) : ''

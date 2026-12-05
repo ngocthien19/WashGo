@@ -12,6 +12,7 @@ import markerShadowUrl from 'leaflet/dist/images/marker-shadow.png'
 import 'leaflet/dist/leaflet.css'
 import { LOCKER_MAP, TEXT_LINK_STYLES } from '~/utils/config/constants'
 import { formatLockerAddress, getLockerMapLink, hasCoordinates } from '~/utils/format/formats'
+import { cn } from '~/lib/utils'
 
 const markerIcon = new Icon({
   iconUrl: markerUrl,
@@ -144,7 +145,7 @@ function MapViewport({ lockers, selectedId, selectionVersion, position, fitPosit
   return null
 }
 
-export default function LockerMap({ lockers, selectedId, selectionVersion = 0, onSelect, position, showAvailability = true, fitPosition = false, heightClassName = 'h-96 lg:h-[32rem]', openSelectedPopup = true }) {
+export default function LockerMap({ lockers, selectedId, selectionVersion = 0, onSelect, position, showAvailability = true, fitPosition = false, heightClassName = 'h-96 lg:h-[32rem]', openSelectedPopup = true, fillHeight = false }) {
   const { t } = useTranslation()
   const [tileError, setTileError] = useState(false)
   const [tileAttempt, setTileAttempt] = useState(0)
@@ -163,7 +164,7 @@ export default function LockerMap({ lockers, selectedId, selectionVersion = 0, o
   }, [tileAttempt])
   if (!points.length && !userPosition) {
     return (
-      <div className="grid h-96 place-items-center rounded-2xl border border-dashed border-border bg-card p-8 text-center text-muted-foreground">
+      <div className={cn('grid h-96 place-items-center rounded-2xl border border-dashed border-border bg-card p-8 text-center text-muted-foreground', fillHeight && 'lg:h-full')}>
         <div>
           <MapPin className="mx-auto mb-3 size-8 text-primary" />
           {t('customer.lockerCoordinatesAreNotAvailableYet')}
@@ -175,7 +176,7 @@ export default function LockerMap({ lockers, selectedId, selectionVersion = 0, o
     <div
       role="region"
       aria-label={t('customer.lockerLocationMap')}
-      className="relative isolate overflow-hidden rounded-2xl border border-border bg-muted"
+      className={cn('relative isolate overflow-hidden rounded-2xl border border-border bg-muted', fillHeight && 'lg:flex lg:h-full lg:flex-col')}
     >
       <MapContainer
         center={[(points[0] || userPosition).latitude, (points[0] || userPosition).longitude]}
@@ -183,7 +184,7 @@ export default function LockerMap({ lockers, selectedId, selectionVersion = 0, o
         maxZoom={LOCKER_MAP.MAX_ZOOM}
         scrollWheelZoom
         zoomControl={false}
-        className={`z-0 w-full text-foreground ${heightClassName}`}
+        className={cn('z-0 w-full text-foreground', heightClassName, fillHeight && 'lg:h-auto lg:min-h-0 lg:flex-1')}
       >
         <TileLayer
           key={tileAttempt}
