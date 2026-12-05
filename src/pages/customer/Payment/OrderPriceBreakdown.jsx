@@ -26,7 +26,7 @@ export function OrderPriceBreakdownContent({ order, paymentSnapshot, receipt, sh
   )
 }
 
-export default function OrderPriceBreakdown({ order, paymentSnapshot, showTotal = true }) {
+export default function OrderPriceBreakdown({ order, paymentSnapshot, showTotal = true, children }) {
   // The payment-overview endpoint is staff-only. Customer prices come from the
   // scoped order/summary; paid points come from the customer's own receipt.
   const paid = order.paymentStatus === PAYMENT_STATUSES.PAID
@@ -41,6 +41,7 @@ export default function OrderPriceBreakdown({ order, paymentSnapshot, showTotal 
         showTotal={showTotal}
       />
       {paid && resource.error && <ResourceFeedback {...resource} />}
+      {children?.(resource.data)}
     </>
   )
 }

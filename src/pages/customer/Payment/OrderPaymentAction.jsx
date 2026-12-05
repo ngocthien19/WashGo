@@ -31,27 +31,30 @@ export default function OrderPaymentAction({ order, onUpdated, autoOpen = false,
   const close = () => {
     setOpen(false); resource.retry(); onClose?.()
   }
+  const balance = receipt => showBalance && (
+    <PaymentSummary
+      summary={summary}
+      amounts={amounts.pointsToRedeem > 0 ? amounts : undefined}
+      hideServiceLine={showPriceBreakdown}
+      hidePointsLine={showPriceBreakdown}
+      paidPoints={order.paymentStatus === PAYMENT_STATUSES.PAID ? receipt?.redeemedPoints ?? null : 0}
+    />
+  )
   return (
     <div className={compact ? 'min-w-0 space-y-3' : 'space-y-5'}>
       {resource.error || resource.loading && !summary ? <ResourceFeedback {...resource} /> : summary && (
         <>
           {!compact ? (
             <>
-              {showPriceBreakdown && (
+              {showPriceBreakdown ? (
                 <OrderPriceBreakdown
                   order={order}
                   paymentSnapshot={summary}
                   showTotal={!showBalance}
-                />
-              )}
-              {showBalance && (
-                <PaymentSummary
-                  summary={summary}
-                  amounts={amounts.pointsToRedeem > 0 ? amounts : undefined}
-                  hideServiceLine={showPriceBreakdown}
-                  hidePointsLine={showPriceBreakdown}
-                />
-              )}
+                >
+                  {balance}
+                </OrderPriceBreakdown>
+              ) : balance()}
             </>
           ) : (
             <>

@@ -50,7 +50,11 @@ async function setup(page, options = {}) {
     if (path === `/payment/orders/${id}/summary`) {
       const due = state.order.status === 99 ? state.order.cancellationFeeOutstanding || 0 : [8, 13].includes(state.order.status) && state.order.paymentStatus !== 2 ? state.order.finalAmount : 0
       const purpose = state.order.status === 99 ? 3 : 1
-      return route.fulfill({ json: envelope({ orderId: id, orderCode: state.order.orderCode, currency: 'VND', outstanding: due, settled: due === 0 && state.order.paymentStatus === 2, canRequestStorageReturn: false, obligations: due ? [{ purpose, due, paid: 0, outstanding: due }] : [], quote: { orderId: id, purpose: 4, pointsToRedeem: 0, maximumPoints: 0, cashAmount: due, quoteToken: 'combined-token', activeSession: state.paymentSession || null, canCreate: due >= 1000 && !state.paymentSession, message: due > 0 && due < 1000 ? 'No online method supports this amount' : null, methods: [{ paymentMethod: 2, enabled: due >= 10000 }, { paymentMethod: 3, enabled: due >= 1000 }] } }) })
+      const obligations = due ? [{ purpose, due, paid: 0, outstanding: due }] : []
+      if (state.order.paymentStatus === 2 && state.order.status !== 99) {
+        obligations.push({ purpose: 1, due: state.order.finalAmount, paid: state.order.finalAmount, outstanding: 0 })
+      }
+      return route.fulfill({ json: envelope({ orderId: id, orderCode: state.order.orderCode, currency: 'VND', outstanding: due, settled: due === 0 && state.order.paymentStatus === 2, canRequestStorageReturn: false, obligations, quote: { orderId: id, purpose: 4, pointsToRedeem: 0, maximumPoints: 0, cashAmount: due, quoteToken: 'combined-token', activeSession: state.paymentSession || null, canCreate: due >= 1000 && !state.paymentSession, message: due > 0 && due < 1000 ? 'No online method supports this amount' : null, methods: [{ paymentMethod: 2, enabled: due >= 10000 }, { paymentMethod: 3, enabled: due >= 1000 }] } }) })
     }
     if (path === `/payment/orders/${id}/checkout`) {
       const body = request.postDataJSON(); state.feeCalls.push(body)
@@ -102,10 +106,14 @@ async function setup(page, options = {}) {
     }
     if (path === `/wash-order/${id}/receipt`) {
       state.receiptReads++
+      if (state.receiptError) {
+        return route.fulfill({ status: 503, json: { succeeded: false } })
+      }
       if (state.order.paymentStatus !== 2) {
         return route.fulfill({ status: 400, json: { succeeded: false, message: 'customer.orders.receipt.unavailable' } })
       }
-      return route.fulfill({ json: envelope({ receiptNumber: 'WG-RC-0001', issuedAt: '2026-11-06T10:00:00Z', orderId: id, orderCode: state.order.orderCode, seller: { name: 'WashGo Store' }, buyer: { name: 'Alex Nguyen' }, lines: state.order.items.map((item) => ({ description: item.serviceName, quantity: item.quantity, amount: item.subTotal })), fees: [], payments: [{ method: 2, purpose: 1, amount: 80000, paidAt: '2026-11-06T10:00:00Z' }], servicesAmount: 80000, discountAmount: 0, weightSurchargeAmount: 0, totalPaid: 80000, redeemedPoints: state.receiptPoints || 0, note: 'This is not an electronic or tax invoice.' }) })
+      const cashPaid = Math.max(0, state.order.finalAmount - (state.receiptPoints || 0))
+      return route.fulfill({ json: envelope({ receiptNumber: 'WG-RC-0001', issuedAt: '2026-11-06T10:00:00Z', orderId: id, orderCode: state.order.orderCode, seller: { name: 'WashGo Store' }, buyer: { name: 'Alex Nguyen' }, lines: state.order.items.map((item) => ({ description: item.serviceName, quantity: item.quantity, amount: item.subTotal })), fees: [], payments: [{ method: 2, purpose: 1, amount: cashPaid, paidAt: '2026-11-06T10:00:00Z' }], servicesAmount: state.order.totalAmount, discountAmount: state.order.discountAmount, weightSurchargeAmount: state.order.weightSurchargeAmount, laundryAmount: cashPaid, totalPaid: cashPaid, redeemedPoints: state.receiptPoints || 0, note: 'This is not an electronic or tax invoice.' }) })
     }
     if (path === `/wash-order/${id}/receipt/pdf`) {
       return route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4 test fixture' })
@@ -222,6 +230,29 @@ async function setup(page, options = {}) {
 }
 
 for (const dark of [false, true]) {
+  test(`paid summary shows cash after redeemed points and retries an unavailable receipt (dark=${dark})`, async ({ page }) => {
+    const state = await setup(page, { dark })
+    await page.setViewportSize({ width: dark ? 390 : 1440, height: 1000 })
+    Object.assign(state.order, { status: 12, paymentStatus: 2, actualsConfirmedAt: '2026-12-05T08:00:00Z' })
+    state.receiptPoints = 3800
+    await page.goto(`/orders/${id}`)
+    const summary = page.getByRole('heading', { name: 'Payment summary', exact: true }).locator('..').locator('..')
+    await expect(summary.getByText(/^Paid:/)).toContainText(/76[.,]200.*76[.,]200/)
+    await expect(summary.getByText('Reward points applied', { exact: true }).locator('..')).toContainText(/3[.,]800/)
+    await expect(summary.getByText('Total outstanding', { exact: true }).locator('..').locator('dd').first()).toHaveText(/^(?:₫\s*0|0\s*₫)$/)
+    state.receiptError = true
+    await page.reload()
+    await expect(summary.getByRole('alert')).toBeVisible()
+    await expect(summary.getByText(/^Paid:/)).not.toContainText(/80[.,]000/)
+    state.receiptError = false
+    await summary.getByRole('button', { name: 'Try again', exact: true }).click()
+    await expect(summary.getByText(/^Paid:/)).toContainText(/76[.,]200.*76[.,]200/)
+    await expect(page.getByRole('button', { name: 'Pay now', exact: true })).toHaveCount(0)
+    expect(state.staffOverviewCalls).toBe(0)
+    expect(state.feeCalls).toHaveLength(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+
   test(`order cards show an estimate before collection is due, then the actual balance (dark=${dark})`, async ({ page }) => {
     const state = await setup(page, { dark })
     await page.setViewportSize({ width: dark ? 390 : 1440, height: 1000 })
