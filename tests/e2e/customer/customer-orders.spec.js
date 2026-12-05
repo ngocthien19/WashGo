@@ -237,6 +237,11 @@ for (const dark of [false, true]) {
     const notice = breakdown.getByText(/Estimated amount; subject to change/).locator('..')
     await expect(notice).toHaveCSS('font-size', '13px')
     await expect(notice.locator('svg')).toBeVisible()
+    // Leave only the panel's normal padding beneath the notice, with no empty action row.
+    await expect.poll(() => notice.evaluate(element => {
+      const panelBody = element.closest('section[aria-label]').parentElement.parentElement
+      return panelBody.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom
+    })).toBeLessThanOrEqual(25)
     await expect(page.getByText('No charges are currently payable.', { exact: true })).toHaveCount(0)
     await expect(breakdown.getByText('Reward points applied')).toHaveCount(0)
     await expect(page.getByText('Total outstanding', { exact: true })).toHaveCount(0)
