@@ -73,6 +73,7 @@ export default function LockerResults({ lockers, position, animate = false, show
                         <ResourceThumbnail
                           urls={catalogImages(locker)}
                           name={locker.name}
+                          loading={index < 3 ? 'eager' : 'lazy'}
                           className="size-14"
                         />
                       </button>

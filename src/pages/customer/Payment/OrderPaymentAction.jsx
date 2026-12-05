@@ -20,6 +20,7 @@ export default function OrderPaymentAction({ order, onUpdated, autoOpen = false,
   const resource = useCatalogResource(useCallback(signal => customerPaymentApi.getSummary(order.id, 0, signal), [order.id]), `${order.revision}:${liveRevision}`, true)
   const summary = resource.data
   const amounts = summary ? orderPaymentAmounts(summary) : null
+  const canOpenPayment = !resource.error && summary && (summary.outstanding > 0 || summary.quote.activeSession)
   const showBalance = !compact && summary && (summary.settled || summary.obligations.some(row => row.due > 0 || row.paid > 0 || row.outstanding > 0) || summary.quote.activeSession)
   const showPriceBreakdown = order.status !== ORDER_STATUSES.CANCELLED
     && [order.totalAmount, order.discountAmount, order.finalAmount].every(value => Number.isFinite(value) && value >= 0)
@@ -65,17 +66,19 @@ export default function OrderPaymentAction({ order, onUpdated, autoOpen = false,
           )}
         </>
       )}
-      <div className={compact ? 'flex flex-wrap items-center justify-end gap-2' : ''}>
-        {!resource.error && summary && (summary.outstanding > 0 || summary.quote.activeSession) && (
-          <Button
-            onClick={() => setOpen(true)}
-            className={compact ? 'h-11 shrink-0 rounded-xl px-4 text-base' : 'h-12 w-full rounded-xl text-base font-medium'}
-          >
-            {t('customer.orders.pay')}
-          </Button>
-        )}
-        {secondaryAction}
-      </div>
+      {(canOpenPayment || secondaryAction) && (
+        <div className={compact ? 'flex flex-wrap items-center justify-end gap-2' : ''}>
+          {canOpenPayment && (
+            <Button
+              onClick={() => setOpen(true)}
+              className={compact ? 'h-11 shrink-0 rounded-xl px-4 text-base' : 'h-12 w-full rounded-xl text-base font-medium'}
+            >
+              {t('customer.orders.pay')}
+            </Button>
+          )}
+          {secondaryAction}
+        </div>
+      )}
       {open && (
         <Suspense fallback={null}>
           <PaymentDialog

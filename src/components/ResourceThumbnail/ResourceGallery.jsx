@@ -22,7 +22,8 @@ function GalleryPhoto({ url, alt, compact, thumbnails }) {
       <img
         src={getImageUrl(url)}
         alt={alt}
-        loading="lazy"
+        loading="eager"
+        decoding="async"
         onError={() => setFailed(true)}
         className={`${thumbnails ? 'h-28 object-contain' : compact ? 'aspect-square object-cover' : 'aspect-video max-h-60 object-cover'} w-full transition-transform group-hover:scale-105 motion-reduce:transform-none`}
       />

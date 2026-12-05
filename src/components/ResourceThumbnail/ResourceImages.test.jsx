@@ -12,6 +12,7 @@ it('shows only the first photo with no surplus badge and keeps the thumbnail non
   />)
   expect(screen.queryByText('+2')).not.toBeInTheDocument()
   expect(screen.getAllByRole('img')).toHaveLength(1)
+  expect(screen.getByRole('img')).toHaveAttribute('loading', 'eager')
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
   expect(screen.queryByRole('link')).not.toBeInTheDocument()
   fireEvent.error(screen.getByRole('img'))
@@ -25,9 +26,19 @@ it('shows only the first photo with no surplus badge and keeps the thumbnail non
   expect(screen.queryByText('+2')).not.toBeInTheDocument()
 })
 
+it('allows long lists to defer photos outside the initial group', () => {
+  render(<ResourceThumbnail
+    urls={['/later.png']}
+    name="Later service"
+    loading="lazy"
+  />)
+  expect(screen.getByRole('img')).toHaveAttribute('loading', 'lazy')
+})
+
 it('shows only the first catalog detail photo without changing its new-tab link', () => {
   render(<ResourceGallery urls={['/first.png', '/second.png']} />)
   expect(screen.getAllByRole('img')).toHaveLength(1)
+  expect(screen.getByRole('img')).toHaveAttribute('loading', 'eager')
   expect(screen.getByRole('link')).toHaveAttribute('href', '/first.png')
   expect(screen.getByRole('link')).toHaveAttribute('target', '_blank')
 })

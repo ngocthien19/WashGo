@@ -207,6 +207,25 @@ test('service revenue shows a default thumbnail or the report image without chan
   expect(state.writes).toHaveLength(0)
 })
 
+test('report thumbnails start loading without waiting for a scroll into the report', async ({ page }) => {
+  const state = await setup(page)
+  state.merchantImages = ['/merchant-preview.svg']
+  state.serviceImages = ['/service-preview.svg']
+  const requested = new Set()
+  await page.route('**/*-preview.svg', async route => {
+    requested.add(new URL(route.request().url()).pathname)
+    await route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="blue"/></svg>' })
+  })
+  await page.setViewportSize({ width: 1440, height: 700 })
+  await page.goto('/admin/finance')
+  await expect.poll(() => [...requested].sort()).toEqual(['/merchant-preview.svg', '/service-preview.svg'])
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  const images = page.getByRole('table').getByRole('img')
+  await expect(images).toHaveCount(2)
+  await expect.poll(() => images.evaluateAll(elements => elements.every(image => image.complete && image.naturalWidth > 0))).toBe(true)
+  expect(state.writes).toHaveLength(0)
+})
+
 test('Merchant report images take precedence over lookups and empty or failed images use the default', async ({ page }) => {
   const state = await setup(page)
   const photo = color => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="${color}"/></svg>`)}`
