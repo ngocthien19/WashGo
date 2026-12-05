@@ -47,6 +47,18 @@ async function setup(page, options = {}) {
     if (path === '/notification/unread-count') {
       return ok(0)
     }
+    if (path.startsWith('/shipper-delivery/')) {
+      const completed = Object.values(state.details).filter(row => row.nextAction === null)
+      if (path === '/shipper-delivery/summary') {
+        return ok({ total: completed.length, collectCount: completed.filter(row => row.assignedTaskType === 1).length, returnCount: completed.filter(row => row.assignedTaskType === 2).length })
+      }
+      if (path === '/shipper-delivery/lockers/filter') {
+        return ok([])
+      }
+      if (path === '/shipper-delivery/history') {
+        return route.fulfill({ json: { succeeded: true, total: completed.length, list: completed.map(row => ({ eventId: row.id, orderId: row.id, orderCode: row.orderCode, taskType: row.assignedTaskType, orderStatus: row.status, lockerName: row.taskLockerName, completedAt: '2026-12-05T08:00:00Z', boxNumber: row.returnBoxNumber || row.taskBoxNumber })) } })
+      }
+    }
     if (path.startsWith('/hubs/notifications')) {
       return fail(404, '')
     }
@@ -163,6 +175,8 @@ test('collection validates PIN, shows BE rejection, then records once after expl
   await dialog.getByRole('button', { name: 'Confirm', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('Collection from compartment 3 recorded.', { exact: true }).first()).toBeVisible()
+  await expect(page).toHaveURL('/shipper/history')
+  await expect(page.getByRole('table').getByText('WG-1', { exact: true })).toBeVisible()
   expect(state.writes).toHaveLength(2)
   await expect(page.getByRole('button', { name: 'Confirm collection', exact: true })).toHaveCount(0)
 })
@@ -182,6 +196,8 @@ test('return QR rejects mismatched tasks locally and shows the server allocated 
   await dialog.getByRole('button', { name: 'Confirm', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('Return to compartment 7 recorded.', { exact: true }).first()).toBeVisible()
+  await expect(page).toHaveURL('/shipper/history')
+  await expect(page.getByRole('table').getByText('WG-2', { exact: true })).toBeVisible()
   expect(state.writes[0].body).toEqual({ qrCode: 'WASHGO:RETURN:WG-2:123456', taskId: returnId, expectedAssignmentVersion: returnId, expectedRevision: 1, expectedTaskType: 2, expectedStatus: 19, operationId: expect.any(String) })
 })
 
@@ -209,6 +225,7 @@ test('unknown mutation result stays blocked after closing the modal and does not
   await expect(page.getByRole('button', { name: 'Confirm collection', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Check result', exact: true })).toBeVisible()
   expect(state.writes).toHaveLength(1)
+  await expect(page).toHaveURL(`/shipper/tasks/${collectId}`)
 })
 
 test('cancelled goods can be returned without pretending the cancelled order is completed', async ({ page }) => {
@@ -315,7 +332,7 @@ test('task media and merchant contacts display with a six-slot PIN dialog and ma
 })
 
 
-test('list menu confirms collection in place and refreshes the pending list', async ({ page }) => {
+test('list menu confirms collection and opens delivery history', async ({ page }) => {
   const state = await setup(page)
   await page.goto('/shipper/tasks')
   const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'WG-1', exact: true }) })
@@ -332,7 +349,8 @@ test('list menu confirms collection in place and refreshes the pending list', as
   await expect(dialog).toHaveCount(0)
   await expect(row).toHaveCount(0)
   expect(state.writes).toHaveLength(1)
-  await expect(page).toHaveURL('/shipper/tasks')
+  await expect(page).toHaveURL('/shipper/history')
+  await expect(page.getByRole('table').getByText('WG-1', { exact: true })).toBeVisible()
 })
 
 test('list quick confirmation checks current assignment and blocks retry after an unknown write', async ({ page }) => {
