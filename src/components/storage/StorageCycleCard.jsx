@@ -6,11 +6,11 @@ import { formatCurrency, formatDateTime } from '~/utils/format/formats'
 
 export default function StorageCycleCard({ row, role, taskId, onAction, disabled, current = true }) {
   const { t } = useTranslation()
-  const admin = role === USER_ROLES.ADMIN
+  const staffLayout = [USER_ROLES.ADMIN, USER_ROLES.MERCHANT].includes(role)
   return (
-    <article className={admin ? 'space-y-5 rounded-2xl border border-teal-500/20 bg-card p-5 shadow-sm sm:p-6' : 'space-y-4 rounded-xl border border-border p-4'}>
+    <article className={staffLayout ? 'space-y-5 rounded-2xl border border-teal-500/20 bg-card p-5 shadow-sm sm:p-6' : 'space-y-4 rounded-xl border border-border p-4'}>
       <div className="flex flex-wrap justify-between gap-3">
-        <strong className={admin ? 'rounded-full bg-teal-500/10 px-3 py-1.5 text-sm font-semibold text-teal-700 dark:text-teal-300' : undefined}>
+        <strong className={staffLayout ? 'rounded-full bg-teal-500/10 px-3 py-1.5 text-sm font-semibold text-teal-700 dark:text-teal-300' : undefined}>
           {t(`storage.states.${row.state}`)}
         </strong>
         {row.isLate && (
@@ -19,7 +19,7 @@ export default function StorageCycleCard({ row, role, taskId, onAction, disabled
           </span>
         )}
       </div>
-      {admin && (
+      {staffLayout && (
         <>
           {(row.isCurrent === false || row.currentLocation && row.currentLocation !== 'AtShop') && (row.shopAddress || row.storageReference) && (
             <p className="text-sm text-muted-foreground">
@@ -65,10 +65,10 @@ export default function StorageCycleCard({ row, role, taskId, onAction, disabled
           )}
         </>
       )}
-      {role !== USER_ROLES.CUSTOMER && !admin && (
-        <div className={admin ? 'grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2 [&>p]:min-w-0 [&>p]:break-words' : 'space-y-4'}>
+      {role !== USER_ROLES.CUSTOMER && !staffLayout && (
+        <div className="space-y-4">
           {row.currentLocation && (
-            <p className={admin ? 'font-medium sm:col-span-2' : 'font-semibold'}>
+            <p className="font-semibold">
               {t('storage.currentLocationLabel')}
               :
               {' '}
@@ -130,10 +130,10 @@ export default function StorageCycleCard({ row, role, taskId, onAction, disabled
         </div>
       )}
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
-        {['collectedAt', 'intakeAt', 'dispatchedAt', 'transferDeadline', 'returnDeadline'].filter(key => row[key] && !(admin && key === 'intakeAt')).map(key => (
+        {['collectedAt', 'intakeAt', 'dispatchedAt', 'transferDeadline', 'returnDeadline'].filter(key => row[key] && !(staffLayout && key === 'intakeAt')).map(key => (
           <div key={key}>
             <dt className="flex items-center gap-2 text-muted-foreground">
-              {admin && (
+              {staffLayout && (
                 <Clock3
                   aria-hidden="true"
                   className="size-4 shrink-0 text-teal-600 dark:text-teal-400"
@@ -141,7 +141,7 @@ export default function StorageCycleCard({ row, role, taskId, onAction, disabled
               )}
               {t(`storage.${key}`)}
             </dt>
-            <dd className={admin ? 'mt-1 font-medium' : undefined}>
+            <dd className={staffLayout ? 'mt-1 font-medium' : undefined}>
               {formatDateTime(row[key])}
             </dd>
           </div>
@@ -153,14 +153,14 @@ export default function StorageCycleCard({ row, role, taskId, onAction, disabled
         </p>
       )}
       {role !== USER_ROLES.CUSTOMER && (
-        <dl className={admin ? 'grid gap-4 sm:grid-cols-3' : 'flex flex-wrap gap-5'}>
+        <dl className={staffLayout ? 'grid gap-4 sm:grid-cols-3' : 'flex flex-wrap gap-5'}>
           {['feeTotal', 'feePaid', 'outstanding'].map(key => (
             <div
               key={key}
-              className={admin ? `min-w-0 rounded-xl border p-4 ${key === 'feePaid' ? 'border-emerald-500/20 bg-emerald-500/5' : key === 'outstanding' ? 'border-amber-500/20 bg-amber-500/5' : 'border-teal-500/20 bg-teal-500/5'}` : undefined}
+              className={staffLayout ? `min-w-0 rounded-xl border p-4 ${key === 'feePaid' ? 'border-emerald-500/20 bg-emerald-500/5' : key === 'outstanding' ? 'border-amber-500/20 bg-amber-500/5' : 'border-teal-500/20 bg-teal-500/5'}` : undefined}
             >
               <dt className="flex items-center gap-2 text-sm text-muted-foreground">
-                {admin && (() => {
+                {staffLayout && (() => {
                   const Icon = key === 'feePaid' ? CircleCheck : key === 'outstanding' ? CircleDollarSign : Wallet
                   return (
                     <Icon
@@ -171,14 +171,14 @@ export default function StorageCycleCard({ row, role, taskId, onAction, disabled
                 })()}
                 {t(`storage.${key}`)}
               </dt>
-              <dd className={admin ? 'mt-1 text-lg font-semibold tabular-nums' : 'font-semibold'}>
+              <dd className={staffLayout ? 'mt-1 text-lg font-semibold tabular-nums' : 'font-semibold'}>
                 {formatCurrency(row[key])}
               </dd>
             </div>
           ))}
         </dl>
       )}
-      {!admin && role !== USER_ROLES.CUSTOMER && (
+      {!staffLayout && role !== USER_ROLES.CUSTOMER && (
         <dl className="grid gap-2 text-sm text-muted-foreground">
           {['frozenLockerFee', 'frozenWarehouseFee'].filter(key => Number.isFinite(row[key])).map(key => (
             <div
@@ -195,7 +195,7 @@ export default function StorageCycleCard({ row, role, taskId, onAction, disabled
           ))}
         </dl>
       )}
-      {role !== USER_ROLES.CUSTOMER && !admin && (
+      {role !== USER_ROLES.CUSTOMER && !staffLayout && (
         <p className="text-xs text-muted-foreground">
           {t('storage.feeBasis')}
         </p>
@@ -205,7 +205,7 @@ export default function StorageCycleCard({ row, role, taskId, onAction, disabled
           {t(`storage.blocked.${row.departBlockedReason}`, { defaultValue: t('storage.departBlocked') })}
         </p>
       )}
-      <div className={admin ? 'flex flex-wrap gap-3 border-t border-border pt-4' : 'flex flex-wrap gap-3'}>
+      <div className={staffLayout ? 'flex flex-wrap gap-3 border-t border-border pt-4' : 'flex flex-wrap gap-3'}>
         <StorageCycleActions
           row={row}
           role={role}

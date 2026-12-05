@@ -429,6 +429,28 @@ test('Admin legacy adoption requires proof and reason without a fabricated Shipp
   expect(state.writes[0].body).not.toHaveProperty('intakeAt')
 })
 
+for (const role of ['Admin', 'Merchant']) {
+  test(`${role} order storage section shows custody and fee cards with available actions`, async ({ page }) => {
+    const state = await setup(page, role, { dark: role === 'Merchant' })
+    if (role === 'Merchant') {
+      await page.setViewportSize({ width: 390, height: 844 })
+    }
+    Object.assign(state.cycle, { currentLocation: 'AtShop', merchantName: 'Storage shop example', storageReference: 'ST8785', intakeAt: '2026-12-05T08:24:00Z', referenceIssuedAt: '2026-12-05T08:24:00Z', canAssign: false })
+    await page.goto(`/${role.toLowerCase()}/orders/${orderId}`)
+    const section = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Storage and redelivery', exact: true }) })
+    await expect(section.getByText('Storage shop example', { exact: true })).toBeVisible()
+    await expect(section.getByText('ST8785', { exact: true })).toBeVisible()
+    await expect(section.getByText('INTERNAL SHOP ADDRESS', { exact: true })).toBeVisible()
+    for (const label of ['Total storage fees', 'Storage fees paid', 'Outstanding storage fees', 'Storage intake']) {
+      await expect(section.getByText(label, { exact: true })).toHaveCount(1)
+    }
+    await expect(section.getByRole('button', { name: 'Report an exception', exact: true })).toBeVisible()
+    await expect(section.getByRole('button', { name: 'Verify older stored order', exact: true })).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    expect(state.writes).toHaveLength(0)
+  })
+}
+
 test('Merchant reports an in-transit exception without changing custody or cancelling the task', async ({ page }) => {
   const state = await setup(page, 'Merchant')
   Object.assign(state.cycle, { state: 2, canAssign: false, canCancelAssignment: false })

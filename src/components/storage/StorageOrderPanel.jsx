@@ -14,19 +14,20 @@ import StorageActionDialog from './StorageActionDialog'
 function LoadedStorageOrderPanel({ order, role, onUpdated, taskId, resource, page, setPage }) {
   const { t } = useTranslation()
   const [action, setAction] = useState(null)
+  const staffLayout = [USER_ROLES.ADMIN, USER_ROLES.MERCHANT].includes(role)
   const done = () => {
     setAction(null); resource.retry(); onUpdated?.()
   }
   return (
     <section
       data-pagination-scope
-      className={role === USER_ROLES.ADMIN ? 'overflow-hidden rounded-2xl border border-border bg-card shadow-sm' : 'space-y-4 rounded-2xl border border-border bg-card p-5'}
+      className={staffLayout ? 'overflow-hidden rounded-2xl border border-border bg-card shadow-sm' : 'space-y-4 rounded-2xl border border-border bg-card p-5'}
     >
-      <h2 className={role === USER_ROLES.ADMIN ? 'flex items-center gap-3 border-b border-border bg-teal-500/5 p-5 text-lg font-semibold' : 'flex items-center gap-3 text-xl font-bold'}>
-        <Warehouse className={role === USER_ROLES.ADMIN ? 'size-5 text-teal-700 dark:text-teal-300' : 'text-primary'} />
+      <h2 className={staffLayout ? 'flex items-center gap-3 border-b border-border bg-teal-500/5 p-5 text-lg font-semibold' : 'flex items-center gap-3 text-xl font-bold'}>
+        <Warehouse className={staffLayout ? 'size-5 text-teal-700 dark:text-teal-300' : 'text-primary'} />
         {t('storage.title')}
       </h2>
-      <div className={role === USER_ROLES.ADMIN ? 'space-y-5 p-5 sm:p-6' : 'space-y-4'}>
+      <div className={staffLayout ? 'space-y-5 p-5 sm:p-6' : 'space-y-4'}>
         {resource.loading || resource.error ? <ResourceFeedback {...resource} /> : (
           <>
             {(resource.data?.list || []).map((row, index) => (
