@@ -93,7 +93,8 @@ test('paid services are not charged again and points require a new server summar
   const state = await setup(page, { paidService: true })
   await openCheckout(page)
   await expect(page.getByRole('button', { name: /^Pay now/ })).toContainText('100,000')
-  await expect(page.getByRole('checkbox', { name: /Use reward points/ })).toBeDisabled()
+  await expect(page.getByRole('checkbox', { name: /Use reward points/ })).toHaveCount(0)
+  await expect(page.getByText('Service amount', { exact: true })).toHaveCount(0)
   expect(state.writes).toHaveLength(0)
 })
 
@@ -137,10 +138,10 @@ test('insufficient points refreshes the quote without replaying the payment', as
   await expect(pay).toContainText('220,000')
   state.maximumPoints = 0; state.fail = 'InsufficientPoints'
   await pay.click()
-  await expect(page.getByRole('checkbox', { name: /Use reward points/ })).not.toBeChecked()
   await expect(pay).toContainText('230,000')
   await expect(page.getByRole('dialog').getByText('Total outstanding', { exact: true }).locator('..')).toContainText('230,000')
-  await expect(page.getByText('Reward points used (0 points)', { exact: true }).locator('..')).toContainText('0')
+  await expect(page.getByRole('checkbox', { name: /Use reward points/ })).toHaveCount(0)
+  await expect(page.getByText(/Reward points used/)).toHaveCount(0)
   await expect(pay).toBeEnabled()
   expect(state.writes).toHaveLength(1)
   await pay.click()

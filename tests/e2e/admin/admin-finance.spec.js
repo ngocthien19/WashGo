@@ -93,7 +93,7 @@ async function setup(page, options = {}) {
   await page.route('**/api/**', async route => {
     const req = route.request(), url = new URL(req.url()), path = url.pathname.replace(/^\/api/, ''), body = /application\/json/.test(req.headers()['content-type'] || '') ? req.postDataJSON() : undefined
     const ok = data => route.fulfill({ json: { succeeded: true, data } })
-    if (await adminUpgradeMocks(route, state, [{ id: merchantId, name: 'Central Laundry', status: 1 }])) {
+    if (await adminUpgradeMocks(route, state, [{ id: merchantId, name: 'Central Laundry', status: 1, imageUrls: state.lookupImages || [] }])) {
       return
     }
     if (path === '/auth/me') {
@@ -110,7 +110,7 @@ async function setup(page, options = {}) {
     }
     if (path === '/finance/revenue-report') {
       state.queries.push({ path, body })
-      return ok({ fromDate: new Date(body.fromDate * 1000).toISOString(), toDate: new Date(body.toDate * 1000).toISOString(), totalRevenue: 110000, laundryRevenue: 100000, storageFeeRevenue: 15000, cancellationFeeRevenue: 5000, refundedAmount: 10000, paidOrderCount: 2, daily: [{ date: '2026-11-08', revenue: 110000 }], byMerchant: [{ merchantId, merchantName: 'Central Laundry', revenue: 110000, paidOrderCount: 2 }], byService: [{ serviceId, serviceName: 'Everyday wash', imageUrls: state.serviceImages || [], amount: 120000, quantity: 2 }] })
+      return ok({ fromDate: new Date(body.fromDate * 1000).toISOString(), toDate: new Date(body.toDate * 1000).toISOString(), totalRevenue: 110000, laundryRevenue: 100000, storageFeeRevenue: 15000, cancellationFeeRevenue: 5000, refundedAmount: 10000, paidOrderCount: 2, daily: [{ date: '2026-11-08', revenue: 110000 }], byMerchant: [{ merchantId, merchantName: 'Central Laundry', imageUrls: state.merchantImages, revenue: 110000, paidOrderCount: 2 }], byService: [{ serviceId, serviceName: 'Everyday wash', imageUrls: state.serviceImages || [], amount: 120000, quantity: 2 }] })
     }
     if (path === '/finance/revenue-report/export') {
       return route.fulfill({ contentType: 'text/csv', body: '\uFEFFMuc,Gia tri\nTong doanh thu,110000\n' })
@@ -202,7 +202,40 @@ test('service revenue shows a default thumbnail or the report image without chan
   await expect(image).toBeVisible()
   await expect(image).toHaveAttribute('src', state.serviceImages[0])
   await expect(row.getByRole('link')).toHaveAttribute('href', `/admin/services?service=${serviceId}`)
+  await expect(row.getByRole('link')).toHaveCSS('font-weight', '600')
   await expect(row).toContainText('120,000')
+  expect(state.writes).toHaveLength(0)
+})
+
+test('Merchant report images take precedence over lookups and empty or failed images use the default', async ({ page }) => {
+  const state = await setup(page)
+  const photo = color => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="${color}"/></svg>`)}`
+  state.lookupImages = [photo('blue')]
+  state.merchantImages = [photo('green')]
+  await page.goto('/admin/finance')
+  const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Central Laundry', exact: true }) })
+  await expect(row.getByRole('img', { name: 'Central Laundry', exact: true })).toHaveAttribute('src', state.merchantImages[0])
+  state.merchantImages = []
+  await page.reload()
+  await expect(row).toBeVisible()
+  await expect(row.getByRole('img')).toHaveCount(0)
+  await expect(row.locator('svg')).toHaveCount(1)
+  state.merchantImages = undefined
+  await page.reload()
+  await expect(row.getByRole('img')).toHaveAttribute('src', state.lookupImages[0])
+  await page.route('**/broken-finance-image.png', route => route.fulfill({ status: 404, body: '' }))
+  state.merchantImages = ['/broken-finance-image.png']
+  state.serviceImages = ['/broken-finance-image.png']
+  await page.reload()
+  await expect(row).toBeVisible()
+  await expect(row.getByRole('img')).toHaveCount(0)
+  await expect(row.locator('svg')).toHaveCount(1)
+  const service = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Everyday wash', exact: true }) })
+  await service.scrollIntoViewIfNeeded()
+  await expect(service.getByRole('img')).toHaveCount(0)
+  await expect(service.locator('svg')).toHaveCount(1)
+  await expect(row).toContainText('110,000')
+  await expect(service).toContainText('120,000')
   expect(state.writes).toHaveLength(0)
 })
 

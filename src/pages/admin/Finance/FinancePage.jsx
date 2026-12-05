@@ -41,7 +41,7 @@ export default function FinancePage() {
     <div className="flex items-center gap-3">
       <ResourceThumbnail
         name={row.merchantName}
-        urls={rowMerchant(row)?.imageUrls}
+        urls={row.imageUrls ?? rowMerchant(row)?.imageUrls}
       />
       <RecordLink
         className="font-semibold"
@@ -303,10 +303,17 @@ export default function FinancePage() {
                           urls={row.imageUrls}
                         />
                         {row.serviceId ? (
-                          <RecordLink to={`${ADMIN_ROUTES.SERVICES}?service=${row.serviceId}`}>
+                          <RecordLink
+                            className="font-semibold"
+                            to={`${ADMIN_ROUTES.SERVICES}?service=${row.serviceId}`}
+                          >
                             {row.serviceName}
                           </RecordLink>
-                        ) : row.serviceName}
+                        ) : (
+                          <span className="font-semibold">
+                            {row.serviceName}
+                          </span>
+                        )}
                       </div>
                     ) }, { key: 'quantity', label: 'admin.finance.quantity', render: row => formatNumber(row.quantity) }, { key: 'amount', label: 'admin.finance.listValue', render: row => formatCurrency(row.amount) }]}
                   />
