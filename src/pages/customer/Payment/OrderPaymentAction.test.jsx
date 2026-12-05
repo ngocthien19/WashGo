@@ -6,9 +6,31 @@ import { OrderRealtimeContext } from '~/hooks/useOrderRealtime'
 import { createOrderRealtimeStore } from '~/utils/orders/orderRealtime'
 import { formatCurrency } from '~/utils/format/formats'
 import OrderPaymentAction from './OrderPaymentAction'
+import { customerReceiptApi } from '~/apis/customer/customerReceiptApi'
 
 vi.mock('~/apis/customer/customerPaymentApi', () => ({ customerPaymentApi: { getSummary: vi.fn() } }))
+vi.mock('~/apis/customer/customerReceiptApi', () => ({ customerReceiptApi: { get: vi.fn() } }))
 beforeEach(() => vi.resetAllMocks())
+
+it('shows the provisional order cost immediately without calling it payable, then refreshes after weighing', async () => {
+  await i18n.changeLanguage('en')
+  const order = { id: 'new-order', revision: 1, status: 1, totalAmount: 80000, discountAmount: 5600, finalAmount: 74400, weightSurchargeAmount: 0 }
+  customerPaymentApi.getSummary.mockResolvedValue({ outstanding: 0, settled: false, obligations: [], quote: {} })
+  const view = render(<OrderPaymentAction order={order} />)
+  expect(await screen.findByText('Estimated total')).toBeVisible()
+  expect(screen.getByText(formatCurrency(74400))).toBeVisible()
+  expect(screen.queryByText('Total outstanding', { exact: true })).not.toBeInTheDocument()
+  expect(screen.queryByText(/^Paid:/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Pay now' })).not.toBeInTheDocument()
+  const weighed = { ...order, revision: 2, status: 8, totalAmount: 100000, discountAmount: 7000, finalAmount: 93000 }
+  customerPaymentApi.getSummary.mockResolvedValue({ outstanding: 93000, settled: false, obligations: [{ purpose: 1, due: 93000, paid: 0, outstanding: 93000 }], quote: {} })
+  view.rerender(<OrderPaymentAction order={weighed} />)
+  expect(await screen.findByText('Total outstanding')).toBeVisible()
+  expect(screen.queryByText('Estimated total')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Pay now', exact: true })).toBeEnabled()
+  expect(screen.getByText('Discount', { exact: true }).closest('div')).toHaveTextContent(formatCurrency(7000))
+  expect(customerReceiptApi.get).not.toHaveBeenCalled()
+})
 
 it.each([true, false])('shows active reward points and net outstanding on compact=%s', async compact => {
   await i18n.changeLanguage('en')

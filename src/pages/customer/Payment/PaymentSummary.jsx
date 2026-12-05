@@ -2,8 +2,9 @@ import { useTranslation } from 'react-i18next'
 import { formatCurrency, formatNumber } from '~/utils/format/formats'
 import PointsRedemptionRow from './PointsRedemptionRow'
 import { checkoutAmounts } from './combinedPaymentModel'
+import { PAYMENT_PURPOSES } from '~/utils/config/constants'
 
-export default function PaymentSummary({ summary, checkout = false, amounts }) {
+export default function PaymentSummary({ summary, checkout = false, amounts, hideServiceLine = false, hidePointsLine = false, showChargedAmounts = false, hideZeroAmounts = false }) {
   const { t } = useTranslation()
   const displayedAmounts = amounts || (checkout ? checkoutAmounts(summary) : null)
   const { pointsToRedeem: points, cashAmount } = displayedAmounts || {}
@@ -12,7 +13,7 @@ export default function PaymentSummary({ summary, checkout = false, amounts }) {
   return (
     <div className="min-w-0 space-y-4">
       <dl className="space-y-3">
-        {summary.obligations.map(row => (
+        {summary.obligations.filter(row => (!hideServiceLine || row.purpose !== PAYMENT_PURPOSES.ORDER) && (!showChargedAmounts || row.due > 0) && (!hideZeroAmounts || (showChargedAmounts ? row.due : row.outstanding) > 0)).map(row => (
           <div
             key={row.purpose}
             className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2 rounded-xl border border-border/70 bg-muted/20 p-4"
@@ -21,11 +22,11 @@ export default function PaymentSummary({ summary, checkout = false, amounts }) {
               {t(`paymentResult.purpose.${row.purpose}`)}
             </dt>
             <dd className="font-semibold tabular-nums">
-              {formatCurrency(row.outstanding)}
+              {formatCurrency(showChargedAmounts ? row.due : row.outstanding)}
             </dd>
           </div>
         ))}
-        {displayedAmounts && <PointsRedemptionRow points={points} />}
+        {displayedAmounts && !hidePointsLine && (!hideZeroAmounts || points > 0) && <PointsRedemptionRow points={points} />}
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2 rounded-xl border border-primary/15 bg-primary/5 p-3 font-semibold">
           <dt className="min-w-0 text-sm">
             {t('combined.total')}

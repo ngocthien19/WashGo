@@ -1,4 +1,17 @@
 {
+  "orderPriceBreakdown": {
+    "title": "Chi tiết giá trị đơn hàng",
+    "service": "Tiền dịch vụ",
+    "surcharge": "Phụ phí khối lượng",
+    "storage": "Phí lưu trữ",
+    "totalWithStorage": "Tổng còn phải thanh toán",
+    "discount": "Giảm giá",
+    "points": "Điểm thưởng đã áp dụng",
+    "estimatedTotal": "Tổng tiền tạm tính",
+    "total": "Tổng còn phải thanh toán",
+    "estimateNotice": "Số tiền tạm tính, có thể thay đổi khi chốt giá.",
+    "pointsUnknown": "Điểm đã áp dụng đang chờ xác nhận. Chưa thể xác nhận tổng tiền sau khi trừ điểm."
+  },
   "paymentReturn": {
     "waiting": "WashGo đang chờ xác nhận thanh toán và sẽ tự cập nhật trạng thái đơn trong ít phút. Nếu bạn đã thanh toán, hãy kiểm tra giao dịch bên dưới.",
     "checking": "Hệ thống đang xác minh giao dịch đã có. Vui lòng chờ, không thanh toán lại.",

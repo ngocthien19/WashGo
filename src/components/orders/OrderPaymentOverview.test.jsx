@@ -9,6 +9,49 @@ import OrderPaymentBalance from './OrderPaymentBalance'
 
 vi.mock('~/apis/orders/orderPaymentOverviewApi', async importOriginal => ({ ...await importOriginal(), orderPaymentOverviewApi: { get: vi.fn() } }))
 const id = '10000000-0000-4000-8000-000000000001'
+it('shows the staff estimate and discount before obligations are recorded without a false zero balance', async () => {
+  await i18n.changeLanguage('en')
+  const value = paymentOverviewFixture(id, { serviceValueBeforePoints: 74400, servicePricingState: 'Provisional', heldPointsApplicable: 0, points: { netRedeemed: 0 } })
+  value.obligations = value.obligations.map(row => ({ ...row, applicability: 'NotYetPayable', due: 0, paid: 0, outstanding: 0 }))
+  Object.assign(value.totals, { grossOutstanding: 0, cashOutstandingAfterPoints: 0, cashPaid: 0, cashTargetTotal: 0 })
+  render(<OrderPaymentOverviewContent
+    order={{ status: 1, totalAmount: 80000, discountAmount: 5600, finalAmount: 74400 }}
+    value={value}
+  />)
+  expect(screen.getByText('Service price').closest('div')).toHaveTextContent(formatCurrency(80000))
+  expect(screen.getByText('Discount', { exact: true }).closest('div')).toHaveTextContent(formatCurrency(5600))
+  expect(screen.getByText('Estimated total').closest('div')).toHaveTextContent(formatCurrency(74400))
+  expect(screen.queryByText('Reward points applied')).not.toBeInTheDocument()
+  expect(screen.queryByText('Storage fee', { exact: true })).not.toBeInTheDocument()
+  expect(screen.queryByText('Total outstanding')).not.toBeInTheDocument()
+  expect(screen.getByText(/Estimated amount; subject to change/)).toBeVisible()
+})
+
+it('keeps confirmed staff balances and net points beside the shared order price breakdown', () => {
+  const value = paymentOverviewFixture(id)
+  render(<OrderPaymentOverviewContent
+    order={{ status: 8, totalAmount: 250000, discountAmount: 10000, finalAmount: 240000 }}
+    value={value}
+  />)
+  expect(screen.getByText('Discount', { exact: true }).closest('div')).toHaveTextContent(formatCurrency(10000))
+  expect(screen.getByText('Reward points applied').closest('div')).toHaveTextContent(formatCurrency(800))
+  expect(screen.queryByText('Service total after discounts and points')).not.toBeInTheDocument()
+  expect(screen.getByText('Total outstanding').parentElement).toHaveTextContent(formatCurrency(239200))
+})
+
+it.each([0, 100000])('shows the complete storage charge with %s already paid without adding it twice to the balance', paid => {
+  const value = paymentOverviewFixture(id)
+  Object.assign(value.obligations[1], { applicability: 'Recorded', due: 400000, paid, outstanding: 400000 - paid })
+  Object.assign(value.totals, { grossOutstanding: 640000 - paid, cashOutstandingAfterPoints: 639200 - paid, cashPaid: paid, cashTargetTotal: 639200 })
+  render(<OrderPaymentOverviewContent
+    order={{ status: 13, totalAmount: 250000, discountAmount: 10000, finalAmount: 240000 }}
+    value={value}
+  />)
+  expect(screen.getByText('Storage fee', { exact: true }).closest('div')).toHaveTextContent(formatCurrency(400000))
+  expect(screen.queryByText('Total after discounts and points')).not.toBeInTheDocument()
+  expect(screen.getAllByText('Total outstanding')).toHaveLength(1)
+  expect(screen.getByText('Total outstanding').parentElement).toHaveTextContent(formatCurrency(639200 - paid))
+})
 it('keeps the payment panel and retry inside it when the overview is unavailable', async () => {
   await i18n.changeLanguage('en')
   orderPaymentOverviewApi.get.mockRejectedValueOnce(new Error('Temporary failure')).mockResolvedValue(paymentOverviewFixture(id))
