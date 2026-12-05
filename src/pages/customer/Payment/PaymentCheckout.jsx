@@ -1,4 +1,4 @@
-import { PAYMENT_PURPOSES, ORDER_PAYMENT_METHODS } from '~/utils/config/constants'
+import { PAYMENT_PURPOSES, ORDER_PAYMENT_METHODS, ORDER_STATUSES } from '~/utils/config/constants'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSelector } from 'react-redux'
@@ -15,6 +15,7 @@ import { validatePaymentSession } from '~/utils/orders/paymentSession'
 import { paymentRedirectUrl } from './paymentModel'
 import { checkoutAmounts, validSummary } from './combinedPaymentModel'
 import PaymentSummary from './PaymentSummary'
+import OrderPriceBreakdown from '~/components/orders/OrderPriceBreakdown'
 import LegacyPaymentCheckout from './LegacyPaymentCheckout'
 
 export default function PaymentCheckout(props) {
@@ -51,6 +52,9 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
   }, [])
   const quote = summary?.quote
   const displayedAmounts = summary ? checkoutAmounts(summary) : null
+  const showPriceDetails = order.status !== ORDER_STATUSES.CANCELLED
+    && [order.totalAmount, order.discountAmount, order.finalAmount].every(value => Number.isFinite(value) && value >= 0)
+    && summary?.obligations.some(row => row.purpose === PAYMENT_PURPOSES.ORDER && row.outstanding > 0)
   const selected = quote?.methods.find(row => row.paymentMethod === method)
   const pay = async () => {
     if (lock.current || liveStale || !summary || blockedUncertain || resource.loading || resource.error || session && !session.canContinue || (!session?.canContinue && (!quote.canCreate || !selected?.enabled))) {
@@ -148,9 +152,18 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
       <div className="min-h-0 space-y-5 overflow-y-auto p-6">
         {resource.error || resource.loading && !summary ? <ResourceFeedback {...resource} /> : summary && (
           <>
+            {showPriceDetails && (
+              <OrderPriceBreakdown
+                order={order}
+                points={0}
+                showTotal={false}
+              />
+            )}
             <PaymentSummary
               summary={summary}
               checkout
+              hideServiceLine={showPriceDetails}
+              hideZeroAmounts
             />
             {summary.outstanding === 0 && (
               <p
@@ -162,22 +175,24 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
             )}
             {!session && !summary.settled && summary.outstanding > 0 && (
               <>
-                <label className="flex items-center gap-3 text-base font-medium">
-                  <input
-                    type="checkbox"
-                    className="size-5 shrink-0 accent-primary"
-                    checked={points > 0}
-                    disabled={busy || uncertain || resource.loading || !quote.maximumPoints}
-                    onChange={event => {
-                      setChanged(null); setError(''); setPoints(event.target.checked ? quote.maximumPoints : 0)
-                    }}
-                  />
-                  {t('loyalty.usePoints')}
-                  {' '}
-                  (
-                  {quote.maximumPoints}
-                  )
-                </label>
+                {quote.maximumPoints > 0 && (
+                  <label className="flex items-center gap-3 text-base font-medium">
+                    <input
+                      type="checkbox"
+                      className="size-5 shrink-0 accent-primary"
+                      checked={points > 0}
+                      disabled={busy || uncertain || resource.loading || !quote.maximumPoints}
+                      onChange={event => {
+                        setChanged(null); setError(''); setPoints(event.target.checked ? quote.maximumPoints : 0)
+                      }}
+                    />
+                    {t('loyalty.usePoints')}
+                    {' '}
+                    (
+                    {quote.maximumPoints}
+                    )
+                  </label>
+                )}
                 <fieldset
                   disabled={busy || uncertain || resource.loading}
                   className="grid gap-3 sm:grid-cols-2"
@@ -188,10 +203,11 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
                   {quote.methods.map(option => (
                     <label
                       key={option.paymentMethod}
-                      className={`flex items-center gap-3 rounded-xl border p-4 ${method === option.paymentMethod ? 'border-primary bg-primary/5' : ''}`}
+                      className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 has-[:disabled]:cursor-not-allowed ${method === option.paymentMethod ? 'border-primary bg-primary/5' : ''}`}
                     >
                       <input
                         type="radio"
+                        className="cursor-pointer disabled:cursor-not-allowed"
                         name="combined-method"
                         value={option.paymentMethod}
                         checked={method === option.paymentMethod}

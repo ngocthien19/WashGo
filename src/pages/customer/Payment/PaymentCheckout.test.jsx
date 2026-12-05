@@ -53,8 +53,12 @@ it('keeps the payment form mounted while applying and removing points and blocks
     expect(screen.getByRole('button', { name: /^Pay / })).toHaveTextContent(formatCurrency(185000 - points))
     const total = screen.getByText('Total outstanding', { exact: true }).closest('div')
     expect(total).toHaveTextContent(formatCurrency(185000 - points))
-    const redeemed = screen.getByText(`Reward points used (${points.toLocaleString('en-US')} points)`).closest('div')
-    expect(redeemed).toHaveTextContent(`${points ? '−' : ''}${formatCurrency(points)}`)
+    if (points > 0) {
+      const redeemed = screen.getByText(`Reward points used (${points.toLocaleString('en-US')} points)`).closest('div')
+      expect(redeemed).toHaveTextContent(`−${formatCurrency(points)}`)
+    } else {
+      expect(screen.queryByText(/Reward points used/)).not.toBeInTheDocument()
+    }
   }
   customerPaymentApi.getSummary.mockRejectedValueOnce(new Error('customer.payment.invalidResponse'))
   await user.click(toggle)
@@ -62,6 +66,27 @@ it('keeps the payment form mounted while applying and removing points and blocks
   expect(screen.getByRole('button', { name: /^Pay / })).toBeDisabled()
   expect(customerPaymentApi.checkout).not.toHaveBeenCalled()
   expect(refresh).not.toHaveBeenCalled()
+})
+
+it('itemizes service, surcharge and discount while hiding zero charges and unavailable points', async () => {
+  const value = summary(0)
+  value.quote.maximumPoints = 0
+  value.obligations.push({ purpose: 2, due: 0, paid: 0, outstanding: 0 })
+  customerPaymentApi.getSummary.mockResolvedValue(value)
+  render(<PaymentCheckout
+    order={{ id: 'order-1', orderCode: 'WG-1', status: 8, totalAmount: 200000, weightSurchargeAmount: 5000, discountAmount: 20000, finalAmount: 185000 }}
+    pendingRequests={{ current: new Set() }}
+  />)
+  await screen.findByText('Service price', { exact: true })
+  for (const [label, amount] of [['Service price', 200000], ['Weight surcharge', 5000], ['Discount', 20000]]) {
+    expect(screen.getByText(label, { exact: true }).closest('div')).toHaveTextContent(formatCurrency(amount))
+  }
+  expect(screen.queryByText('Service amount', { exact: true })).not.toBeInTheDocument()
+  expect(screen.queryByText('Overdue/storage fees', { exact: true })).not.toBeInTheDocument()
+  expect(screen.queryByText(/Reward points used/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: /Use reward points/ })).not.toBeInTheDocument()
+  expect(screen.getAllByText('Total outstanding')).toHaveLength(1)
+  expect(screen.getByRole('button', { name: /^Pay / })).toHaveTextContent(formatCurrency(185000))
 })
 
 it.each([true, false])('shows existing session amounts when canContinue is %s', async canContinue => {
