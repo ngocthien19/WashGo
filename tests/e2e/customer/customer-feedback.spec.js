@@ -168,6 +168,38 @@ test('reviews change only through dots and chevrons, with clickable controls ove
   }
 })
 
+test('review carousel keeps its height and controls stable between long and short cards', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await setup(page, { longText: true })
+  await page.goto('/')
+  const carousel = page.getByRole('region', { name: 'Customer review slideshow', exact: true })
+  const active = carousel.locator('li[data-active="true"]')
+  const geometry = () => carousel.evaluate(node => {
+    const root = node.getBoundingClientRect()
+    const track = node.querySelector('ul').getBoundingClientRect()
+    const card = node.querySelector('[data-active="true"]').getBoundingClientRect()
+    const next = node.querySelector('button[aria-label="Next review"]').getBoundingClientRect()
+    const dot = node.querySelector('button[aria-current="true"]').getBoundingClientRect()
+    return { height: root.height, trackHeight: track.height, nextY: next.y - root.y, dotY: dot.y - root.y, cardHeight: card.height, cardFits: card.top >= track.top && card.bottom <= track.bottom }
+  })
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    await carousel.getByRole('button', { name: 'Show review 1', exact: true }).click()
+    await expect(active.getByRole('button', { name: 'Photo 1', exact: true })).toBeEnabled()
+    const before = await geometry()
+    expect(before.cardFits).toBe(true)
+    await carousel.getByRole('button', { name: 'Next review', exact: true }).click()
+    await expect(active).toContainText('Careful laundry 2')
+    const after = await geometry()
+    expect(after.cardHeight).toBeLessThan(before.cardHeight)
+    expect(after.cardFits).toBe(true)
+    for (const key of ['height', 'trackHeight', 'nextY', 'dotY']) {
+      expect(after[key]).toBeCloseTo(before[key], 0)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+})
+
 test('empty feedback keeps its average unknown and a failed list can retry', async ({ page }) => {
   const state = await setup(page, { empty: true }); state.fail = true
   const failedList = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/customer/reviews') && response.status() === 503)
