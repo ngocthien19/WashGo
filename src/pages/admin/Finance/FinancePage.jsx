@@ -296,11 +296,19 @@ export default function FinancePage() {
                     rows={report.byService}
                     rowKey={row => row.serviceId}
                     label="admin.finance.serviceResults"
-                    columns={[{ key: 'service', label: 'admin.finance.service', className: 'min-w-72', render: row => row.serviceId ? (
-                      <RecordLink to={`${ADMIN_ROUTES.SERVICES}?service=${row.serviceId}`}>
-                        {row.serviceName}
-                      </RecordLink>
-                    ) : row.serviceName }, { key: 'quantity', label: 'admin.finance.quantity', render: row => formatNumber(row.quantity) }, { key: 'amount', label: 'admin.finance.listValue', render: row => formatCurrency(row.amount) }]}
+                    columns={[{ key: 'service', label: 'admin.finance.service', className: 'min-w-72', render: row => (
+                      <div className="flex items-center gap-3">
+                        <ResourceThumbnail
+                          name={row.serviceName}
+                          urls={row.imageUrls}
+                        />
+                        {row.serviceId ? (
+                          <RecordLink to={`${ADMIN_ROUTES.SERVICES}?service=${row.serviceId}`}>
+                            {row.serviceName}
+                          </RecordLink>
+                        ) : row.serviceName}
+                      </div>
+                    ) }, { key: 'quantity', label: 'admin.finance.quantity', render: row => formatNumber(row.quantity) }, { key: 'amount', label: 'admin.finance.listValue', render: row => formatCurrency(row.amount) }]}
                   />
                 </section>
               </>

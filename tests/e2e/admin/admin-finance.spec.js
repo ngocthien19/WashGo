@@ -110,7 +110,7 @@ async function setup(page, options = {}) {
     }
     if (path === '/finance/revenue-report') {
       state.queries.push({ path, body })
-      return ok({ fromDate: new Date(body.fromDate * 1000).toISOString(), toDate: new Date(body.toDate * 1000).toISOString(), totalRevenue: 110000, laundryRevenue: 100000, storageFeeRevenue: 15000, cancellationFeeRevenue: 5000, refundedAmount: 10000, paidOrderCount: 2, daily: [{ date: '2026-11-08', revenue: 110000 }], byMerchant: [{ merchantId, merchantName: 'Central Laundry', revenue: 110000, paidOrderCount: 2 }], byService: [{ serviceId, serviceName: 'Everyday wash', amount: 120000, quantity: 2 }] })
+      return ok({ fromDate: new Date(body.fromDate * 1000).toISOString(), toDate: new Date(body.toDate * 1000).toISOString(), totalRevenue: 110000, laundryRevenue: 100000, storageFeeRevenue: 15000, cancellationFeeRevenue: 5000, refundedAmount: 10000, paidOrderCount: 2, daily: [{ date: '2026-11-08', revenue: 110000 }], byMerchant: [{ merchantId, merchantName: 'Central Laundry', revenue: 110000, paidOrderCount: 2 }], byService: [{ serviceId, serviceName: 'Everyday wash', imageUrls: state.serviceImages || [], amount: 120000, quantity: 2 }] })
     }
     if (path === '/finance/revenue-report/export') {
       return route.fulfill({ contentType: 'text/csv', body: '\uFEFFMuc,Gia tri\nTong doanh thu,110000\n' })
@@ -186,6 +186,23 @@ test('backend sync: settlement detail uses direct GET and paginated frozen sourc
   await expect(dialog).toContainText('WG-LINE-12')
   await dialog.getByRole('button', { name: 'Next page', exact: true }).click()
   await expect(dialog).toContainText('WG-LINE-13')
+  expect(state.writes).toHaveLength(0)
+})
+
+test('service revenue shows a default thumbnail or the report image without changing figures', async ({ page }) => {
+  const state = await setup(page)
+  await page.goto('/admin/finance')
+  const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Everyday wash', exact: true }) })
+  await expect(row).toBeVisible()
+  await expect(row.locator('svg')).toHaveCount(1)
+  await expect(row.getByRole('img')).toHaveCount(0)
+  state.serviceImages = [`data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="blue"/></svg>')}`]
+  await page.reload()
+  const image = row.getByRole('img', { name: 'Everyday wash', exact: true })
+  await expect(image).toBeVisible()
+  await expect(image).toHaveAttribute('src', state.serviceImages[0])
+  await expect(row.getByRole('link')).toHaveAttribute('href', `/admin/services?service=${serviceId}`)
+  await expect(row).toContainText('120,000')
   expect(state.writes).toHaveLength(0)
 })
 
