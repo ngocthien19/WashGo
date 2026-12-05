@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { MessageSquareQuote, Star } from 'lucide-react'
 import { formatDateTime } from '~/utils/format/formats'
 import FeedbackImage from './FeedbackImage'
+import FeedbackVideo from './FeedbackVideo'
 import ReviewComment from './ReviewComment'
 import { cn } from '~/lib/utils'
 
@@ -67,10 +68,18 @@ export default function FeedbackCard({ row, preview = false, layout = 'card', cl
           )}
         </div>
       )}
-      {!!row.imageUrls.length && (
+      {!!(row.imageUrls.length || row.videoUrls?.length) && (
         <div className={cn('flex shrink-0 gap-2 overflow-x-auto pb-1', isList && 'gap-3 [&_button]:size-20')}>
           {row.imageUrls.map((path, index) => (
             <FeedbackImage
+              key={path}
+              reviewId={row.id}
+              path={path}
+              index={index}
+            />
+          ))}
+          {row.videoUrls?.map((path, index) => (
+            <FeedbackVideo
               key={path}
               reviewId={row.id}
               path={path}

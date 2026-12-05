@@ -21,6 +21,43 @@ it('reads global statistics without a filter and keeps empty average unknown', a
   authorizedAxios.get.mockResolvedValue(ok({ ...summary, averageStars: 5 }))
   await expect(customerReviewApi.summary()).rejects.toThrow('customerReviews.invalidResponse')
 })
+it('accepts optional public video paths and keeps legacy reviews without videos compatible', async () => {
+  const path = `/customer/reviews/${id}/videos/0`
+  authorizedAxios.get.mockResolvedValue(ok({ items: [{ ...row, videoUrls: [path], customerName: 'Private', orderId: 'Private' }], total: 1, page: 1, take: 4, hasMore: false }))
+  const result = await customerReviewApi.list({ take: 4 })
+  expect(result.list[0]).toEqual({ ...row, videoUrls: [path] })
+  authorizedAxios.get.mockResolvedValue(ok({ items: [row], total: 1, page: 1, take: 4, hasMore: false }))
+  expect((await customerReviewApi.list({ take: 4 })).list[0].videoUrls).toEqual([])
+})
+
+it('does not request raw, external, cross-review or malformed video paths', async () => {
+  for (const path of ['/uploads/private/video.mp4', 'https://example.test/video.mp4', `/customer/reviews/${id}/videos/0?token=secret`, `/customer/reviews/${id}/videos/../0`, '/customer/reviews/22222222-2222-4222-8222-222222222222/videos/0']) {
+    await expect(customerReviewApi.video(id, path)).rejects.toThrow()
+  }
+  expect(authorizedAxios.get).not.toHaveBeenCalled()
+  authorizedAxios.get.mockResolvedValue(ok({ items: [{ ...row, videoUrls: ['/uploads/private/video.mp4'] }], total: 1, page: 1, take: 4, hasMore: false }))
+  await expect(customerReviewApi.list({ take: 4 })).rejects.toThrow()
+})
+
+it('fetches video blobs with cancellation and validates their format and size', async () => {
+  vi.stubGlobal('Blob', BinaryBlob)
+  try {
+    const path = `/customer/reviews/${id}/videos/0`
+    const signal = new AbortController().signal
+    for (const type of ['video/mp4', 'video/webm', 'video/quicktime']) {
+      const blob = new BinaryBlob(['video'], { type })
+      authorizedAxios.get.mockResolvedValue({ data: blob })
+      expect(await customerReviewApi.video(id, path, signal)).toBe(blob)
+    }
+    expect(authorizedAxios.get).toHaveBeenLastCalledWith(path, { responseType: 'blob', signal })
+    for (const blob of [new BinaryBlob([], { type: 'video/mp4' }), new BinaryBlob(['error'], { type: 'application/json' }), new BinaryBlob([new Uint8Array(50 * 1024 * 1024 + 1)], { type: 'video/mp4' })]) {
+      authorizedAxios.get.mockResolvedValue({ data: blob })
+      await expect(customerReviewApi.video(id, path)).rejects.toThrow()
+    }
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
 it('rejects unsupported paging, malformed envelopes and owner/external image paths', async () => {
   await expect(customerReviewApi.list({ take: 21 })).rejects.toThrow()
   expect(authorizedAxios.get).not.toHaveBeenCalled()

@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { setupNotifications } from '../helpers/notificationSession'
+import { readFileSync } from 'node:fs'
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMC/wCfyO0AAAAASUVORK5CYII=', 'base64')
-async function setup(page, { empty = false, longText = false } = {}) {
+async function setup(page, { empty = false, longText = false, videos = false } = {}) {
   await setupNotifications(page, { dark: true })
-  const state = { fail: false, queries: [], summaryReads: 0, imageAuth: [] }
+  const state = { fail: false, queries: [], summaryReads: 0, imageAuth: [], videoReads: [], videoFail: false }
   const rows = Array.from({ length: 20 }, (_, index) => {
     const id = `11111111-1111-4111-8111-${String(index).padStart(12, '0')}`
-    return { id, overallStars: index % 2 ? 4 : 5, comment: `Careful laundry ${index + 1}${longText && index === 0 ? ' Clean clothes and helpful service.'.repeat(40) : ''}`, publishedAt: '2026-11-14T01:00:00Z', imageUrls: index === 0 ? [`/customer/reviews/${id}/images/0`] : [], customerName: 'Never expose this name', orderCode: 'Never expose this order' }
+    return { id, overallStars: index % 2 ? 4 : 5, comment: `Careful laundry ${index + 1}${longText && index === 0 ? ' Clean clothes and helpful service.'.repeat(40) : ''}`, publishedAt: '2026-11-14T01:00:00Z', imageUrls: index === 0 ? [`/customer/reviews/${id}/images/0`] : [], ...(videos && index < 2 ? { videoUrls: [`/customer/reviews/${id}/videos/0`] } : {}), customerName: 'Never expose this name', orderCode: 'Never expose this order' }
   })
   await page.route('**/api/customer/services/filter', route => route.fulfill({ json: { succeeded: true, list: [], total: 0, currentPage: 1, totalPages: 0 } }))
   await page.route('**/api/customer/reviews**', route => {
@@ -20,6 +21,10 @@ async function setup(page, { empty = false, longText = false } = {}) {
     if (url.pathname.includes('/images/')) {
       state.imageAuth.push(route.request().headers().authorization)
       return route.fulfill({ contentType: 'image/png', body: png })
+    }
+    if (url.pathname.includes('/videos/')) {
+      state.videoReads.push({ path: url.pathname, authorization: route.request().headers().authorization })
+      return state.videoFail ? route.fulfill({ status: 404, json: { succeeded: false } }) : route.fulfill({ contentType: 'video/webm', body: readFileSync(new URL('../fixtures/review-video.webm', import.meta.url)) })
     }
     const pageNumber = Number(url.searchParams.get('page')), take = Number(url.searchParams.get('take')), stars = Number(url.searchParams.get('stars'))
     state.queries.push({ page: pageNumber, take, stars })
@@ -199,6 +204,53 @@ test('review carousel keeps its height and controls stable between long and shor
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
 })
+
+for (const guest of [false, true]) {
+  test(`public review videos load on play and work in Home and all reviews (guest=${guest})`, async ({ page }) => {
+    const state = await setup(page, { videos: true, longText: true })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: guest ? 390 : 1280, height: 900 })
+    if (guest) {
+      await page.addInitScript(() => {
+        const persisted = JSON.parse(localStorage.getItem('persist:root'))
+        persisted.auth = JSON.stringify({ user: null, accessToken: null, refreshToken: null })
+        localStorage.setItem('persist:root', JSON.stringify(persisted))
+      })
+    }
+    await page.goto('/')
+    const section = page.getByRole('region', { name: 'What customers say about WashGo', exact: true })
+    const active = section.locator('[data-active="true"]')
+    const play = active.getByRole('button', { name: 'Review video 1', exact: true })
+    await play.scrollIntoViewIfNeeded()
+    expect(state.videoReads).toHaveLength(0)
+    const photoBox = await active.getByRole('button', { name: 'Photo 1', exact: true }).boundingBox()
+    const playBox = await play.boundingBox()
+    expect(playBox.width).toBe(photoBox.width)
+    expect(playBox.height).toBe(photoBox.height)
+    state.videoFail = true
+    await play.click()
+    const player = page.getByRole('dialog', { name: 'Review video 1', exact: true })
+    await expect(player.getByRole('alert')).toBeVisible()
+    state.videoFail = false
+    await player.getByRole('button', { name: 'Try again', exact: true }).click()
+    await expect(player.locator('video')).toHaveAttribute('controls', '')
+    await expect.poll(() => player.locator('video').evaluate(video => video.readyState >= 2 && video.videoWidth > 0)).toBe(true)
+    await expect.poll(() => player.locator('video').evaluate(video => video.currentTime)).toBeGreaterThan(0)
+    await page.keyboard.press('Escape')
+    await expect(player).toHaveCount(0)
+    await expect(page.locator('video')).toHaveCount(0)
+    await section.getByRole('button', { name: 'View all', exact: true }).click()
+    const all = page.getByRole('dialog', { name: 'All reviews', exact: true })
+    const videoOnly = all.locator('li').nth(1)
+    await expect(videoOnly.getByRole('button', { name: 'Photo 1' })).toHaveCount(0)
+    await videoOnly.getByRole('button', { name: 'Review video 1', exact: true }).click()
+    await expect.poll(() => player.locator('video').evaluate(video => video.readyState >= 2)).toBe(true)
+    expect(state.videoReads.every(row => guest ? row.authorization === undefined : row.authorization === 'Bearer test')).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(all).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+}
 
 test('empty feedback keeps its average unknown and a failed list can retry', async ({ page }) => {
   const state = await setup(page, { empty: true }); state.fail = true
