@@ -41,7 +41,7 @@ export async function adminUpgradeMocks(route, state, merchants = []) {
     return true
   }
   if (path === '/admin/lookups/merchants') {
-    await page((state.merchants || merchants).map(row => ({ id: row.id, name: row.name || row.businessName, status: row.status || 1 }))); return true
+    await page((state.merchants || merchants).map(row => ({ id: row.id, name: row.name || row.businessName, status: row.status || 1, imageUrls: row.imageUrls || [] }))); return true
   }
   if (path === '/admin/lookups/lockers') {
     await page(state.lockers || [{ id: state.orders?.[0]?.lockerId, name: 'Test Locker', status: 1 }]); return true
