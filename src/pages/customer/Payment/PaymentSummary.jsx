@@ -4,12 +4,16 @@ import PointsRedemptionRow from './PointsRedemptionRow'
 import { checkoutAmounts } from './combinedPaymentModel'
 import { PAYMENT_PURPOSES } from '~/utils/config/constants'
 
-export default function PaymentSummary({ summary, checkout = false, amounts, hideServiceLine = false, hidePointsLine = false, showChargedAmounts = false, hideZeroAmounts = false }) {
+export default function PaymentSummary({ summary, checkout = false, amounts, hideServiceLine = false, hidePointsLine = false, showChargedAmounts = false, hideZeroAmounts = false, paidPoints = 0 }) {
   const { t } = useTranslation()
   const displayedAmounts = amounts || (checkout ? checkoutAmounts(summary) : null)
   const { pointsToRedeem: points, cashAmount } = displayedAmounts || {}
-  const paid = summary.obligations.reduce((total, row) => total + row.paid, 0)
-  const due = Math.max(0, summary.obligations.reduce((total, row) => total + row.due, 0) - (points || 0))
+  // The order obligation credits redeemed points as paid; paid progress shows cash only.
+  const servicePaid = summary.obligations.find(row => row.purpose === PAYMENT_PURPOSES.ORDER)?.paid || 0
+  const redeemed = servicePaid === 0 ? 0 : Number.isSafeInteger(paidPoints) && paidPoints >= 0 && paidPoints <= servicePaid ? paidPoints : null
+  const paid = redeemed === null ? null : summary.obligations.reduce((total, row) => total + row.paid, 0) - redeemed
+  const due = redeemed === null ? null : Math.max(0, summary.obligations.reduce((total, row) => total + row.due, 0) - redeemed - (points || 0))
+  const cash = value => value === null ? t('orderPaymentOverview.unknown') : formatCurrency(value)
   return (
     <div className="min-w-0 space-y-4">
       <dl className="space-y-3">
@@ -38,9 +42,9 @@ export default function PaymentSummary({ summary, checkout = false, amounts, hid
             {t('combined.paid')}
             {': '}
             <span className="font-semibold tabular-nums text-foreground">
-              {formatCurrency(paid)}
+              {cash(paid)}
               {' / '}
-              {formatCurrency(due)}
+              {cash(due)}
             </span>
           </dd>
         </div>

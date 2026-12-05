@@ -1,5 +1,6 @@
 import authorizedAxios from '~/utils/http/authorizedAxios'
 import { CUSTOMER_REVIEWS } from '~/utils/config/constants'
+import { VIDEO_UPLOAD } from '~/utils/media/videos'
 
 const invalid = () => new Error('customerReviews.invalidResponse')
 const count = value => Number.isSafeInteger(value) && value >= 0
@@ -11,11 +12,11 @@ const unwrap = ({ data }) => {
   }
   return data.data
 }
-const imageIndex = (id, path) => {
-  if (!idPattern.test(id || '') || typeof path !== 'string' || !path.startsWith(`${CUSTOMER_REVIEWS.ENDPOINT}/${id}/images/`)) {
+const mediaIndex = (id, path, kind) => {
+  if (!idPattern.test(id || '') || typeof path !== 'string' || !path.startsWith(`${CUSTOMER_REVIEWS.ENDPOINT}/${id}/${kind}/`)) {
     throw invalid()
   }
-  const index = path.slice(`${CUSTOMER_REVIEWS.ENDPOINT}/${id}/images/`.length)
+  const index = path.slice(`${CUSTOMER_REVIEWS.ENDPOINT}/${id}/${kind}/`.length)
   if (!/^(0|[1-9]\d*)$/.test(index) || !count(Number(index))) {
     throw invalid()
   }
@@ -25,9 +26,14 @@ const review = value => {
   if (!idPattern.test(value?.id || '') || !score(value.overallStars) || !(value.comment == null || typeof value.comment === 'string') || !Number.isFinite(Date.parse(value.publishedAt)) || !Array.isArray(value.imageUrls)) {
     throw invalid()
   }
-  value.imageUrls.forEach(path => imageIndex(value.id, path))
+  value.imageUrls.forEach(path => mediaIndex(value.id, path, 'images'))
+  const videoUrls = value.videoUrls ?? []
+  if (!Array.isArray(videoUrls) || videoUrls.length > VIDEO_UPLOAD.MAX_FILES) {
+    throw invalid()
+  }
+  videoUrls.forEach(path => mediaIndex(value.id, path, 'videos'))
   // Only the public DTO enters the UI; never expose identity/order fields from a future response.
-  return { id: value.id, overallStars: value.overallStars, comment: value.comment, publishedAt: value.publishedAt, imageUrls: value.imageUrls }
+  return { id: value.id, overallStars: value.overallStars, comment: value.comment, publishedAt: value.publishedAt, imageUrls: value.imageUrls, videoUrls }
 }
 export const customerReviewApi = {
   list: async ({ page = 1, take = CUSTOMER_REVIEWS.TAKE, stars } = {}, signal) => {
@@ -48,9 +54,18 @@ export const customerReviewApi = {
     return { total: value.total, averageStars: value.averageStars, distribution: value.distribution.map(({ stars, count, rate }) => ({ stars, count, rate })) }
   },
   image: async (id, path, signal) => {
-    const index = imageIndex(id, path)
+    const index = mediaIndex(id, path, 'images')
     const { data } = await authorizedAxios.get(`${CUSTOMER_REVIEWS.ENDPOINT}/${id}/images/${index}`, { responseType: 'blob', signal })
     if (!(data instanceof Blob) || !data.size || data.size > CUSTOMER_REVIEWS.MAX_IMAGE_BYTES || !['image/jpeg', 'image/png', 'image/webp'].includes(data.type.split(';')[0].toLowerCase())) {
+      throw invalid()
+    }
+    return data
+  },
+  // Proposed public video contract; legacy responses without videoUrls make no video requests.
+  video: async (id, path, signal) => {
+    const index = mediaIndex(id, path, 'videos')
+    const { data } = await authorizedAxios.get(`${CUSTOMER_REVIEWS.ENDPOINT}/${id}/videos/${index}`, { responseType: 'blob', signal })
+    if (!(data instanceof Blob) || !data.size || data.size > VIDEO_UPLOAD.MAX_BYTES || !['video/mp4', 'video/webm', 'video/quicktime'].includes(data.type.split(';')[0].toLowerCase())) {
       throw invalid()
     }
     return data

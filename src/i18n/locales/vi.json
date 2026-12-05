@@ -355,6 +355,8 @@
     }
   },
   "customerReviews": {
+    "video": "Video đánh giá {{number}}",
+    "videoUnavailable": "Không thể phát video này. Vui lòng thử lại.",
     "carousel": "Trình chiếu đánh giá khách hàng",
     "previous": "Đánh giá trước",
     "next": "Đánh giá tiếp theo",

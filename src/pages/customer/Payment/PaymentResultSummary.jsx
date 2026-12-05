@@ -31,6 +31,7 @@ export default function PaymentResultSummary({ result }) {
           hideServiceLine
           hidePointsLine
           showChargedAmounts
+          paidPoints={receipt?.redeemedPoints ?? null}
         />
       )}
     </div>

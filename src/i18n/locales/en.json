@@ -282,6 +282,8 @@
     }
   },
   "customerReviews": {
+    "video": "Review video {{number}}",
+    "videoUnavailable": "This video could not be played. Please try again.",
     "carousel": "Customer review slideshow",
     "previous": "Previous review",
     "next": "Next review",

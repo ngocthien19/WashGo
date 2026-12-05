@@ -7,7 +7,7 @@ import PaymentResultSummary from './PaymentResultSummary'
 
 vi.mock('~/apis/customer/customerReceiptApi', () => ({ customerReceiptApi: { get: vi.fn() } }))
 const receipt = { servicesAmount: 160000, weightSurchargeAmount: 10000, discountAmount: 20000, laundryAmount: 149200, redeemedPoints: 800 }
-const result = { orderId: 'order-1', summary: { outstanding: 0, obligations: [{ purpose: 1, due: 149200, paid: 149200, outstanding: 0 }, { purpose: 2, due: 100000, paid: 100000, outstanding: 0 }] } }
+const result = { orderId: 'order-1', summary: { outstanding: 0, obligations: [{ purpose: 1, due: 150000, paid: 150000, outstanding: 0 }, { purpose: 2, due: 100000, paid: 100000, outstanding: 0 }] } }
 beforeEach(async () => {
   vi.resetAllMocks()
   await i18n.changeLanguage('en')
@@ -24,6 +24,7 @@ it('shows each confirmed charge and adjustment once while retaining the server b
   expect(screen.getAllByText('Total outstanding')).toHaveLength(1)
   expect(screen.getByText('Overdue/storage fees', { exact: true }).closest('div')).toHaveTextContent(formatCurrency(100000))
   expect(screen.getByText('Total outstanding').closest('div')).toHaveTextContent(formatCurrency(0))
+  expect(screen.getByText(/^Paid:/)).toHaveTextContent(`${formatCurrency(249200)} / ${formatCurrency(249200)}`)
 })
 it('shows zero discount and points explicitly and retries failed details without losing the paid balance', async () => {
   customerReceiptApi.get.mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValue({ ...receipt, discountAmount: 0, redeemedPoints: 0 })

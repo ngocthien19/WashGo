@@ -8,6 +8,33 @@ beforeEach(async () => {
   await i18n.changeLanguage('en')
 })
 
+it.each([0, 3800, 80000])('excludes %s already redeemed points from both sides of the cash paid line', paidPoints => {
+  render(<PaymentSummary
+    summary={{ outstanding: 0, obligations: [{ purpose: 1, due: 80000, paid: 80000, outstanding: 0 }] }}
+    paidPoints={paidPoints}
+  />)
+  expect(screen.getByText(/^Paid:/)).toHaveTextContent(`${formatCurrency(80000 - paidPoints)} / ${formatCurrency(80000 - paidPoints)}`)
+  expect(screen.getByText('Total outstanding').closest('div').querySelector('dd')).toHaveTextContent(formatCurrency(0))
+})
+
+it('preserves cash storage payments and new fees when the service was paid with points', () => {
+  render(<PaymentSummary
+    summary={{ outstanding: 80000, obligations: [{ purpose: 1, due: 80000, paid: 80000, outstanding: 0 }, { purpose: 2, due: 100000, paid: 20000, outstanding: 80000 }] }}
+    paidPoints={3800}
+  />)
+  expect(screen.getByText(/^Paid:/)).toHaveTextContent(`${formatCurrency(96200)} / ${formatCurrency(176200)}`)
+  expect(screen.getByText('Total outstanding').closest('div').querySelector('dd')).toHaveTextContent(formatCurrency(80000))
+})
+
+it('does not claim gross credits are cash while redeemed points are unknown', () => {
+  render(<PaymentSummary
+    summary={{ outstanding: 0, obligations: [{ purpose: 1, due: 80000, paid: 80000, outstanding: 0 }] }}
+    paidPoints={null}
+  />)
+  expect(screen.getByText(/^Paid:/)).not.toHaveTextContent(formatCurrency(80000))
+  expect(screen.getByText(/^Paid:/)).toHaveTextContent('Not confirmed / Not confirmed')
+})
+
 it('keeps fees and paid progress when the service price is already shown in the order breakdown', () => {
   render(<PaymentSummary
     hideServiceLine
