@@ -93,6 +93,9 @@ async function setup(page, options = {}) {
     if (path === '/files/images') {
       return data({ url: '/uploads/mock/store.png' })
     }
+    if (path === '/uploads/mock/store.png' && request.method() === 'GET') {
+      return route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aCGsAAAAASUVORK5CYII=', 'base64') })
+    }
     if (path === '/merchant-profile/update-requests') {
       state.updates++
       const body = request.postDataJSON()
@@ -385,6 +388,9 @@ test('profile edit uploads photos and submits a pending request without replacin
   const submitted = page.getByRole('dialog', { name: 'Profile update request', exact: true })
   await expect(submitted.getByText('Updated store name', { exact: true })).toBeVisible()
   await expect(submitted.getByRole('columnheader', { name: 'Proposed changes', exact: true })).toBeVisible()
+  const proposedPhoto = submitted.locator('img[src$="/uploads/mock/store.png"]')
+  await expect(proposedPhoto).toHaveCount(1)
+  await expect.poll(() => proposedPhoto.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true)
   await expect(submitted.getByRole('button', { name: /Approve|Reject|Submit for approval/ })).toHaveCount(0)
   await submitted.getByRole('button', { name: 'Close', exact: true }).last().click()
   await expect(submitted).toHaveCount(0)
