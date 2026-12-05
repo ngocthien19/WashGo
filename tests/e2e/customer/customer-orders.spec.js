@@ -514,11 +514,16 @@ test('order card and detail show held reward points and net outstanding from an 
   await card.getByRole('button', { name: 'Details', exact: true }).click()
   const summary = page.getByRole('heading', { name: 'Payment summary', exact: true }).locator('..').locator('..')
   await expect(summary.getByText('Total outstanding', { exact: true }).locator('..')).toContainText('239,200')
-  await expect(summary.getByText('Reward points used (800 points)', { exact: true }).locator('..')).toContainText(/−.*800/)
+  await expect(summary.getByText('Reward points applied', { exact: true }).locator('..')).toContainText('Not confirmed')
+  await expect(summary.getByText(/The applied points are awaiting confirmation/)).toBeVisible()
+  state.paymentSession.canContinue = true
+  await page.reload()
+  await expect(summary.getByText('Reward points applied', { exact: true }).locator('..')).toContainText(/−.*800/)
+  await expect(summary.getByText('Total outstanding', { exact: true }).locator('..')).toContainText('239,200')
   state.paymentSession = null
   await page.reload()
   await expect(summary.getByText('Total outstanding', { exact: true }).locator('..')).toContainText('240,000')
-  await expect(summary.getByText(/Reward points used/)).toHaveCount(0)
+  await expect(summary.getByText(/Reward points applied|Reward points used/)).toHaveCount(0)
 })
 
 test('stored orders have a teal highlight distinct from cancelled orders', async ({ page }) => {
@@ -712,7 +717,7 @@ test('cancellation rejects stale eligibility and locks unknown results; payment 
   await page.getByRole('button', { name: 'Pay now', exact: true }).click()
   await expect(page).toHaveURL(`/orders/${id}`)
   const payment = page.getByRole('dialog', { name: 'Order payment', exact: true })
-  await expect(payment.getByRole('checkbox', { name: /Use reward points/ })).toBeDisabled()
+  await expect(payment.getByRole('checkbox', { name: /Use reward points/ })).toHaveCount(0)
   await expect(payment.getByRole('button', { name: /^Pay now / })).toBeEnabled()
   await payment.getByRole('button', { name: 'Close', exact: true }).last().click()
   await expect(payment).toHaveCount(0)
