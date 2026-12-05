@@ -69,7 +69,7 @@ export default function PromotionPicker({ promotions = [], code, onSelect, onCle
                 <Button
                   key={promotion.id}
                   variant="outline"
-                  className={`h-auto min-h-20 w-full justify-between whitespace-normal rounded-xl p-4 text-left ${draft === promotion.code ? 'border-primary bg-primary/10 text-primary dark:border-primary dark:bg-primary/10' : ''}`}
+                  className={`h-auto min-h-20 w-full justify-between whitespace-normal rounded-xl p-4 text-left ${draft === promotion.code ? 'border-primary bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary dark:border-primary dark:bg-primary/10 dark:hover:bg-primary/10' : ''}`}
                   aria-pressed={draft === promotion.code}
                   disabled={disabled || loading || !promotion.isEligible}
                   tooltip={!promotion.isEligible ? promotion.ineligibleReason : undefined}
