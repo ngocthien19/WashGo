@@ -77,14 +77,19 @@ export default function OrderLocker({ locker, box, onLocker, onBox }) {
       <FormError>
         {locationError}
       </FormError>
-      <div className="grid items-start gap-5 lg:grid-cols-[1.2fr_1fr]">
-        <LockerMap
-          lockers={locker && !lockers.some((item) => item.id === locker.id) ? [...lockers, locker] : lockers}
-          selectedId={locker?.id}
-          selectionVersion={selectionVersion}
-          onSelect={choose}
-          position={position}
-        />
+      <div className="grid items-start gap-5 lg:items-stretch lg:grid-cols-[1.2fr_1fr]">
+        <div className="relative min-w-0 lg:min-h-[32rem]">
+          <div className="lg:absolute lg:inset-0">
+            <LockerMap
+              lockers={locker && !lockers.some((item) => item.id === locker.id) ? [...lockers, locker] : lockers}
+              selectedId={locker?.id}
+              selectionVersion={selectionVersion}
+              onSelect={choose}
+              position={position}
+              fillHeight
+            />
+          </div>
+        </div>
         <div
           data-pagination-scope
           className="min-w-0 space-y-3"
