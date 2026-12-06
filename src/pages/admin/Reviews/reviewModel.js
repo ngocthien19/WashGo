@@ -24,7 +24,8 @@ export const reviewActionSchema = hidden => yup.object({
 })
 
 export const canPublishReview = row => typeof row?.version === 'string' && !!row.version.trim() && row.canPublish === true && !row.isHidden && !row.contentApprovedAt
-export const canPublishForCustomers = row => typeof row?.version === 'string' && !!row.version.trim() && !row.isHidden && !row.publicApprovedAt && (row.canPublishForCustomers === true || row.canPublishForGuests === true)
+export const canRefreshPublicVideos = row => typeof row?.version === 'string' && !!row.version.trim() && !row.isHidden && !!row.publicApprovedAt && row.canRefreshPublicVideos === true
+export const canPublishForCustomers = row => canRefreshPublicVideos(row) || typeof row?.version === 'string' && !!row.version.trim() && !row.isHidden && !row.publicApprovedAt && (row.canPublishForCustomers === true || row.canPublishForGuests === true)
 
 export const reviewPublication = row => row.isHidden
   ? { label: 'hidden', date: row.moderatedAt || null }

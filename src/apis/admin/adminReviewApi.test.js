@@ -10,6 +10,17 @@ const ok = data => ({ data: { succeeded: true, data } })
 beforeEach(() => vi.clearAllMocks())
 
 describe('admin reviews contract', () => {
+  it('permits public video refresh only with the server capability and a current version', async () => {
+    const published = { ...row, version: 'video-v1', contentApprovedAt: '2026-11-14T00:00:00Z', publicApprovedAt: '2026-11-14T01:00:00Z', guestApprovedAt: '2026-11-14T01:00:00Z', canRefreshPublicVideos: true }
+    expect(canPublishForCustomers(published)).toBe(true)
+    for (const changes of [{ isHidden: true }, { version: '' }, { canRefreshPublicVideos: false }, { canRefreshPublicVideos: undefined }]) {
+      expect(canPublishForCustomers({ ...published, ...changes })).toBe(false)
+    }
+    authorizedAxios.post.mockResolvedValue(ok({ ...published, version: 'video-v2', canRefreshPublicVideos: false }))
+    const result = await adminReviewApi.publish(published, null, 'video-operation', true)
+    expect(result.publicApprovedAt).toBe(published.publicApprovedAt)
+    expect(authorizedAxios.post).toHaveBeenCalledWith(`/rating/${id}/publish`, { reason: null, expectedVersion: 'video-v1', operationId: 'video-operation', publishForCustomers: true, publishForGuests: true })
+  })
   it('shows one publication state without treating partial approval as public', () => {
     expect(reviewPublication(row)).toEqual({ label: 'pendingApproval', date: null })
     expect(reviewPublication({ ...row, contentApprovedAt: '2026-11-14T00:00:00Z', publicApprovedAt: '2026-11-14T01:00:00Z' }).label).toBe('approvedPublished')

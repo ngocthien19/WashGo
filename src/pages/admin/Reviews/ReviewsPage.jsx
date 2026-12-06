@@ -349,7 +349,7 @@ export default function ReviewsPage() {
                             onClick={() => setAction({ rows: [row], initialAction: 'Publish' })}
                           >
                             <Eye className="size-5 text-primary" />
-                            {t('admin.reviews.publish')}
+                            {t(row.canRefreshPublicVideos === true && row.publicApprovedAt ? 'admin.reviews.refreshPublicVideos' : 'admin.reviews.publish')}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>

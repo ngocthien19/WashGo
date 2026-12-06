@@ -11,7 +11,8 @@ import { Checkbox } from '~/components/ui/checkbox'
 import { ReviewScore, ReviewStatus } from './ReviewDisplay'
 import { adminReviewApi } from '~/apis/admin/adminReviewApi'
 import { newOperationId } from '~/apis/admin/adminWrite'
-import { canModerate, canPublishReview, canPublishForCustomers, reviewActionSchema } from '../reviewModel'
+import { canModerate, canPublishReview, canPublishForCustomers, canRefreshPublicVideos, reviewActionSchema } from '../reviewModel'
+import CustomerVideoGallery from '~/components/customer/CustomerVideoGallery'
 import { getApiError } from '~/utils/http/apiError'
 import { notify } from '~/utils/notifications/notifications'
 
@@ -22,6 +23,8 @@ export default function ReviewActionDialog({ rows, bulk = false, initialOperatio
   // A stored legacy operation without public flags retains its original Merchant-only scope during lookup.
   const legacyPublishing = publishing && initialOperation && !initialOperation.publishForCustomers && !initialOperation.publishForGuests
   const publicPublishing = publishing && !legacyPublishing
+  const refreshingVideos = publicPublishing && !bulk && canRefreshPublicVideos(rows[0])
+  const publishLabel = refreshingVideos ? 'admin.reviews.refreshPublicVideos' : 'admin.reviews.publish'
   const eligibleRow = row => publishing ? legacyPublishing ? canPublishReview(row) : canPublishForCustomers(row) : canModerate(row, hidden)
   const [busy, setBusy] = useState(false), [unknown, setUnknown] = useState(!!initialOperation), [error, setError] = useState(''), [blocked, setBlocked] = useState(false)
   const [frozen, setFrozen] = useState(!!initialOperation)
@@ -79,8 +82,8 @@ export default function ReviewActionDialog({ rows, bulk = false, initialOperatio
   return (
     <ActionConfirmationDialog
       contentClassName={bulk ? 'mt-0' : undefined}
-      title={t(bulk ? 'admin.reviews.bulk' : publishing ? 'admin.reviews.publish' : hidden ? 'admin.reviews.hide' : 'admin.reviews.show')}
-      description={t(publicPublishing ? 'admin.reviews.publicHint' : 'admin.reviews.actionHint', { count: rows.length })}
+      title={t(bulk ? 'admin.reviews.bulk' : publishing ? publishLabel : hidden ? 'admin.reviews.hide' : 'admin.reviews.show')}
+      description={t(refreshingVideos ? 'admin.reviews.refreshPublicVideosHint' : publicPublishing ? 'admin.reviews.publicHint' : 'admin.reviews.actionHint', { count: rows.length })}
       icon={bulk ? Layers : hidden ? EyeOff : Eye}
       tone={hidden ? 'danger' : 'info'}
       pending={busy}
@@ -94,7 +97,7 @@ export default function ReviewActionDialog({ rows, bulk = false, initialOperatio
           form.handleSubmit(values => execute(values))()
         }
       }}
-      confirmLabel={t(unknown ? 'admin.sync.checkResult' : publishing ? 'admin.reviews.publish' : hidden ? 'admin.reviews.hide' : 'admin.reviews.show')}
+      confirmLabel={t(unknown ? 'admin.sync.checkResult' : publishing ? publishLabel : hidden ? 'admin.reviews.hide' : 'admin.reviews.show')}
     >
       {bulk && !frozen && (
         <DetailTabs
@@ -133,6 +136,7 @@ export default function ReviewActionDialog({ rows, bulk = false, initialOperatio
           )
         })}
       </ul>
+      {refreshingVideos && <CustomerVideoGallery urls={rows[0].videoUrls || []} />}
       {unknown ? (
         <p className="text-sm text-muted-foreground">
           {t('admin.reviews.lookupHint')}

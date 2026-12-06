@@ -58,6 +58,14 @@ async function setup(page, { legacy = false, dark = false } = {}) {
     if (path.startsWith('/rating/') && path.endsWith('/publish')) {
       state.writes.push({ path, body })
       const index = state.rows.findIndex(row => row.id === path.split('/')[2])
+      if (state.publishConflict) {
+        state.rows[index] = { ...state.rows[index], version: 'video-v2' }
+        return route.fulfill({ status: 409, json: { succeeded: false, meta: { code: 'VersionMismatch' }, message: 'Review changed. Reload before approving.' } })
+      }
+      if (state.rows[index].canRefreshPublicVideos) {
+        state.rows[index] = { ...state.rows[index], version: 'video-v2', canRefreshPublicVideos: false }
+        return ok(state.rows[index])
+      }
       state.rows[index] = { ...state.rows[index], contentApprovedAt: '2026-11-14T00:00:00Z', canPublish: false, version: 'v2', ...(body.publishForCustomers ? { guestApprovedAt: body.publishForGuests ? '2026-11-14T01:00:00Z' : undefined, canPublishForGuests: !body.publishForGuests, publicApprovedAt: '2026-11-14T01:00:00Z', canPublishForCustomers: false } : {}) }
       return ok(state.rows[index])
     }
@@ -293,6 +301,53 @@ test('legacy public approval is published without requiring guest reapproval', a
   const approval = page.locator('dl').filter({ has: page.getByText('Published', { exact: true }) })
   await expect(approval.locator('time')).toHaveAttribute('datetime', '2026-11-14T01:00:00Z')
   expect(state.writes).toHaveLength(0)
+})
+
+test('Admin reapproves videos on an already published review without changing its publication date', async ({ page }) => {
+  const state = await setup(page)
+  const date = '2026-11-14T01:00:00Z'
+  Object.assign(state.rows[0], { contentApprovedAt: date, publicApprovedAt: date, guestApprovedAt: date, version: 'video-v1', canPublishForCustomers: false, canPublishForGuests: false, canRefreshPublicVideos: true, videoUrls: ['/review-test-video.webm'] })
+  await page.route('**/review-test-video.webm', route => route.fulfill({ status: 404, body: '' }))
+  await page.goto('/admin/reviews')
+  const row = page.getByRole('row').filter({ hasText: 'WG-REVIEW-1' })
+  await row.getByRole('button').last().click()
+  await expect(page.getByRole('menuitem', { name: 'Reapprove public videos', exact: true })).toBeEnabled()
+  await page.keyboard.press('Escape')
+  await page.goto(`/admin/reviews/${first}`)
+  await page.getByRole('button', { name: 'Reapprove public videos', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('video')).toHaveAttribute('src', '/review-test-video.webm')
+  await expect(dialog).toContainText('original publication date')
+  await dialog.getByRole('button', { name: 'Reapprove public videos', exact: true }).click()
+  expect(state.writes).toHaveLength(0)
+  await dialog.getByRole('checkbox').check()
+  await dialog.getByRole('button', { name: 'Reapprove public videos', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(state.writes).toHaveLength(1)
+  expect(state.writes[0]).toMatchObject({ path: `/rating/${first}/publish`, body: { expectedVersion: 'video-v1', publishForCustomers: true, publishForGuests: true, operationId: expect.any(String) } })
+  expect(state.rows[0].publicApprovedAt).toBe(date)
+  await expect(page.getByRole('button', { name: 'Approve and publish', exact: true })).toBeDisabled()
+})
+
+test('video approval version conflicts block resubmission until Admin reloads the review', async ({ page }) => {
+  const state = await setup(page)
+  Object.assign(state.rows[0], { contentApprovedAt: '2026-11-14T00:00:00Z', publicApprovedAt: '2026-11-14T01:00:00Z', guestApprovedAt: '2026-11-14T01:00:00Z', canRefreshPublicVideos: true })
+  state.publishConflict = true
+  await page.goto(`/admin/reviews/${first}`)
+  await page.getByRole('button', { name: 'Reapprove public videos', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('checkbox').check()
+  await dialog.getByRole('button', { name: 'Reapprove public videos', exact: true }).click()
+  await expect(dialog.getByRole('button', { name: 'Reapprove public videos', exact: true })).toBeDisabled()
+  expect(state.writes).toHaveLength(1)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  state.publishConflict = false
+  await page.getByRole('button', { name: 'Reapprove public videos', exact: true }).click()
+  await dialog.getByRole('checkbox').check()
+  await dialog.getByRole('button', { name: 'Reapprove public videos', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(state.writes[1].body.expectedVersion).toBe('video-v2')
 })
 
 test('customer publishing is explicit, works after merchant approval and closes with a toast', async ({ page }) => {
