@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { LOCKER_TYPES } from '~/utils/config/constants'
 import RequiredMark from '~/components/ui/RequiredMark'
 import useCatalogResource from '~/hooks/useCatalogResource'
@@ -34,6 +35,7 @@ const layoutStatStyles = {
   total: 'border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300'
 }
 export default function LockerEditor({ locker, onClose, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const originalIds = [...(locker?.merchants || [])].sort((a, b) => a.priority - b.priority).map(row => row.merchantId)
   const [ids, setIds] = useState(originalIds), [mapOpen, setMapOpen] = useState(false)
@@ -600,7 +602,7 @@ export default function LockerEditor({ locker, onClose, onSaved }) {
               className="h-11 px-6 text-base"
             >
               <Save size={18} />
-              {t(pending ? 'admin.lockers.saving' : 'admin.lockers.save')}
+              {t(pending && showInlineProgress ? 'admin.lockers.saving' : 'admin.lockers.save')}
             </Button>
           </footer>
         </form>

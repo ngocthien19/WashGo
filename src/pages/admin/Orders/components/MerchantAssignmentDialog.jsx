@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { useOrderChangedSinceOpen } from '~/hooks/useOrderRealtime'
 import { useCallback, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -14,6 +15,7 @@ import { formatNumber } from '~/utils/format/formats'
 import { notify } from '~/utils/notifications/notifications'
 
 export default function MerchantAssignmentDialog({ id, ids, onClose, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const bulk = !!ids
   const liveStale = useOrderChangedSinceOpen(bulk ? undefined : id)
@@ -247,7 +249,7 @@ export default function MerchantAssignmentDialog({ id, ids, onClose, onSaved }) 
               disabled={pending || blocked || liveStale || resource.loading || !!resource.error || !pairs.length}
               onClick={submit}
             >
-              {t(pending ? 'admin.orderManagement.saving' : bulk ? 'admin.orderManagement.confirmBatch' : 'admin.orderManagement.confirmAssign', { count: pairs.length })}
+              {t(pending && showInlineProgress ? 'admin.orderManagement.saving' : bulk ? 'admin.orderManagement.confirmBatch' : 'admin.orderManagement.confirmAssign', { count: pairs.length })}
             </Button>
           </div>
         </div>

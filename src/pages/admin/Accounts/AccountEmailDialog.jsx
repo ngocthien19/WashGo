@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
@@ -12,6 +13,7 @@ import useAccountCommand from './useAccountCommand'
 
 const schema = yup.object({ newEmail: yup.string().trim().required('accounts.validation.required').email('accounts.validation.email').max(100, 'accounts.validation.email'), code: yup.string() })
 export default function AccountEmailDialog({ account, onClose, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const form = useForm({ resolver: yupResolver(schema), defaultValues: { newEmail: '', code: '' } })
   const [challenge, setChallenge] = useState(null)
@@ -73,7 +75,7 @@ export default function AccountEmailDialog({ account, onClose, onSaved }) {
             type="submit"
             disabled={disabled}
           >
-            {t(command.pending ? 'accounts.saving' : challenge ? 'accounts.confirm' : 'accounts.sendCode')}
+            {t(command.pending && showInlineProgress ? 'accounts.saving' : challenge ? 'accounts.confirm' : 'accounts.sendCode')}
           </Button>
         </>
       )}

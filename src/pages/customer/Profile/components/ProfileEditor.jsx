@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import Spinner from '~/components/ui/spinner'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -26,6 +27,7 @@ import CurrentSession from '~/components/account/CurrentSession'
 const AddressPickerDialog = lazy(() => import('~/components/maps/AddressPickerDialog'))
 
 export default function ProfileEditor({ profile, focusPhone = false }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const [editing, setEditing] = useState(focusPhone && missingCustomerContact(profile).length > 0)
@@ -345,13 +347,13 @@ export default function ProfileEditor({ profile, focusPhone = false }) {
                       disabled={isSubmitting || !changed}
                       className="h-11 rounded-xl px-5 text-base"
                     >
-                      {isSubmitting ? (
+                      {isSubmitting && showInlineProgress ? (
                         <Spinner
                           decorative
                           className="size-4"
                         />
                       ) : <Save size={16} />}
-                      {isSubmitting ? t('customer.profile.saving') : t('customer.profile.save')}
+                      {isSubmitting && showInlineProgress ? t('customer.profile.saving') : t('customer.profile.save')}
                     </Button>
                   </div>
                 </div>

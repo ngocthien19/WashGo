@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { VEHICLE_TYPES, CREDENTIAL_DELIVERY_STATUSES } from '~/utils/config/constants'
 import RequiredMark from '~/components/ui/RequiredMark'
 import useCatalogResource from '~/hooks/useCatalogResource'
@@ -25,6 +26,7 @@ import { shipperSchema, shipperSnapshot, shipperLimitConflict, SHIPPER_TASK_LIMI
 const pendingUpdates = new Map()
 
 function ShipperForm({ shipper, onClose, onSaved, onBusy }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const lock = useRef(false)
   const edit = Boolean(shipper)
@@ -407,7 +409,7 @@ function ShipperForm({ shipper, onClose, onSaved, onBusy }) {
           className="h-11 px-5 text-base"
         >
           <Save size={18} />
-          {t(pending ? 'merchant.shippers.saving' : uncertain && edit && updateIntent ? 'shipperCapacity.checkResult' : uncertain && !edit ? 'merchant.shipperSync.retryCreate' : 'merchant.shippers.save')}
+          {t(pending && showInlineProgress ? 'merchant.shippers.saving' : uncertain && edit && updateIntent ? 'shipperCapacity.checkResult' : uncertain && !edit ? 'merchant.shipperSync.retryCreate' : 'merchant.shippers.save')}
         </Button>
       </div>
     </form>

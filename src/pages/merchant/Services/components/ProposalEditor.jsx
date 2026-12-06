@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { USER_ROLES, SERVICE_APPROVAL_STATUSES } from '~/utils/config/constants'
 import ImagePicker from '~/components/ImagePicker'
 import CategorySelect from '~/components/categories/CategorySelect'
@@ -17,6 +18,7 @@ import { resolveMessage } from '~/i18n/messages'
 import { proposalSchema, serviceSnapshot, proposalBlockedMessage } from '../serviceModel'
 
 export default function ProposalEditor({ service, onClose, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const [categoryReady, setCategoryReady] = useState(false)
   const edit = Boolean(service)
@@ -240,7 +242,7 @@ export default function ProposalEditor({ service, onClose, onSaved }) {
               className="h-11 px-5 text-base font-semibold"
             >
               <Send size={17} />
-              {t(pending ? 'merchant.services.sending' : canRetry ? 'merchant.serviceSync.retry' : 'merchant.services.send')}
+              {t(pending && showInlineProgress ? 'merchant.services.sending' : canRetry ? 'merchant.serviceSync.retry' : 'merchant.services.send')}
             </Button>
           </footer>
         </form>

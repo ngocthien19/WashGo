@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { USER_ROLES } from '~/utils/config/constants'
 import CategorySelect from '~/components/categories/CategorySelect'
 import { useRef, useState } from 'react'
@@ -19,6 +20,7 @@ import { defaults, payload, serviceSchema, snapshot, unknownWrite } from '../ser
 const serviceUnits = ['đôi', 'cái', 'kg']
 
 export default function ServiceEditor({ service, onClose, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const [categoryReady, setCategoryReady] = useState(false)
   const { register, control, handleSubmit, formState: { errors } } = useForm({ resolver: yupResolver(serviceSchema), defaultValues: defaults(service) })
@@ -225,7 +227,7 @@ export default function ServiceEditor({ service, onClose, onSaved }) {
               className="h-11 px-6 text-base"
             >
               <Save size={18} />
-              {t(pending ? 'admin.services.saving' : 'admin.services.save')}
+              {t(pending && showInlineProgress ? 'admin.services.saving' : 'admin.services.save')}
             </Button>
           </footer>
         </form>

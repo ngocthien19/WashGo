@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import RequiredMark from '~/components/ui/RequiredMark'
 import { useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -17,6 +18,7 @@ import { getApiError } from '~/utils/http/apiError'
 import { notify } from '~/utils/notifications/notifications'
 
 export default function OrderActualsDialog({ order: currentOrder, onClose, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const [order] = useState(currentOrder)
   const liveStale = useOrderChangedSinceOpen(order.id)
@@ -393,7 +395,7 @@ export default function OrderActualsDialog({ order: currentOrder, onClose, onSav
                   disabled={pending || !preview || confirmation !== fingerprint}
                   onClick={event => handleSubmit(confirm)(event)}
                 >
-                  {t(pending ? 'merchant.orders.saving' : 'actuals.confirm')}
+                  {t(pending && showInlineProgress ? 'merchant.orders.saving' : 'actuals.confirm')}
                 </Button>
               </>
             )}

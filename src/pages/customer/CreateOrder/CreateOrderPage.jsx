@@ -5,6 +5,7 @@ import { yupResolver } from '@hookform/resolvers/yup'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, ArrowRight, Check, ShoppingBag } from 'lucide-react'
 import Breadcrumb from '~/components/Breadcrumb/Breadcrumb'
+import useInlineProgress from '~/hooks/useInlineProgress'
 import SectionHeading from '~/components/customer/SectionHeading/SectionHeading'
 import Reveal from '~/components/motion/Reveal'
 import FormError from '~/components/ui/FormError'
@@ -23,6 +24,7 @@ import OrderConfirmation from './components/OrderConfirmation'
 import OrderSuccess from './components/OrderSuccess'
 
 export default function CreateOrderPage() {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const [step, setStep] = useState(0)
   const [items, setItems] = useState([])
@@ -55,7 +57,6 @@ export default function CreateOrderPage() {
   }, [t])
   useEffect(() => {
     stepTitle.current?.focus({ preventScroll: true })
-    window.scrollTo({ top: 0, behavior: 'instant' })
     if (order) {
       document.getElementById('order-success-title')?.focus({ preventScroll: true })
     }
@@ -271,7 +272,7 @@ export default function CreateOrderPage() {
                   disabled={busy || uncertain || (step === 0 && !validOrderItems(items)) || (step === 1 && (!locker || !box)) || (step === 2 && !canSubmit)}
                   onClick={step === 2 ? create : next}
                 >
-                  {busy && (
+                  {busy && showInlineProgress && (
                     <Spinner
                       decorative
                     />

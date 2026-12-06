@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { MERCHANT_STATUSES, MERCHANT_DOCUMENT_KINDS } from '~/utils/config/constants'
 import OpeningScheduleEditor from '~/components/OpeningSchedule/OpeningScheduleEditor'
 import { readSchedule } from '~/components/OpeningSchedule/scheduleModel'
@@ -25,6 +26,7 @@ const fieldIcons = { businessName: Store, address: MapPin, phone: Phone, city: B
 const AddressPickerDialog = lazy(() => import('~/components/maps/AddressPickerDialog'))
 
 export default function EditProfileDialog({ shop, onClose, onSubmitted }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const { control, register, setValue, handleSubmit, setError: setFieldError, formState: { errors } } = useForm({ resolver: yupResolver(merchantProfileSchema(shop.taxCode || '')), defaultValues: { businessName: shop.businessName || '', address: shop.address || '', city: shop.city || '', phone: shop.phone || '', openingHours: displayOpeningHours(shop.openingHours), openingSchedule: readSchedule(shop.openingSchedule), taxCode: shop.taxCode || '' } })
   const values = useWatch({ control })
@@ -326,7 +328,7 @@ export default function EditProfileDialog({ shop, onClose, onSubmitted }) {
               className="h-11 px-5 text-base"
             >
               <Send size={17} />
-              {t(pending ? 'merchant.shop.sending' : 'merchant.shop.submit')}
+              {t(pending && showInlineProgress ? 'merchant.shop.sending' : 'merchant.shop.submit')}
             </Button>
           </div>
         </form>

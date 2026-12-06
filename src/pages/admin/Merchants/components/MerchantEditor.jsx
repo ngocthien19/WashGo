@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { CREDENTIAL_DELIVERY_STATUSES, MERCHANT_DOCUMENT_KINDS } from '~/utils/config/constants'
 import CoverageBlockedNotice from '~/components/orders/CoverageBlockedNotice'
 import OpeningScheduleEditor from '~/components/OpeningSchedule/OpeningScheduleEditor'
@@ -30,6 +31,7 @@ const numeric = ['latitude', 'longitude', 'depositAmount', 'commissionRate', 'ma
 const limits = { businessName: 200, email: 100, phone: 20, taxCode: 20, businessLicense: 2000, openingHours: 1000, address: 500, city: 100, district: 100, slaDocUrl: 500 }
 
 export default function MerchantEditor({ merchant, onClose, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const [tab, setTab] = useState('basic'), [mapOpen, setMapOpen] = useState(false)
   const [pending, setPending] = useState(false), [uncertain, setUncertain] = useState(false), [error, setError] = useState('')
@@ -291,7 +293,7 @@ export default function MerchantEditor({ merchant, onClose, onSaved }) {
               disabled={pending || uncertain || documentBusy || !!images.error}
             >
               <Save size={18} />
-              {t(pending ? 'admin.merchants.saving' : 'admin.merchants.save')}
+              {t(pending && showInlineProgress ? 'admin.merchants.saving' : 'admin.merchants.save')}
             </Button>
           </div>
         </form>

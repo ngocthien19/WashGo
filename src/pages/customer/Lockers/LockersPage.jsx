@@ -83,7 +83,6 @@ export default function LockersPage() {
 
   useEffect(() => {
     document.title = t('customer.allLockersWashgo')
-    window.scrollTo({ top: 0, behavior: 'instant' })
   }, [t])
 
   const sortControl = (

@@ -10,6 +10,7 @@ import { persistor, store } from '~/redux/store'
 import ThemeProvider from '~/components/ThemeProvider/ThemeProvider'
 import LoadingScreen from '~/components/LoadingScreen/LoadingScreen'
 import { TooltipProvider } from '~/components/ui/tooltip'
+import InteractionGuard from '~/components/InteractionGuard/InteractionGuard'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -22,6 +23,7 @@ createRoot(document.getElementById('root')).render(
           <ThemeProvider>
             <TooltipProvider>
               <App />
+              <InteractionGuard />
             </TooltipProvider>
           </ThemeProvider>
         </LanguageProvider>

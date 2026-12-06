@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { LOCKER_BOX_STATUSES } from '~/utils/config/constants'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,6 +13,7 @@ import LockerDialogHeader from './LockerDialogHeader'
 import ResourceThumbnail from '~/components/ResourceThumbnail/ResourceThumbnail'
 
 export default function LockerActionDialog({ locker, box, onClose, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const [pending, setPending] = useState(false), [uncertain, setUncertain] = useState(false), [error, setError] = useState(''), [confirmed, setConfirmed] = useState(false)
   const locked = useRef(false)
@@ -145,7 +147,7 @@ export default function LockerActionDialog({ locker, box, onClose, onSaved }) {
               className={`h-11 px-6 text-base ${!removing ? restoring ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-amber-600 text-white hover:bg-amber-700' : ''}`}
             >
               <Icon size={18} />
-              {t(pending ? 'admin.lockers.saving' : 'admin.lockers.confirm')}
+              {t(pending && showInlineProgress ? 'admin.lockers.saving' : 'admin.lockers.confirm')}
             </Button>
           </footer>
         </div>

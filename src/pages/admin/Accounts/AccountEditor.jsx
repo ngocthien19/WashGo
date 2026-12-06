@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { USER_ROLES, VEHICLE_TYPES } from '~/utils/config/constants'
 import OpeningScheduleEditor from '~/components/OpeningSchedule/OpeningScheduleEditor'
 import { emptySchedule } from '~/components/OpeningSchedule/scheduleModel'
@@ -22,6 +23,7 @@ import useAccountCommand from './useAccountCommand'
 
 const AddressPicker = lazy(() => import('~/components/maps/AddressPickerDialog'))
 export default function AccountEditor({ account, manageAdmins, onClose, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const editing = Boolean(account)
   const form = useForm({ resolver: yupResolver(accountSchema(editing)), defaultValues: {
@@ -76,7 +78,7 @@ export default function AccountEditor({ account, manageAdmins, onClose, onSaved 
               disabled={disabled}
             >
               <Save size={18} />
-              {t(command.pending ? 'accounts.saving' : 'accounts.save')}
+              {t(command.pending && showInlineProgress ? 'accounts.saving' : 'accounts.save')}
             </Button>
           </>
         )}

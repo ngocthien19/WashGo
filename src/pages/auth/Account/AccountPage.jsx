@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { useTranslation } from 'react-i18next'
 import { AUTH_ROUTES, CUSTOMER_ROUTES } from '~/utils/config/constants'
 import { useEffect, useState } from 'react'
@@ -13,6 +14,7 @@ import AuthHeading from '../components/AuthHeading'
 import { getRoleHome } from '~/utils/auth/roles'
 
 export default function AccountPage() {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const auth = useSelector((state) => state.auth)
   const dispatch = useDispatch()
@@ -124,7 +126,7 @@ export default function AccountPage() {
         onClick={logout}
       >
         <LogOut size={18} />
-        {loggingOut ? t('common.signingOut') : t('common.signOut')}
+        {loggingOut && showInlineProgress ? t('common.signingOut') : t('common.signOut')}
       </Button>
     </>
   )

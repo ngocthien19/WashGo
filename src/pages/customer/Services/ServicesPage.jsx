@@ -8,7 +8,6 @@ export default function ServicesPage() {
   const { t } = useTranslation()
   useEffect(() => {
     document.title = t('customer.allServicesWashgo')
-    window.scrollTo({ top: 0, behavior: 'instant' })
   }, [t])
 
   return (

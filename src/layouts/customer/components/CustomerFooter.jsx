@@ -46,7 +46,7 @@ export default function CustomerFooter({ onOpenTerms }) {
           <div className="mt-6 flex gap-3">
             {socialLinks.map(({ label, icon: Icon, color }) => (
               <Button
-                key={t(label)}
+                key={label}
                 size="icon"
                 variant="ghost"
                 className={cn('size-11 rounded-xl border bg-transparent transition-[color,background-color,border-color,box-shadow] duration-200', color)}
@@ -65,7 +65,7 @@ export default function CustomerFooter({ onOpenTerms }) {
           </h2>
           <ul className="mt-5 space-y-4 text-base leading-6 text-slate-400">
             {CUSTOMER_FOOTER.SERVICES.map(({ label }) => (
-              <li key={t(label)}>
+              <li key={label}>
                 <Link
                   to={CUSTOMER_ROUTES.SERVICES}
                   className={`hover:text-primary ${TEXT_LINK_STYLES}`}
@@ -88,7 +88,7 @@ export default function CustomerFooter({ onOpenTerms }) {
           </Link>
           <ul className="mt-4 space-y-4 text-base leading-6 text-slate-400">
             {CUSTOMER_FOOTER.SUPPORT.map((label) => (
-              <li key={t(label)}>
+              <li key={label}>
                 {label === 'common.termsOfService' ? (
                   <Button
                     variant="link"

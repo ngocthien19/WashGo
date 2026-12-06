@@ -31,10 +31,12 @@ export default function HomePage() {
   const featured = useCatalogResource(loadFeaturedServices)
   useEffect(() => {
     document.title = t('customer.homeWashgo')
+  }, [t])
+  useEffect(() => {
     if (!hash) {
       window.scrollTo({ top: 0, behavior: 'instant' })
     }
-  }, [hash, key, t])
+  }, [hash, key])
   useEffect(() => {
     if (!hash) {
       return

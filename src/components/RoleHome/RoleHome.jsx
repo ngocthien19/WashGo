@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -10,6 +11,7 @@ import FormError from '~/components/ui/FormError'
 import logo from '~/assets/logo-washgo.svg'
 
 export default function RoleHome({ title, description, actions, children, showIdentity = true }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const { user, refreshToken } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
@@ -54,7 +56,7 @@ export default function RoleHome({ title, description, actions, children, showId
               onClick={logout}
             >
               <LogOut size={16} />
-              {pending ? t('common.signingOut') : t('common.signOut')}
+              {pending && showInlineProgress ? t('common.signingOut') : t('common.signOut')}
             </Button>
           </div>
         </div>
