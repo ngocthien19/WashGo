@@ -8,7 +8,7 @@ async function setup(page, { empty = false, longText = false, videos = false } =
   const state = { fail: false, queries: [], summaryReads: 0, imageAuth: [], videoReads: [], videoFail: false }
   const rows = Array.from({ length: 20 }, (_, index) => {
     const id = `11111111-1111-4111-8111-${String(index).padStart(12, '0')}`
-    return { id, overallStars: index % 2 ? 4 : 5, comment: `Careful laundry ${index + 1}${longText && index === 0 ? ' Clean clothes and helpful service.'.repeat(40) : ''}`, publishedAt: '2026-11-14T01:00:00Z', imageUrls: index === 0 ? [`/customer/reviews/${id}/images/0`] : [], ...(videos && index < 2 ? { videoUrls: [`/customer/reviews/${id}/videos/0`] } : {}), customerName: 'Never expose this name', orderCode: 'Never expose this order' }
+    return { id, overallStars: index % 2 ? 4 : 5, comment: `Careful laundry ${index + 1}${longText && index === 0 ? ' Clean clothes and helpful service.'.repeat(40) : ''}`, publishedAt: '2026-11-14T01:00:00Z', imageUrls: index === 0 ? [`/customer/reviews/${id}/images/0`] : [], ...(videos && index < 2 ? { videoUrls: [`/customer/reviews/${id}/videos/1`] } : {}), customerName: 'Never expose this name', orderCode: 'Never expose this order' }
   })
   await page.route('**/api/customer/services/filter', route => route.fulfill({ json: { succeeded: true, list: [], total: 0, currentPage: 1, totalPages: 0 } }))
   await page.route('**/api/customer/reviews**', route => {
@@ -246,6 +246,7 @@ for (const guest of [false, true]) {
     await videoOnly.getByRole('button', { name: 'Review video 1', exact: true }).click()
     await expect.poll(() => player.locator('video').evaluate(video => video.readyState >= 2)).toBe(true)
     expect(state.videoReads.every(row => guest ? row.authorization === undefined : row.authorization === 'Bearer test')).toBe(true)
+    expect(state.videoReads.every(row => row.path.endsWith('/videos/1'))).toBe(true)
     await page.keyboard.press('Escape')
     await expect(all).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

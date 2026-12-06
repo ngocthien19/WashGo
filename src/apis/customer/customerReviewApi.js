@@ -61,7 +61,7 @@ export const customerReviewApi = {
     }
     return data
   },
-  // Proposed public video contract; legacy responses without videoUrls make no video requests.
+  // Keep the index from the public alias: removed media can leave gaps in the approved list.
   video: async (id, path, signal) => {
     const index = mediaIndex(id, path, 'videos')
     const { data } = await authorizedAxios.get(`${CUSTOMER_REVIEWS.ENDPOINT}/${id}/videos/${index}`, { responseType: 'blob', signal })
