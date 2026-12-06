@@ -111,7 +111,7 @@ export default function LoginPage() {
     <>
       <AuthHeading
         title={t('auth.signIn')}
-        className="text-center"
+        className="mb-5 text-center"
       >
         {t('auth.signInDescription')}
       </AuthHeading>

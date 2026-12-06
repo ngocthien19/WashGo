@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { accountDisplayName } from './accountIdentity'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,6 +15,7 @@ import { ACCOUNT_PERMISSIONS, ACTION_CAPABILITIES, blockedReason } from './accou
 import useAccountCommand from './useAccountCommand'
 
 export default function AccountActionDialog({ account, ids, identities, action: initialAction, onClose, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const bulk = Boolean(ids)
   const [action, setAction] = useState(initialAction || 'Lock')
@@ -88,7 +90,7 @@ export default function AccountActionDialog({ account, ids, identities, action: 
             variant={action === 'SoftDelete' ? 'destructive' : 'default'}
             disabled={command.pending || command.locked || preview.loading || Boolean(preview.error) || (!canApply && !needsRefreshAuthentication)}
           >
-            {t(command.pending ? 'accounts.saving' : needsRefreshAuthentication ? 'accounts.authenticatePreview' : 'accounts.confirm')}
+            {t(command.pending && showInlineProgress ? 'accounts.saving' : needsRefreshAuthentication ? 'accounts.authenticatePreview' : 'accounts.confirm')}
           </Button>
         </>
       )}

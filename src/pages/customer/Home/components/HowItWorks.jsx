@@ -56,7 +56,7 @@ export default function HowItWorks() {
             {steps.map(({ icon: Icon, title, description }, index) => (
               <Reveal
                 as="li"
-                key={t(title)}
+                key={title}
                 delay={index * UI_MOTION.STAGGER}
                 lift
                 className="group rounded-3xl border border-border/70 bg-card/90 px-6 pb-8 pt-7 text-center shadow-sm transition-[border-color,box-shadow] delay-0 duration-200 ease-in-out hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5 motion-reduce:transition-none"

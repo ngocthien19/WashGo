@@ -206,7 +206,7 @@ test('review carousel keeps its height and controls stable between long and shor
 })
 
 for (const guest of [false, true]) {
-  test(`public review videos load on play and work in Home and all reviews (guest=${guest})`, async ({ page }) => {
+  test(`public review videos show paused previews and play in Home and all reviews (guest=${guest})`, async ({ page }) => {
     const state = await setup(page, { videos: true, longText: true })
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize({ width: guest ? 390 : 1280, height: 900 })
@@ -221,13 +221,13 @@ for (const guest of [false, true]) {
     const section = page.getByRole('region', { name: 'What customers say about WashGo', exact: true })
     const active = section.locator('[data-active="true"]')
     const play = active.getByRole('button', { name: 'Review video 1', exact: true })
+    state.videoFail = true
     await play.scrollIntoViewIfNeeded()
-    expect(state.videoReads).toHaveLength(0)
+    await expect.poll(() => state.videoReads.length).toBeGreaterThan(0)
     const photoBox = await active.getByRole('button', { name: 'Photo 1', exact: true }).boundingBox()
     const playBox = await play.boundingBox()
     expect(playBox.width).toBe(photoBox.width)
     expect(playBox.height).toBe(photoBox.height)
-    state.videoFail = true
     await play.click()
     const player = page.getByRole('dialog', { name: 'Review video 1', exact: true })
     await expect(player.getByRole('alert')).toBeVisible()
@@ -236,9 +236,16 @@ for (const guest of [false, true]) {
     await expect(player.locator('video')).toHaveAttribute('controls', '')
     await expect.poll(() => player.locator('video').evaluate(video => video.readyState >= 2 && video.videoWidth > 0)).toBe(true)
     await expect.poll(() => player.locator('video').evaluate(video => video.currentTime)).toBeGreaterThan(0)
+    const reads = state.videoReads.length
     await page.keyboard.press('Escape')
     await expect(player).toHaveCount(0)
-    await expect(page.locator('video')).toHaveCount(0)
+    await expect.poll(() => play.locator('video').evaluate(video => video.readyState >= 2 && video.videoWidth > 0 && video.paused)).toBe(true)
+    await expect(play.locator('video')).not.toHaveAttribute('autoplay')
+    await play.click()
+    await expect.poll(() => player.locator('video').evaluate(video => video.currentTime)).toBeGreaterThan(0)
+    expect(state.videoReads).toHaveLength(reads)
+    await player.getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(player).toHaveCount(0)
     await section.getByRole('button', { name: 'View all', exact: true }).click()
     const all = page.getByRole('dialog', { name: 'All reviews', exact: true })
     const videoOnly = all.locator('li').nth(1)

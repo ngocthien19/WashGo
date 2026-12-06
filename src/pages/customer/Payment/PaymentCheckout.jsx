@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { PAYMENT_PURPOSES, ORDER_PAYMENT_METHODS, ORDER_STATUSES } from '~/utils/config/constants'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -28,6 +29,7 @@ export default function PaymentCheckout(props) {
 }
 
 function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, initialMethod }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const liveStale = useOrderChangedSinceOpen(order.id)
   const userId = useSelector(state => state.auth.user?.id)
@@ -282,7 +284,7 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
             disabled={busy || liveStale || blockedUncertain || resource.loading || !!resource.error || !!session && !session.canContinue || (!session?.canContinue && (!quote.canCreate || !selected?.enabled))}
             onClick={pay}
           >
-            {t(busy ? 'customer.payment.redirecting' : session?.canContinue ? 'combined.continue' : changed ? 'combined.confirmAgain' : 'customer.orders.pay')}
+            {t(busy && showInlineProgress ? 'customer.payment.redirecting' : session?.canContinue ? 'combined.continue' : changed ? 'combined.confirmAgain' : 'customer.orders.pay')}
             {' '}
             {formatCurrency(displayedAmounts.cashAmount)}
           </Button>

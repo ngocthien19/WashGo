@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import RequiredMark from '~/components/ui/RequiredMark'
 import ReturnLockerInfo from './ReturnLockerInfo'
 import useDepositDeadline from '~/hooks/customer/useDepositDeadline'
@@ -21,6 +22,7 @@ import DepositDeadlineNotice from './DepositDeadlineNotice'
 import { formatCountdown, formatDateTime } from '~/utils/format/formats'
 
 export default function LockerActionDialog({ order, deposit, onClose, onUpdated }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const reducedMotion = useReducedMotion()
   const depositDeadline = useDepositDeadline(order)
@@ -381,7 +383,7 @@ export default function LockerActionDialog({ order, deposit, onClose, onUpdated 
                       disabled={busy || unknown || (deposit && depositDeadline.expired) || (!session && !credentialsReady)}
                     >
                       <ShieldCheck size={16} />
-                      {t(busy ? 'customer.orders.scan.submitting' : session ? 'customer.orders.scan.confirm' : deposit ? 'customer.orders.scan.depositConfirm' : 'customer.orders.scan.open')}
+                      {t(busy && showInlineProgress ? 'customer.orders.scan.submitting' : session ? 'customer.orders.scan.confirm' : deposit ? 'customer.orders.scan.depositConfirm' : 'customer.orders.scan.open')}
                     </Button>
                   )}
               </div>

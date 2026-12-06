@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import useVideos from '~/hooks/useVideos'
 import CustomerVideoPicker from '~/components/customer/CustomerVideoPicker'
 import { useRef, useState } from 'react'
@@ -14,6 +15,7 @@ import { getApiError } from '~/utils/http/apiError'
 import { getRatingError } from './ratingModel'
 
 export default function RatingForm({ orderId, onSaved, onBusy, onClose }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const [values, setValues] = useState({ overallStars: 0, comment: '' })
   const selection = useCustomerImages(RATING_CONFIG.MAX_IMAGES)
@@ -208,7 +210,7 @@ export default function RatingForm({ orderId, onSaved, onBusy, onClose }) {
           disabled={busy || uncertain}
         >
           <Send size={16} />
-          {t(busy ? 'customer.rating.sending' : 'customer.rating.submit')}
+          {t(busy && showInlineProgress ? 'customer.rating.sending' : 'customer.rating.submit')}
         </Button>
       </div>
     </form>

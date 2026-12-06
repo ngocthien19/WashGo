@@ -1,0 +1,21 @@
+@keyframes auth-wash-cycle {
+  0% { transform: rotate(0deg); }
+  34%, 46% { transform: rotate(540deg); }
+  84%, 100% { transform: rotate(0deg); }
+}
+
+@keyframes auth-wash-water {
+  0%, 100% { transform: translateY(0) rotate(-10deg); }
+  50% { transform: translateY(-4px) rotate(6deg); }
+}
+
+@keyframes auth-wash-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .55; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-wash-drum { animation: auth-wash-cycle 8s ease-in-out infinite; }
+  .auth-wash-water { animation: auth-wash-water 3s ease-in-out infinite; }
+  .auth-wash-indicator, .auth-wash-sparkle { animation: auth-wash-glow 3s ease-in-out infinite; }
+}

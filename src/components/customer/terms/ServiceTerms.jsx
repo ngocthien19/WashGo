@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollText } from 'lucide-react'
@@ -13,6 +14,7 @@ import { formatDateTime } from '~/utils/format/formats'
 import { getApiError } from '~/utils/http/apiError'
 
 export default function ServiceTerms({ children, guest = false }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const load = useCallback((signal) => guest ? customerPolicyApi.getPublic(signal) : customerPolicyApi.get(signal), [guest])
   const resource = useCatalogResource(load)
@@ -131,7 +133,7 @@ export default function ServiceTerms({ children, guest = false }) {
                   disabled={busy || resource.loading || confirmedVersion !== policy.terms.version}
                   onClick={accept}
                 >
-                  {t(busy ? 'customer.sync.saving' : 'customer.sync.acceptTerms')}
+                  {t(busy && showInlineProgress ? 'customer.sync.saving' : 'customer.sync.acceptTerms')}
                 </Button>
               )}
             </div>

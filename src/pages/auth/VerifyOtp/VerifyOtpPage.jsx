@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import Spinner from '~/components/ui/spinner'
 import { useTranslation } from 'react-i18next'
 import { AUTH_ROUTES, OTP_PURPOSE, OTP_CONFIG } from '~/utils/config/constants'
@@ -18,6 +19,7 @@ import { otpSchema } from '../authSchemas'
 import OtpInput from '~/components/ui/OtpInput'
 
 export default function VerifyOtpPage() {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const { flow, setFlow } = useOutletContext()
   const navigate = useNavigate()
@@ -53,7 +55,7 @@ export default function VerifyOtpPage() {
   const remaining = Math.max(0, Math.ceil((flow.sentAt + OTP_CONFIG.VALIDITY_MS - now) / 1000))
   const cooldown = Math.max(0, Math.ceil((flow.sentAt + OTP_CONFIG.RESEND_DELAY_MS - now) / 1000))
   const remainingTime = formatCountdown(remaining)
-  const resendLabel = resending ? t('auth.sending') : cooldown ? t('auth.resendInS', { cooldown: cooldown }) : t('auth.resendCode')
+  const resendLabel = resending && showInlineProgress ? t('auth.sending') : cooldown ? t('auth.resendInS', { cooldown: cooldown }) : t('auth.resendCode')
 
   const verify = async ({ code }) => {
     setVerifying(true)
@@ -169,7 +171,7 @@ export default function VerifyOtpPage() {
             onClick={resend}
             data-testid="resend-otp"
           >
-            {resending ? (
+            {resending && showInlineProgress ? (
               <Spinner
                 decorative
                 size={14}

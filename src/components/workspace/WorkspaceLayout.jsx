@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { USER_ROLES } from '~/utils/config/constants'
 import { useLayoutEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -23,6 +24,7 @@ import { getApiError } from '~/utils/http/apiError'
 import { OrderRoleContext } from '~/components/orders/orderPresentation'
 
 export default function WorkspaceLayout({ navigation, homeHref, profileHref, notificationsHref, resolveNotificationHref, accountIdentity, context, prefix = 'merchant', admin = false }) {
+  const showInlineProgress = useInlineProgress()
   const navHref = (key) => navigation.find((item) => item[0] === key)?.[2]
   const { t } = useTranslation()
   const { user, refreshToken } = useSelector((state) => state.auth)
@@ -102,7 +104,7 @@ export default function WorkspaceLayout({ navigation, homeHref, profileHref, not
         variant="ghost"
         disabled={pending}
         onClick={logout}
-        aria-label={t(pending ? 'common.signingOut' : 'common.signOut')}
+        aria-label={t(pending && showInlineProgress ? 'common.signingOut' : 'common.signOut')}
 
         className={`h-12 w-full justify-start overflow-hidden rounded-xl px-4 text-base text-destructive transition-[gap,background-color,color] duration-300 ease-in-out motion-reduce:transition-none hover:bg-destructive/10 hover:text-destructive ${compact ? 'gap-0' : 'gap-3'}`}
       >
@@ -111,7 +113,7 @@ export default function WorkspaceLayout({ navigation, homeHref, profileHref, not
           className={`workspace-sidebar-label ${compact ? 'max-w-0 opacity-0' : 'max-w-64 opacity-100'}`}
           aria-hidden={compact || undefined}
         >
-          {t(pending ? 'common.signingOut' : 'common.signOut')}
+          {t(pending && showInlineProgress ? 'common.signingOut' : 'common.signOut')}
         </span>
       </Button>
     </NavTooltip>
@@ -192,7 +194,7 @@ export default function WorkspaceLayout({ navigation, homeHref, profileHref, not
                     className="text-destructive"
                   >
                     <LogOut size={16} />
-                    {t(pending ? 'common.signingOut' : 'common.signOut')}
+                    {t(pending && showInlineProgress ? 'common.signingOut' : 'common.signOut')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

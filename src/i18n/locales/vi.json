@@ -794,6 +794,14 @@
     "cleanJustAsYouLike": "Sạch như ý",
     "moreTimeForLife": "Thêm thời gian sống.",
     "lessTimeOnLaundry": "Bớt chuyện giặt giũ.",
+    "cancelGoogleWait": "Hủy chờ Google",
+    "storyPhrases": [
+      "Bớt chuyện giặt giũ.",
+      "Sạch thơm mỗi ngày.",
+      "Thêm giờ thảnh thơi.",
+      "Gửi nhận dễ dàng.",
+      "An tâm từng món đồ."
+    ],
     "aLittleConvenienceEveryDay": "Một chút tiện lợi mỗi ngày.",
     "dropYourLaundryInALockerWashgoHandlesThe": "Gửi đồ vào locker, để WashGo lo phần còn lại.",
     "checkingYourSession": "Đang kiểm tra phiên đăng nhập...",

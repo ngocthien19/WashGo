@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import useVideos from '~/hooks/useVideos'
 import CustomerVideoPicker from '~/components/customer/CustomerVideoPicker'
 import { useRef, useState } from 'react'
@@ -21,6 +22,7 @@ import { notify } from '~/utils/notifications/notifications'
 import { incidentSchema } from '../incidentModel'
 
 export default function IncidentReportDialog({ order, onClose, eligibility, initialIncident, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const selection = useCustomerImages(INCIDENT_CONFIG.MAX_IMAGES, initialIncident?.imageUrls || [])
@@ -315,7 +317,7 @@ export default function IncidentReportDialog({ order, onClose, eligibility, init
               disabled={busy || uncertain || expired}
             >
               <Send size={16} />
-              {t(busy ? 'customer.incidents.sending' : initialIncident ? 'customer.sync.saveIncident' : 'customer.incidents.submit')}
+              {t(busy && showInlineProgress ? 'customer.incidents.sending' : initialIncident ? 'customer.sync.saveIncident' : 'customer.incidents.submit')}
             </Button>
           </div>
         </form>

@@ -2,6 +2,7 @@ import axios from 'axios'
 import { API_TIMEOUT_MS, AUTH_API_ENDPOINTS, USER_ROLES } from '~/utils/config/constants'
 import { resolveApiUrl } from './apiConfig'
 import { accountAccessIssue, accountAccessReason } from '~/utils/auth/accountAccess'
+import { beginInteraction, blocksInteraction } from '~/utils/ui/interactionLock'
 
 export const API_URL = resolveApiUrl(import.meta.env.VITE_API_URL, import.meta.env.PROD)
 const authorizedAxios = axios.create({ baseURL: API_URL, timeout: API_TIMEOUT_MS })
@@ -13,6 +14,9 @@ export const configureAxiosSession = (handlers) => {
   session = handlers
 }
 authorizedAxios.interceptors.request.use((config) => {
+  if (blocksInteraction(config) && !config._finishInteraction) {
+    config._finishInteraction = beginInteraction()
+  }
   if (!config.skipAuth) {
     const token = session.getAuth()?.accessToken
     if (token) {
@@ -21,7 +25,7 @@ authorizedAxios.interceptors.request.use((config) => {
   }
   return config
 })
-authorizedAxios.interceptors.response.use((response) => response, async (error) => {
+const handleAuthError = async (error) => {
   const request = error.config
   const authForRequest = session.getAuth()
   if (request && !request.skipAuth && error.response?.status === 403
@@ -82,5 +86,9 @@ authorizedAxios.interceptors.response.use((response) => response, async (error) 
   const refreshed = await refreshPromise
   request.headers.Authorization = `Bearer ${refreshed.accessToken}`
   return authorizedAxios(request)
-})
+}
+authorizedAxios.interceptors.response.use(response => {
+  response.config?._finishInteraction?.()
+  return response
+}, error => handleAuthError(error).finally(() => error.config?._finishInteraction?.()))
 export default authorizedAxios

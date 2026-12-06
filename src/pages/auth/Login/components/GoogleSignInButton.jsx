@@ -1,4 +1,5 @@
 import Spinner from '~/components/ui/spinner'
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { useTranslation } from 'react-i18next'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FcGoogle } from 'react-icons/fc'
@@ -9,12 +10,16 @@ import { authApi } from '~/apis/auth/authApi'
 import { DEFAULT_LANGUAGE, GOOGLE_SIGN_IN, THEME_MODES, USER_ROLES } from '~/utils/config/constants'
 import { loadGoogleIdentity, subscribeGoogleCredential } from '~/utils/auth/googleIdentity'
 import { getApiError } from '~/utils/http/apiError'
+import { beginInteraction, getInteractionCount } from '~/utils/ui/interactionLock'
 import { useTheme } from '~/hooks/useTheme'
 
 export default function GoogleSignInButton({ onSuccess, onError }) {
+  const showInlineProgress = useInlineProgress()
   const { t, i18n } = useTranslation()
   const containerRef = useRef(null)
   const pendingRef = useRef(false)
+  const waitingRef = useRef(null)
+  const ignoreCredential = useRef(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -22,22 +27,50 @@ export default function GoogleSignInButton({ onSuccess, onError }) {
   const { theme } = useTheme()
   const configured = !!GOOGLE_SIGN_IN.CLIENT_ID
   const locale = i18n.resolvedLanguage || i18n.language || DEFAULT_LANGUAGE
-  const ready = renderedTheme === `${theme}:${locale}`
+  const ready = Boolean(renderedTheme)
+
+  const finishWaiting = useCallback(() => {
+    const waiting = waitingRef.current
+    waitingRef.current = null
+    if (waiting) {
+      waiting.finish()
+    }
+  }, [])
+  const cancelWaiting = useCallback(() => {
+    ignoreCredential.current = true
+    finishWaiting()
+  }, [finishWaiting])
+  const startWaiting = useCallback(() => {
+    if (pendingRef.current || getInteractionCount()) {
+      return
+    }
+    ignoreCredential.current = false
+    waitingRef.current = { finish: beginInteraction({ cancel: cancelWaiting }) }
+  }, [cancelWaiting])
+  useEffect(() => {
+    ignoreCredential.current = false
+    // GIS provides a credential callback, but no button-popup dismissal callback.
+    // Allow cancelling only this pre-request wait; never cancel a submitted login.
+    return cancelWaiting
+  }, [cancelWaiting])
 
   const handleCredential = useCallback(async ({ credential }) => {
-    if (pendingRef.current) {
+    if (pendingRef.current || ignoreCredential.current) {
       return
     }
     if (!credential) {
+      finishWaiting()
       setError('auth.noCredentialWasReceivedFromGooglePleaseTryAgain')
       return
     }
     pendingRef.current = true
+    const finish = beginInteraction()
+    finishWaiting()
     setPending(true)
     setError('')
     try {
       const session = await authApi.googleLogin(credential)
-      onSuccess({ ...session, customerProfileReminder: session.user?.role === USER_ROLES.CUSTOMER, customerProfileReminderDismissed: false, customerProfileComplete: undefined })
+      await onSuccess({ ...session, customerProfileReminder: session.user?.role === USER_ROLES.CUSTOMER, customerProfileReminderDismissed: false, customerProfileComplete: undefined })
     } catch (err) {
       if (!onError?.(err)) {
         setError(getApiError(err))
@@ -45,8 +78,9 @@ export default function GoogleSignInButton({ onSuccess, onError }) {
     } finally {
       pendingRef.current = false
       setPending(false)
+      finish()
     }
-  }, [onSuccess, onError])
+  }, [onSuccess, onError, finishWaiting])
 
   useEffect(() => {
     if (!configured) {
@@ -78,6 +112,7 @@ export default function GoogleSignInButton({ onSuccess, onError }) {
           text: 'signin_with',
           shape: 'rectangular',
           locale,
+          click_listener: startWaiting,
           width
         })
         setRenderedTheme(`${theme}:${locale}`)
@@ -95,9 +130,12 @@ export default function GoogleSignInButton({ onSuccess, onError }) {
       active = false
       unsubscribe?.()
       observer?.disconnect()
-      container.replaceChildren()
     }
-  }, [configured, theme, handleCredential, retry, locale])
+  }, [configured, theme, handleCredential, retry, locale, startWaiting])
+  useEffect(() => {
+    const container = containerRef.current
+    return () => container.replaceChildren()
+  }, [])
 
   return (
     <div className="mt-6">
@@ -131,7 +169,7 @@ export default function GoogleSignInButton({ onSuccess, onError }) {
         inert={pending ? true : undefined}
         data-testid="google-sign-in"
       />
-      {pending && (
+      {pending && showInlineProgress && (
         <p
           role="status"
           className="mt-2 flex items-center justify-center gap-2 text-xs text-muted-foreground"

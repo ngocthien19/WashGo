@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Clock3, ShieldCheck, Sparkles } from 'lucide-react'
 import AuthIllustration from './AuthIllustration'
 import AuthBrand from '~/pages/auth/components/AuthBrand'
+import TypewriterText from '~/components/TypewriterText/TypewriterText'
 
 const benefits = [
   { icon: Clock3, label: 'auth.convenience247' },
@@ -18,9 +19,10 @@ export default function AuthStory() {
         <h1 className="mb-4 mt-5 text-[27px] font-bold leading-snug tracking-tight lg:text-4xl [@media(max-height:700px)]:mt-3 [@media(max-height:700px)]:text-2xl">
           {t('auth.moreTimeForLife')}
           <br />
-          <span className="text-blue-600 dark:text-blue-300">
-            {t('auth.lessTimeOnLaundry')}
-          </span>
+          <TypewriterText
+            texts={t('auth.storyPhrases', { returnObjects: true })}
+            className="text-blue-600 dark:text-blue-300"
+          />
         </h1>
         <p className="text-base leading-7 text-muted-foreground [@media(max-height:650px)]:hidden">
           {t('auth.aLittleConvenienceEveryDay')}
@@ -31,7 +33,7 @@ export default function AuthStory() {
         <div className="flex flex-wrap justify-between gap-3 border-t border-primary/20 pt-6 [@media(max-height:650px)]:hidden">
           {benefits.map(({ icon: Icon, label }) => (
             <span
-              key={t(label)}
+              key={label}
               className="flex items-center gap-1.5 text-base text-blue-900/70 dark:text-blue-200/80"
             >
               <Icon size={17} />

@@ -6,11 +6,13 @@ import { customerPaymentApi } from '~/apis/customer/customerPaymentApi'
 import { Button } from '~/components/ui/button'
 import { getApiError } from '~/utils/http/apiError'
 import { PAYMENT_RETURN_POLL, PAYMENT_STATUSES, PAYMENT_PURPOSES } from '~/utils/config/constants'
+import useInlineProgress from '~/hooks/useInlineProgress'
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
 const states = ['Queued', 'Verifying', 'Completed', 'NeedsReview']
 
 export default function PaymentReturnMonitor({ orderId, onConfirmed }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const userId = useSelector(state => state.auth.user?.id)
   const [busy, setBusy] = useState(false)
@@ -185,8 +187,8 @@ export default function PaymentReturnMonitor({ orderId, onConfirmed }) {
         disabled={busy}
         onClick={check}
       >
-        <RefreshCw className={busy ? 'size-4 animate-spin' : 'size-4'} />
-        {t(busy ? 'paymentReturn.checkingButton' : 'paymentReturn.checkButton')}
+        <RefreshCw className={busy && showInlineProgress ? 'size-4 animate-spin' : 'size-4'} />
+        {t(busy && showInlineProgress ? 'paymentReturn.checkingButton' : 'paymentReturn.checkButton')}
       </Button>
     </section>
   )

@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { SERVICE_APPROVAL_STATUSES } from '~/utils/config/constants'
 import RequiredMark from '~/components/ui/RequiredMark'
 import ActionConfirmationDialog from '~/components/ActionConfirmationDialog'
@@ -18,6 +19,7 @@ import { getApiError } from '~/utils/http/apiError'
 import { snapshot, proposalSnapshot, unknownWrite, approvalClass } from '../serviceModel'
 
 export default function ServiceRecordDialog({ id, kind, onClose, onSaved, merchants = [] }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const proposal = kind === 'proposal'
   const actionOnly = ['toggle', 'delete'].includes(kind)
@@ -261,7 +263,7 @@ export default function ServiceRecordDialog({ id, kind, onClose, onSaved, mercha
                   className="h-11 px-6 text-base"
                 >
                   {action === 'delete' ? <Trash2 size={18} /> : <Power size={18} />}
-                  {t(pending ? 'admin.services.saving' : 'admin.services.confirm')}
+                  {t(pending && showInlineProgress ? 'admin.services.saving' : 'admin.services.confirm')}
                 </Button>
               )}
               {proposal && value.status === SERVICE_APPROVAL_STATUSES.PENDING && (
@@ -306,7 +308,7 @@ export default function ServiceRecordDialog({ id, kind, onClose, onSaved, mercha
             setAction(null); setConfirmed(false)
           }}
           onConfirm={run}
-          confirmLabel={t(pending ? 'admin.services.saving' : 'admin.services.confirm')}
+          confirmLabel={t(pending && showInlineProgress ? 'admin.services.saving' : 'admin.services.confirm')}
         >
           <p className="rounded-xl border border-primary/15 bg-primary/5 p-4 font-semibold">
             {value.proposed.name}

@@ -260,6 +260,41 @@ test('Admin creates and edits supported service fields and image list without ap
   expect(state.writes[1].body).not.toHaveProperty('approvalStatus')
 })
 
+test('service actions keep their button label under the single primary progress overlay', async ({ page }) => {
+  await setup(page)
+  let finish
+  await page.route('**/api/wash-service/status', async route => {
+    await new Promise(resolve => {
+      finish = resolve
+    })
+    await route.fallback()
+  })
+  await page.goto('/admin/services')
+  await menu(page, 'Pause service')
+  const dialog = page.locator('[data-dialog-popup]')
+  await dialog.getByRole('checkbox').check()
+  await dialog.getByRole('button', { name: 'Confirm', exact: true }).click()
+  const overlay = page.locator('[data-interaction-overlay]')
+  await expect(overlay).toBeVisible()
+  const confirm = dialog.locator('button').filter({ hasText: /^Confirm$/ })
+  await expect(confirm).toBeDisabled()
+  await expect(confirm).toHaveText('Confirm')
+  await expect(dialog).not.toContainText('Processing')
+  await expect(overlay.getByRole('status')).toHaveText('Processing...')
+  const primary = await page.evaluate(() => {
+    const sample = document.createElement('span')
+    sample.style.color = 'var(--primary)'
+    document.body.appendChild(sample)
+    const color = getComputedStyle(sample).color
+    sample.remove()
+    return color
+  })
+  await expect(overlay.locator('span.text-primary')).toHaveCSS('color', primary)
+  finish()
+  await expect(overlay).toHaveCount(0)
+  await expect(dialog).toHaveCount(0)
+})
+
 test('Admin pauses and deletes with confirmation and retains approval status', async ({ page }) => {
   const state = await setup(page)
   await page.goto('/admin/services')

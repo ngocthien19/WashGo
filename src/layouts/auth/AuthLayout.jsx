@@ -22,12 +22,15 @@ export default function AuthLayout() {
   const [flow, setFlow] = useState(null)
   const { pathname } = useLocation()
   const reduceMotion = useReducedMotion()
+  const isLogin = pathname === AUTH_ROUTES.LOGIN
   const isSplitLayout = [AUTH_ROUTES.LOGIN, AUTH_ROUTES.REGISTER].includes(pathname)
 
   useEffect(() => {
     document.title = `${t(pageTitles[pathname] || 'auth.authentication')} | WashGo`
-    window.scrollTo(0, 0)
   }, [pathname, t])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
 
   return (
     <div className={cn(
@@ -70,13 +73,14 @@ export default function AuthLayout() {
           </header>
           <div
             data-testid={isSplitLayout ? 'auth-form-panel' : undefined}
-            className={isSplitLayout ? 'flex min-w-0 flex-1 flex-col items-center px-6 py-8 sm:px-10 md:min-h-0 md:overflow-y-auto md:overscroll-contain md:pb-10 lg:px-16' : undefined}
+            className={isSplitLayout ? cn('flex min-w-0 flex-1 flex-col items-center px-6 sm:px-10 md:min-h-0 md:overflow-y-auto md:overscroll-contain lg:px-16', isLogin ? 'py-4' : 'py-8 md:pb-10') : undefined}
           >
             <motion.section
               key={pathname}
               className={cn(
                 'w-full',
-                isSplitLayout ? 'my-auto max-w-[420px] shrink-0' : 'rounded-2xl border border-border/50 bg-card px-6 py-9 shadow-sm sm:px-9'
+                isSplitLayout ? 'my-auto max-w-[420px] shrink-0' : 'rounded-2xl border border-border/50 bg-card px-6 py-9 shadow-sm sm:px-9',
+                isLogin && '[&>p:last-child]:mb-0'
               )}
               aria-label={t('auth.accountVerification')}
               initial={reduceMotion ? false : { opacity: 0, y: 8 }}

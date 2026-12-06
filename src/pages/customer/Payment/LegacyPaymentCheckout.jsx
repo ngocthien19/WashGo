@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import LoyaltyPaymentChoice from './LoyaltyPaymentChoice'
 import { paymentEligibility } from '~/utils/orders/paymentEligibility'
 import { paymentFailure, validatePaymentSession } from '~/utils/orders/paymentSession'
@@ -17,6 +18,7 @@ import { getApiError } from '~/utils/http/apiError'
 import { onlinePaymentMethod, paymentBlockReason, paymentRedirectUrl } from './paymentModel'
 
 export default function PaymentCheckout({ order, returned = false, refresh, pendingRequests, modal = false, onClose }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const [method, setMethod] = useState(onlinePaymentMethod(order.paymentMethod) ? order.paymentMethod : ORDER_PAYMENT_METHODS.VNPAY)
   const [busy, setBusy] = useState(false)
@@ -184,7 +186,7 @@ export default function PaymentCheckout({ order, returned = false, refresh, pend
               onClick={pay}
             >
               <ShieldCheck size={18} />
-              {t(busy ? 'customer.payment.redirecting' : fixed ? 'paymentSession.retrySame' : 'customer.payment.pay')}
+              {t(busy && showInlineProgress ? 'customer.payment.redirecting' : fixed ? 'paymentSession.retrySame' : 'customer.payment.pay')}
             </Button>
           )}
         </footer>

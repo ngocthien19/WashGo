@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import RequiredMark from '~/components/ui/RequiredMark'
 import { useOrderChangedSinceOpen } from '~/hooks/useOrderRealtime'
 import { useCallback, useRef, useState } from 'react'
@@ -24,6 +25,7 @@ import { paymentEligibility } from '~/utils/orders/paymentEligibility'
 const schema = yup.object({ reason: yup.string().trim().required('customer.orders.cancel.reasonRequired').max(ORDER_LIST.REASON_MAX, 'customer.orders.cancel.reasonTooLong') })
 
 export default function CancelOrderDialog({ orderId, onClose, onCancelled, payImmediately = false }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const [error, setError] = useState('')
   const [unknown, setUnknown] = useState(false)
@@ -212,7 +214,7 @@ export default function CancelOrderDialog({ orderId, onClose, onCancelled, payIm
               variant="destructive"
               disabled={isSubmitting || liveStale || withPayment && !amountAllowed || unknown || quote.loading || !!quote.error || !quote.data?.canCancel}
             >
-              {t(isSubmitting ? 'customer.orders.cancel.submitting' : withPayment ? 'customer.orders.cancel.confirmAndPay' : 'customer.orders.cancel.confirm')}
+              {t(isSubmitting && showInlineProgress ? 'customer.orders.cancel.submitting' : withPayment ? 'customer.orders.cancel.confirmAndPay' : 'customer.orders.cancel.confirm')}
             </Button>
           </div>
         </form>

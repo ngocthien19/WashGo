@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -21,6 +22,7 @@ import NotificationBell from '~/components/notifications/NotificationBell'
 import MobileSidebar from '~/components/navigation/MobileSidebar'
 
 export default function CustomerHeader() {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const { user, refreshToken, accessToken } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
@@ -56,7 +58,7 @@ export default function CustomerHeader() {
     >
       {CUSTOMER_NAVIGATION.map((item) => item.pending ? (
         <span
-          key={t(item.label)}
+          key={item.label}
           title={t('customer.comingInAFutureUpdate')}
           className="cursor-not-allowed rounded-lg px-3 py-2.5 text-base text-muted-foreground/60"
           aria-disabled="true"
@@ -65,7 +67,7 @@ export default function CustomerHeader() {
         </span>
       ) : (
         <Link
-          key={t(item.label)}
+          key={item.label}
           to={item.href}
           onClick={() => {
             setMobileOpen(false)
@@ -186,7 +188,7 @@ export default function CustomerHeader() {
                   className="text-destructive"
                 >
                   <LogOut size={16} />
-                  {pending ? t('common.signingOut') : t('common.signOut')}
+                  {pending && showInlineProgress ? t('common.signingOut') : t('common.signOut')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -231,7 +233,7 @@ export default function CustomerHeader() {
                 onClick={logout}
               >
                 <LogOut size={19} />
-                {t(pending ? 'common.signingOut' : 'common.signOut')}
+                {t(pending && showInlineProgress ? 'common.signingOut' : 'common.signOut')}
               </Button>
             ) : (
               <div className="grid grid-cols-2 gap-3">

@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { USER_ROLES, DELIVERY_TASK_TYPES, SHIPPER_ROUTES } from '~/utils/config/constants'
 import RequiredMark from '~/components/ui/RequiredMark'
 import StorageOrderPanel from '~/components/storage/StorageOrderPanel'
@@ -20,6 +21,7 @@ import { notify } from '~/utils/notifications/notifications'
 import { credentialSchema, matchesTaskQr, taskSnapshot, canCompleteTask } from './taskModel'
 
 function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const type = order.assignedTaskType
@@ -245,7 +247,7 @@ function NormalTaskActionDialog({ order, shipperId, onClose, onSaved, onUnknown 
               disabled={pending || blocked || unknown}
             >
               <CircleCheck size={18} />
-              {t(pending ? 'shipper.tasks.sending' : 'shipper.tasks.confirm')}
+              {t(pending && showInlineProgress ? 'shipper.tasks.sending' : 'shipper.tasks.confirm')}
             </Button>
           </div>
         </form>

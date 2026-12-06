@@ -4,8 +4,10 @@ import { ArrowRight } from 'lucide-react'
 import { Button } from '~/components/ui/button'
 import { UI_TRANSITIONS } from '~/utils/config/constants'
 import { cn } from '~/lib/utils'
+import useInlineProgress from '~/hooks/useInlineProgress'
 
 export default function SubmitButton({ children, loading, disabled }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   return (
     <Button
@@ -14,7 +16,7 @@ export default function SubmitButton({ children, loading, disabled }) {
       type="submit"
       disabled={loading || disabled}
     >
-      {loading ? (
+      {loading && showInlineProgress ? (
         <>
           <Spinner
             decorative

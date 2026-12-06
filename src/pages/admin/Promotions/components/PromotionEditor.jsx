@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import FormError from '~/components/ui/FormError'
 import { useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -15,6 +16,7 @@ import { getApiError } from '~/utils/http/apiError'
 import { defaults, payload, promotionSchema, snapshot, unknownWrite } from '../promotionModel'
 
 export default function PromotionEditor({ value, onClose, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const { register, control, handleSubmit, formState: { errors } } = useForm({ resolver: yupResolver(promotionSchema), defaultValues: defaults(value) })
   const [pending, setPending] = useState(false), [blocked, setBlocked] = useState(false), [error, setError] = useState('')
@@ -186,7 +188,7 @@ export default function PromotionEditor({ value, onClose, onSaved }) {
               className="h-11 px-5 text-base"
             >
               <Save size={18} />
-              {t(pending ? 'merchant.saving' : 'admin.promotions.save')}
+              {t(pending && showInlineProgress ? 'merchant.saving' : 'admin.promotions.save')}
             </Button>
           </footer>
         </form>

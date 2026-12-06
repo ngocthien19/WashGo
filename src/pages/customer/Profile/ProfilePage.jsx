@@ -18,7 +18,6 @@ export default function ProfilePage() {
     document.title = t('customer.profile.pageTitle')
   }, [t])
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
   return (

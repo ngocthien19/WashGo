@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import RequiredMark from '~/components/ui/RequiredMark'
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -30,6 +31,7 @@ function ShipperSelection({ id, value, onChange, disabled }) {
 }
 
 export default function OrderActionDialog({ action, order: currentOrder, onClose, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const [order] = useState(currentOrder)
   const changed = useOrderChangedSinceOpen(order.id)
@@ -382,7 +384,7 @@ export default function OrderActionDialog({ action, order: currentOrder, onClose
               disabled={pending || uncertain && !canRetry || liveStale && !hasIntent || (action === 'assign' && !shipper)}
             >
               {action === 'assign' && <CircleCheck size={18} />}
-              {t(pending ? 'merchant.orders.saving' : canRetry ? 'merchant.orderSync.retrySame' : 'merchant.orders.confirm')}
+              {t(pending && showInlineProgress ? 'merchant.orders.saving' : canRetry ? 'merchant.orderSync.retrySame' : 'merchant.orders.confirm')}
             </Button>
           </div>
         </form>

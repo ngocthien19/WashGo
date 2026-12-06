@@ -762,6 +762,14 @@
     "cleanJustAsYouLike": "Clean, just as you like",
     "moreTimeForLife": "More time for life.",
     "lessTimeOnLaundry": "Less time on laundry.",
+    "cancelGoogleWait": "Cancel Google sign-in",
+    "storyPhrases": [
+      "Less time on laundry.",
+      "Fresh clothes daily.",
+      "More time to unwind.",
+      "Easy drop-off, pickup.",
+      "Care for every item."
+    ],
     "aLittleConvenienceEveryDay": "A little convenience every day.",
     "dropYourLaundryInALockerWashgoHandlesThe": "Drop your laundry in a locker. WashGo handles the rest.",
     "checkingYourSession": "Checking your session...",

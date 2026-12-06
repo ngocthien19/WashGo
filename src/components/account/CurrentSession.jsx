@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import { useId, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +10,7 @@ import { getApiError } from '~/utils/http/apiError'
 import { notify } from '~/utils/notifications/notifications'
 
 export default function CurrentSession({ onLogout, logoutPending = false }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const headingId = useId()
   const dispatch = useDispatch()
@@ -57,7 +59,7 @@ export default function CurrentSession({ onLogout, logoutPending = false }) {
         onClick={onLogout || logout}
       >
         <LogOut size={17} />
-        {t(busy ? 'common.signingOut' : 'common.signOut')}
+        {t(busy && showInlineProgress ? 'common.signingOut' : 'common.signOut')}
       </Button>
     </section>
   )

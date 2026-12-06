@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import RequiredMark from '~/components/ui/RequiredMark'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,6 +13,7 @@ import { resolveMessage } from '~/i18n/messages'
 import FormError from '~/components/ui/FormError'
 
 export default function ShipperAccountAction({ action: initialAction, shippers, bulk, onClose, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const [action, setAction] = useState(initialAction)
   const tabsId = useId()
@@ -235,7 +237,7 @@ export default function ShipperAccountAction({ action: initialAction, shippers, 
               className="h-11 px-6 text-base font-semibold"
               disabled={pending || unknown || !candidates.length}
             >
-              {t(pending ? 'merchant.shippers.saving' : 'merchant.orders.confirm')}
+              {t(pending && showInlineProgress ? 'merchant.shippers.saving' : 'merchant.orders.confirm')}
             </Button>
           </div>
         </form>

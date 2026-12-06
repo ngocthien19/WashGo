@@ -1,3 +1,4 @@
+import useInlineProgress from '~/hooks/useInlineProgress'
 import RequiredMark from '~/components/ui/RequiredMark'
 import { useRef, useState } from 'react'
 import { useForm, Controller, useWatch } from 'react-hook-form'
@@ -17,6 +18,7 @@ import { notify } from '~/utils/notifications/notifications'
 import { profileSchema, profileSnapshot, profilePayload } from './profileModel'
 
 export default function ProfileEditor({ profile, onClose, onSaved }) {
+  const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const { register, control, handleSubmit, formState: { errors } } = useForm({ resolver: yupResolver(profileSchema), defaultValues: { fullName: profile.fullName, phone: profile.phone || '', vehicleType: profile.vehicleType, vehiclePlate: profile.vehiclePlate || '' } })
   const vehicleType = useWatch({ control, name: 'vehicleType' })
@@ -254,7 +256,7 @@ export default function ProfileEditor({ profile, onClose, onSaved }) {
               className="h-12 px-6 text-base"
             >
               <Save size={17} />
-              {t(pending ? 'merchant.shippers.saving' : 'shipper.save')}
+              {t(pending && showInlineProgress ? 'merchant.shippers.saving' : 'shipper.save')}
             </Button>
           </div>
         </form>

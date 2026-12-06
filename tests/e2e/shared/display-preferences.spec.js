@@ -275,6 +275,94 @@ test('Auth header keeps the logo and display controls at the same top position a
   }
 })
 
+test('login fits desktop viewports and keeps short-screen actions reachable', async ({ page }) => {
+  await page.route('https://accounts.google.com/gsi/client**', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.google = { accounts: { id: {
+      initialize() {},
+      renderButton(container) {
+        const button = document.createElement('button')
+        button.textContent = 'Google sign-in (mock)'
+        button.style.height = '40px'
+        container.appendChild(button)
+      }
+    } } }`
+  }))
+  await page.goto('/login')
+  await chooseEnglish(page)
+  for (const language of ['en', 'vi']) {
+    if (language === 'vi') {
+      await page.getByRole('button', { name: 'Change language', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Tiếng Việt', exact: true }).click()
+    }
+    for (const [width, height] of [[1536, 728], [1280, 720], [1920, 900]]) {
+      await page.setViewportSize({ width, height })
+      await expect(page.getByTestId('google-sign-in').getByRole('button')).toBeVisible()
+      const panel = page.getByTestId('auth-form-panel')
+      expect(await panel.evaluate(element => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1)
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1)
+      await expect(panel.locator('a[href="/register"]')).toBeInViewport()
+    }
+  }
+  for (const width of [390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 480 })
+    const register = page.locator('a[href="/register"]')
+    await register.scrollIntoViewIfNeeded()
+    await expect(register).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+})
+
+test('auth typewriter reserves one line for all five phrases in both languages', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/login')
+  await chooseEnglish(page)
+  const phrases = page.locator('aside h1 [aria-hidden="true"]')
+  for (const language of ['en', 'vi']) {
+    if (language === 'vi') {
+      await page.getByRole('button', { name: 'Change language', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Tiếng Việt', exact: true }).click()
+    }
+    await expect(phrases.locator('.invisible')).toHaveCount(5)
+    for (const width of [768, 1024, 1536]) {
+      await page.setViewportSize({ width, height: 728 })
+      await page.evaluate(() => document.fonts.ready)
+      for (const phrase of await phrases.locator('.invisible').all()) {
+        expect(await phrase.evaluate(element => element.getBoundingClientRect().height <= parseFloat(getComputedStyle(element).lineHeight) + 1)).toBe(true)
+      }
+    }
+    const before = await page.locator('aside h1').boundingBox()
+    const completePhrases = await phrases.locator('.invisible').allTextContents()
+    await expect.poll(async () => completePhrases.includes(await phrases.locator(':scope > span:last-child').textContent()), { timeout: 6000 }).toBe(true)
+    const after = await page.locator('aside h1').boundingBox()
+    expect(after.height).toBe(before.height)
+    expect(after.y).toBe(before.y)
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  await expect(phrases.locator(':scope > span:last-child')).toHaveText('Bớt chuyện giặt giũ.')
+  await expect(phrases.locator('.hero-typewriter-caret')).toHaveCount(0)
+})
+
+test('washer drum alternates rotation and rests, respecting reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/login')
+  const drum = page.locator('.auth-wash-drum')
+  await expect.poll(() => drum.evaluate(element => element.getAnimations().length)).toBe(1)
+  const transformAt = time => drum.evaluate((element, time) => {
+    const animation = element.getAnimations()[0]
+    animation.pause()
+    animation.currentTime = time
+    return getComputedStyle(element).transform
+  }, time)
+  const rest = await transformAt(3000)
+  expect(await transformAt(3500)).toBe(rest)
+  expect(await transformAt(1000)).not.toBe(rest)
+  expect(await transformAt(6000)).not.toBe(rest)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(() => drum.evaluate(element => element.getAnimations().length)).toBe(0)
+})
+
 test('auth display toolbar stays above the scrolling registration form', async ({ page }) => {
   await page.goto('/login')
   await chooseEnglish(page)
