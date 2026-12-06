@@ -17,6 +17,8 @@ export default defineConfig({
   },
   webServer: {
     command: 'npm run dev -- --mode e2e --port 5180 --strictPort',
+    // Public dummy ID: Google SDK/auth are mocked; CI must not need local .env files.
+    env: { VITE_GOOGLE_CLIENT_ID: 'playwright-mock.apps.googleusercontent.com' },
     url: 'http://localhost:5180',
     reuseExistingServer: !process.env.CI
   }
