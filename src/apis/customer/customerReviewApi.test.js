@@ -38,6 +38,19 @@ it('does not request raw, external, cross-review or malformed video paths', asyn
   authorizedAxios.get.mockResolvedValue(ok({ items: [{ ...row, videoUrls: ['/uploads/private/video.mp4'] }], total: 1, page: 1, take: 4, hasMore: false }))
   await expect(customerReviewApi.list({ take: 4 })).rejects.toThrow()
 })
+it('uses the alias index instead of the position in a filtered video list', async () => {
+  vi.stubGlobal('Blob', BinaryBlob)
+  try {
+    const path = `/customer/reviews/${id}/videos/1`
+    authorizedAxios.get.mockResolvedValueOnce(ok({ items: [{ ...row, videoUrls: [path] }], total: 1, page: 1, take: 4, hasMore: false }))
+    const item = (await customerReviewApi.list({ take: 4 })).list[0]
+    authorizedAxios.get.mockResolvedValueOnce({ data: new BinaryBlob(['video'], { type: 'video/webm' }) })
+    await customerReviewApi.video(item.id, item.videoUrls[0])
+    expect(authorizedAxios.get).toHaveBeenLastCalledWith(path, { responseType: 'blob', signal: undefined })
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
 
 it('fetches video blobs with cancellation and validates their format and size', async () => {
   vi.stubGlobal('Blob', BinaryBlob)

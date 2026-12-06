@@ -76,7 +76,7 @@ function ReviewPage({ id }) {
                 disabled={!!unresolved || !fresh || !canPublishForCustomers(row)}
                 onClick={() => setAction({ rows: [row], initialAction: 'Publish' })}
               >
-                {t('admin.reviews.publish')}
+                {t(row.canRefreshPublicVideos === true && row.publicApprovedAt ? 'admin.reviews.refreshPublicVideos' : 'admin.reviews.publish')}
               </Button>
 
               <Button
