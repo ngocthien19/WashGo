@@ -1,3 +1,4 @@
+import OverflowTooltip from '~/components/OverflowTooltip'
 import ResourceThumbnail from '~/components/ResourceThumbnail/ResourceThumbnail'
 import { catalogImages, lockerSlots } from '~/apis/customer/customerCatalogApi'
 import ClearFiltersButton from '~/components/ClearFiltersButton'
@@ -101,43 +102,45 @@ export default function OrderLocker({ locker, box, onLocker, onBox }) {
               loadingText="customer.order.loadingLockers"
             />
           ) : lockers.map((item) => (
-            <Button
-              key={item.id}
-              variant="ghost"
-              aria-pressed={locker?.id === item.id}
-              onClick={() => choose(item.id)}
-              className={`relative h-auto w-full items-start justify-start gap-3 whitespace-normal rounded-2xl border border-border bg-card p-4 text-left ${ORDER_CHOICE_STYLES}`}
-            >
-              <ResourceThumbnail
-                urls={catalogImages(item)}
-                name={item.name}
-                className="size-16 rounded-xl sm:size-20"
-              />
-              <span className="min-w-0 flex-1 space-y-2">
-                <span className="flex justify-between gap-2">
-                  <span className="min-w-0 truncate text-base font-semibold">
-                    {item.name}
-                  </span>
-                  {position && Number.isFinite(item.distanceKm) && (
-                    <span className="order-choice-primary shrink-0 text-xs text-primary">
-                      ≈
-                      {' '}
-                      {formatDistance(item.distanceKm)}
+            <OverflowTooltip key={item.id}>
+              <Button
+                key={item.id}
+                variant="ghost"
+                aria-pressed={locker?.id === item.id}
+                onClick={() => choose(item.id)}
+                className={`relative h-auto w-full items-start justify-start gap-3 whitespace-normal rounded-2xl border border-border bg-card p-4 text-left ${ORDER_CHOICE_STYLES}`}
+              >
+                <ResourceThumbnail
+                  urls={catalogImages(item)}
+                  name={item.name}
+                  className="size-16 rounded-xl sm:size-20"
+                />
+                <span className="min-w-0 flex-1 space-y-2">
+                  <span className="flex justify-between gap-2">
+                    <span className="min-w-0 truncate text-base font-semibold">
+                      {item.name}
                     </span>
-                  )}
-                </span>
-                <span className="order-choice-muted block line-clamp-2 text-sm leading-6 text-muted-foreground">
-                  {formatLockerAddress(item)}
-                </span>
-                <span className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <span className="order-choice-availability inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-700 dark:text-emerald-400">
-                    <span className="size-1.5 rounded-full bg-current" />
-                    {t('customer.compartmentsAvailable', { availableSlotCount: item.availableSlotCount })}
+                    {position && Number.isFinite(item.distanceKm) && (
+                      <span className="order-choice-primary shrink-0 text-xs text-primary">
+                        ≈
+                        {' '}
+                        {formatDistance(item.distanceKm)}
+                      </span>
+                    )}
                   </span>
-                  <ChoiceIndicator selected={locker?.id === item.id} />
+                  <span className="order-choice-muted block line-clamp-2 text-sm leading-6 text-muted-foreground">
+                    {formatLockerAddress(item)}
+                  </span>
+                  <span className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <span className="order-choice-availability inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-700 dark:text-emerald-400">
+                      <span className="size-1.5 rounded-full bg-current" />
+                      {t('customer.compartmentsAvailable', { availableSlotCount: item.availableSlotCount })}
+                    </span>
+                    <ChoiceIndicator selected={locker?.id === item.id} />
+                  </span>
                 </span>
-              </span>
-            </Button>
+              </Button>
+            </OverflowTooltip>
           ))}
           <Pagination
             currentPage={query.page}

@@ -1,3 +1,4 @@
+import OverflowTooltip from '~/components/OverflowTooltip'
 import Spinner from '~/components/ui/spinner'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -179,28 +180,32 @@ export default function CustomerChatbot({ onOpenTerms }) {
             aria-label={t('chatbot.tools')}
             className="flex items-center gap-2 border-b px-3 py-2 sm:px-4"
           >
-            <Button
-              variant={history ? 'secondary' : 'outline'}
-              className="h-10 min-w-0 flex-[1.4] shrink gap-1.5 rounded-xl px-2 text-xs sm:h-11 sm:flex-none sm:px-3 sm:text-sm"
-              onClick={() => setHistory(!history)}
-              aria-pressed={history}
-            >
-              <History />
-              <span className="truncate">
-                {t('chatbot.history')}
-              </span>
-            </Button>
-            <Button
-              variant="default"
-              className="ml-auto h-10 min-w-0 flex-1 shrink gap-1.5 rounded-xl px-2 text-xs sm:h-11 sm:flex-none sm:px-4 sm:text-sm"
-              disabled={blocked}
-              onClick={() => select(null)}
-            >
-              <Plus />
-              <span className="truncate">
-                {t('chatbot.new')}
-              </span>
-            </Button>
+            <OverflowTooltip>
+              <Button
+                variant={history ? 'secondary' : 'outline'}
+                className="h-10 min-w-0 flex-[1.4] shrink gap-1.5 rounded-xl px-2 text-xs sm:h-11 sm:flex-none sm:px-3 sm:text-sm"
+                onClick={() => setHistory(!history)}
+                aria-pressed={history}
+              >
+                <History />
+                <span className="truncate">
+                  {t('chatbot.history')}
+                </span>
+              </Button>
+            </OverflowTooltip>
+            <OverflowTooltip>
+              <Button
+                variant="default"
+                className="ml-auto h-10 min-w-0 flex-1 shrink gap-1.5 rounded-xl px-2 text-xs sm:h-11 sm:flex-none sm:px-4 sm:text-sm"
+                disabled={blocked}
+                onClick={() => select(null)}
+              >
+                <Plus />
+                <span className="truncate">
+                  {t('chatbot.new')}
+                </span>
+              </Button>
+            </OverflowTooltip>
           </nav>
           {history ? (
             <section className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -233,18 +238,20 @@ export default function CustomerChatbot({ onOpenTerms }) {
                     className="rounded-xl border bg-card p-3"
                   >
                     <div className="flex items-center gap-2">
-                      <button
-                        className="min-w-0 flex-1 cursor-pointer text-left disabled:cursor-not-allowed disabled:opacity-50"
-                        disabled={blocked}
-                        onClick={() => select(item.id)}
-                      >
-                        <span className="line-clamp-2 break-words text-sm font-semibold">
-                          {item.title}
-                        </span>
-                        <span className="mt-1 block text-xs text-muted-foreground">
-                          {formatDateTime(item.lastMessageAt || item.createdAt)}
-                        </span>
-                      </button>
+                      <OverflowTooltip>
+                        <button
+                          className="min-w-0 flex-1 cursor-pointer text-left disabled:cursor-not-allowed disabled:opacity-50"
+                          disabled={blocked}
+                          onClick={() => select(item.id)}
+                        >
+                          <span className="line-clamp-2 break-words text-sm font-semibold">
+                            {item.title}
+                          </span>
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            {formatDateTime(item.lastMessageAt || item.createdAt)}
+                          </span>
+                        </button>
+                      </OverflowTooltip>
                       <Button
                         size="icon"
                         variant="destructive"

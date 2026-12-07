@@ -523,6 +523,9 @@ test('service choice cards truncate long text, align prices and display the supp
   await page.goto('/customer/orders/new')
   const first = page.locator('article').filter({ has: page.getByRole('button', { name: /Everyday wash/ }) }).first()
   await expect(first).toBeVisible()
+  await first.hover()
+  await expect(page.getByRole('tooltip')).toContainText('Everyday wash with specialist fabric treatment and extra care for delicate clothing')
+  await expect(page.getByRole('tooltip')).toContainText('Long description for everyday washing')
   const cards = first.locator('..').locator('article')
   await expect(cards).toHaveCount(2)
   for (const width of [1280, 768]) {

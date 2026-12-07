@@ -1,3 +1,4 @@
+import OverflowTooltip from '~/components/OverflowTooltip'
 import Spinner from '~/components/ui/spinner'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -260,9 +261,11 @@ export default function CreateOrderPage() {
                       {t('customer.order.selectedCompartment')}
                     </p>
                     <p className="mt-1 flex items-center justify-end gap-2 text-base font-semibold">
-                      <span className="max-w-40 truncate sm:max-w-56">
-                        {locker.name}
-                      </span>
+                      <OverflowTooltip>
+                        <span className="max-w-40 truncate sm:max-w-56">
+                          {locker.name}
+                        </span>
+                      </OverflowTooltip>
                       <span className="shrink-0 text-primary">
                         -
                       </span>

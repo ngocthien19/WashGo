@@ -1,3 +1,4 @@
+import OverflowTooltip from '~/components/OverflowTooltip'
 import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
 import { Button } from '~/components/ui/button'
@@ -66,9 +67,11 @@ export default function CatalogResultSummary({ title, count, range, sortControl,
               key={filter.id}
               className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-violet-200 bg-violet-50 py-1 pl-3 pr-1 text-xs text-violet-800 dark:border-violet-400/30 dark:bg-violet-400/15 dark:text-violet-200"
             >
-              <span className="max-w-[min(17rem,60vw)] truncate">
-                {filter.label}
-              </span>
+              <OverflowTooltip>
+                <span className="max-w-[min(17rem,60vw)] truncate">
+                  {filter.label}
+                </span>
+              </OverflowTooltip>
               <Button
                 variant="ghost"
                 size="icon-xs"

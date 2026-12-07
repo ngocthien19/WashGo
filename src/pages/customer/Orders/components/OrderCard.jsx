@@ -1,3 +1,4 @@
+import OverflowTooltip from '~/components/OverflowTooltip'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Package, Timer } from 'lucide-react'
@@ -51,18 +52,22 @@ export default function OrderCard({ order, estimate }) {
             <p className="text-xs font-semibold text-muted-foreground">
               {formatDateTime(order.createdOn)}
             </p>
-            <p className="line-clamp-2 text-xs text-primary font-bold">
-              {order.serviceNames?.join(' / ') || t('customer.orders.detailsHint')}
-            </p>
+            <OverflowTooltip>
+              <p className="line-clamp-2 text-xs text-primary font-bold">
+                {order.serviceNames?.join(' / ') || t('customer.orders.detailsHint')}
+              </p>
+            </OverflowTooltip>
           </div>
         </div>
         <div className="min-w-0 space-y-1 xl:border-l xl:border-border xl:pl-5">
           <p className="text-xs text-muted-foreground">
             {t('customer.orders.locker')}
           </p>
-          <p className="line-clamp-2 text-sm font-bold">
-            {order.lockerName || t('customer.notProvided')}
-          </p>
+          <OverflowTooltip>
+            <p className="line-clamp-2 text-sm font-bold">
+              {order.lockerName || t('customer.notProvided')}
+            </p>
+          </OverflowTooltip>
         </div>
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground">
