@@ -19,6 +19,10 @@ export default function ServiceTerms({ children, guest = false }) {
   const load = useCallback((signal) => guest ? customerPolicyApi.getPublic(signal) : customerPolicyApi.get(signal), [guest])
   const resource = useCatalogResource(load)
   const policy = resource.data
+  const [consentRequired, setConsentRequired] = useState(false)
+  if (policy && consentRequired !== policy.requiresAcceptance) {
+    setConsentRequired(policy.requiresAcceptance)
+  }
   const [manual, setManual] = useState(false)
   const [dismissed, setDismissed] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -26,7 +30,8 @@ export default function ServiceTerms({ children, guest = false }) {
   const [confirmedVersion, setConfirmedVersion] = useState(null)
   const lock = useRef(false)
   const open = manual || !!(policy?.requiresAcceptance && dismissed !== policy.terms.version)
-  const canClose = guest || !!policy?.accepted && !policy.requiresAcceptance
+  // A failed manual read must not trap users; retain any known mandatory consent.
+  const canClose = guest || !(policy?.requiresAcceptance ?? consentRequired)
   const close = () => {
     if (lock.current || !canClose) {
       return
