@@ -625,15 +625,19 @@ test('expired orders are marked and require a reason before cancelling and payin
   await expect(dialog.getByRole('alert')).toContainText('Please enter a cancellation reason.')
   expect(state.cancelCalls).toHaveLength(0)
   expect(state.feeCalls).toHaveLength(0)
-  await dialog.getByRole('radio', { name: 'MoMo', exact: true }).click()
+  const momo = dialog.getByRole('radio', { name: 'MoMo', exact: true })
+  await expect(momo).toHaveAttribute('aria-disabled', 'true')
+  await momo.locator('xpath=ancestor::label').hover()
+  await expect(page.getByRole('tooltip')).toContainText('MoMo is temporarily unavailable')
+  await dialog.getByRole('radio', { name: 'VNPAY', exact: true }).click()
   await dialog.getByRole('textbox', { name: 'Cancellation reason', exact: true }).fill('Missed the drop-off window')
   await dialog.getByRole('button', { name: 'Cancel and pay fee', exact: true }).click()
   const payment = page.getByRole('dialog', { name: 'Order payment', exact: true })
-  await payment.getByRole('radio', { name: 'MoMo', exact: true }).check()
+  await payment.getByRole('radio', { name: 'VNPay', exact: true }).check()
   await payment.getByRole('button', { name: /^Pay now / }).click()
   await expect(page).toHaveURL('https://gateway.example.test/cancelled')
   expect(state.cancelCalls).toEqual([{ reason: 'Missed the drop-off window' }])
-  expect(state.feeCalls).toEqual([{ paymentMethod: 3, pointsToRedeem: 0, expectedQuoteToken: 'combined-token' }])
+  expect(state.feeCalls).toEqual([{ paymentMethod: 2, pointsToRedeem: 0, expectedQuoteToken: 'combined-token' }])
 })
 
 for (const amount of [9000, 999]) {
@@ -649,22 +653,11 @@ for (const amount of [9000, 999]) {
     await page.getByRole('button', { name: 'Cancel order', exact: true }).click()
     let dialog = page.getByRole('dialog')
     await dialog.getByRole('textbox', { name: 'Cancellation reason', exact: true }).fill('Drop-off deadline missed')
-    if (amount === 9000) {
-      await expect(dialog.getByRole('button', { name: 'Cancel and pay fee', exact: true })).toBeDisabled()
-      await dialog.getByRole('radio', { name: 'MoMo', exact: true }).click()
-      await dialog.getByRole('button', { name: 'Cancel and pay fee', exact: true }).click()
-      const payment = page.getByRole('dialog', { name: 'Order payment', exact: true })
-      await payment.getByRole('radio', { name: 'MoMo', exact: true }).check()
-      await payment.getByRole('button', { name: /^Pay now / }).click()
-      await expect(page).toHaveURL('https://gateway.example.test/cancelled')
-      expect(state.feeCalls).toEqual([{ paymentMethod: 3, pointsToRedeem: 0, expectedQuoteToken: 'combined-token' }])
-    } else {
-      await dialog.getByRole('button', { name: 'Confirm cancellation', exact: true }).click()
-      dialog = page.getByRole('dialog', { name: 'Order payment', exact: true })
-      await expect(dialog.getByText(/No online method supports this amount/)).toBeVisible()
-      await expect(dialog.getByRole('button', { name: /^Pay now / })).toBeDisabled()
-      expect(state.feeCalls).toHaveLength(0)
-    }
+    await dialog.getByRole('button', { name: 'Confirm cancellation', exact: true }).click()
+    dialog = page.getByRole('dialog', { name: 'Order payment', exact: true })
+    await expect(dialog.getByRole('radio', { name: 'MoMo', exact: true })).toBeDisabled()
+    await expect(dialog.getByRole('button', { name: /^Pay now / })).toBeDisabled()
+    expect(state.feeCalls).toHaveLength(0)
     expect(state.cancelCalls).toHaveLength(1)
   })
 }
@@ -1465,6 +1458,16 @@ for (const [label, method] of [['VNPay', 2], ['MoMo', 3]]) {
     await page.goto(`/orders/${id}`)
     await page.getByRole('button', { name: 'Pay now', exact: true }).click()
     let dialog = page.getByRole('dialog')
+    if (method === 3) {
+      state.paymentSession = { orderId: id, purpose: 4, paymentMethod: 3, amount: 20000, pointsToRedeem: 0, canContinue: true }
+      await page.reload()
+      await page.getByRole('button', { name: 'Pay now', exact: true }).click()
+      dialog = page.getByRole('dialog')
+      await expect(dialog.getByRole('button', { name: /^Continue payment/ })).toBeDisabled()
+      await expect(dialog.getByRole('status')).toContainText('MoMo is temporarily unavailable')
+      expect(state.feeCalls).toHaveLength(0)
+      return
+    }
     await dialog.getByRole('radio', { name: label, exact: true }).check()
     await dialog.getByRole('button', { name: /^Pay now / }).click()
     await expect(page).toHaveURL('https://gateway.example.test/cancelled')
@@ -1487,19 +1490,19 @@ for (const [label, method] of [['VNPay', 2], ['MoMo', 3]]) {
   })
 }
 
-test('server method limits disable VNPay for a 9000 VND fee and permit MoMo', async ({ page }) => {
+test('small fee cannot use MoMo during the outage or bypass VNPay limits', async ({ page }) => {
   const state = await setup(page)
   state.order = { ...initialOrder, status: 99, cancellationFeeOutstanding: 9000 }
-  await page.route('https://gateway.example.test/**', route => route.fulfill({ contentType: 'text/html', body: '<h1>Gateway</h1>' }))
   await page.goto(`/orders/${id}`)
   await page.getByRole('button', { name: 'Pay now', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('radio', { name: 'VNPay', exact: true })).toBeDisabled()
+  const momo = dialog.getByRole('radio', { name: 'MoMo', exact: true })
+  await expect(momo).toBeDisabled()
+  await momo.locator('..').hover()
+  await expect(page.getByRole('tooltip')).toContainText('MoMo is temporarily unavailable')
   await expect(dialog.getByRole('button', { name: /^Pay now / })).toBeDisabled()
-  await dialog.getByRole('radio', { name: 'MoMo', exact: true }).check()
-  await dialog.getByRole('button', { name: /^Pay now / }).click()
-  await expect(page).toHaveURL('https://gateway.example.test/cancelled')
-  expect(state.feeCalls[0]).toEqual({ paymentMethod: 3, pointsToRedeem: 0, expectedQuoteToken: 'combined-token' })
+  expect(state.feeCalls).toHaveLength(0)
 })
 
 test('BE verification requirement keeps an old fee session locked', async ({ page }) => {

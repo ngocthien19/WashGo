@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import i18n from '~/i18n'
@@ -20,7 +20,7 @@ function Picker({ disabled = false, onlineOnly = false, lockedMethod = null, amo
 }
 
 describe('payment method selection', () => {
-  it('blocks a small VNPay charge, explains why and permits wallet selection', async () => {
+  it('blocks both gateways for a small charge while MoMo is unavailable', async () => {
     const user = userEvent.setup()
     render(<Picker
       onlineOnly
@@ -29,8 +29,10 @@ describe('payment method selection', () => {
     const vnpay = screen.getByRole('radio', { name: 'VNPAY', exact: true })
     expect(vnpay).toHaveAttribute('aria-disabled', 'true')
     expect(vnpay).toHaveAccessibleDescription(/10[.,]000/)
-    await user.click(screen.getByRole('radio', { name: 'MoMo', exact: true }))
-    expect(screen.getByRole('radio', { name: 'MoMo', exact: true })).toBeChecked()
+    const momo = screen.getByRole('radio', { name: 'MoMo', exact: true })
+    await user.click(momo)
+    expect(momo).not.toBeChecked()
+    expect(momo).toHaveAttribute('aria-disabled', 'true')
   })
   it('does not unlock another gateway when an existing small VNPay session is locked', () => {
     render(<Picker
@@ -56,18 +58,21 @@ describe('payment method selection', () => {
     await user.keyboard('{ArrowRight}')
     expect(vnpay).toBeChecked()
   })
-  it('selects one gateway, retains the method after translation changes and supports the keyboard', async () => {
+  it('keeps MoMo unselectable by mouse and keyboard after translation changes', async () => {
     const user = userEvent.setup()
     const view = render(<Picker />)
-    await user.click(screen.getByRole('radio', { name: 'MoMo', exact: true }))
-    expect(screen.getByRole('radio', { name: 'MoMo', exact: true })).toBeChecked()
-    expect(screen.getByRole('radio', { name: 'VNPAY', exact: true })).not.toBeChecked()
+    const vnpay = screen.getByRole('radio', { name: 'VNPAY', exact: true })
+    const momo = screen.getByRole('radio', { name: 'MoMo', exact: true })
+    await user.click(momo)
+    expect(vnpay).toBeChecked()
+    expect(momo).not.toBeChecked()
     await i18n.changeLanguage('en')
     view.rerender(<Picker />)
-    expect(screen.getByRole('radio', { name: 'MoMo', exact: true })).toBeChecked()
-    await user.click(screen.getByRole('radio', { name: 'VNPAY', exact: true }))
+    vnpay.focus()
     await user.keyboard('{ArrowRight}')
-    expect(screen.getByRole('radio', { name: 'MoMo', exact: true })).toBeChecked()
+    expect(momo).not.toBeChecked()
+    act(() => screen.getByRole('radio', { name: 'MoMo', exact: true }).closest('label').parentElement.focus())
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('MoMo is temporarily unavailable')
   })
 
   it('hides cash during gateway checkout and disables selection during submission', async () => {

@@ -65,17 +65,25 @@ async function openCheckout(page) {
   await expect(dialog.getByText('Total outstanding', { exact: true })).toBeVisible({ timeout: 15000 })
 }
 for (const method of [2, 3]) {
-  test(`combined service and storage checkout uses one server quote via gateway ${method}`, async ({ page }) => {
+  test(`combined service and storage checkout uses VNPay with MoMo availability case ${method}`, async ({ page }) => {
     const state = await setup(page)
     await openCheckout(page)
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText('Pay all outstanding order charges in one payment.', { exact: true })).toHaveCount(0)
     await expect(dialog.getByRole('button', { name: 'Check payment', exact: true })).toHaveCount(0)
     await expect(dialog.getByText('230,000', { exact: false }).first()).toBeVisible()
-    await dialog.getByRole('radio', { name: method === 2 ? 'VNPay' : 'MoMo', exact: true }).check()
+    if (method === 3) {
+      const momo = dialog.getByRole('radio', { name: 'MoMo', exact: true })
+      await expect(momo).toBeDisabled()
+      await momo.locator('..').hover()
+      await expect(page.getByRole('tooltip')).toContainText('MoMo is temporarily unavailable')
+      await expect(dialog.getByRole('radio', { name: 'VNPay', exact: true })).toBeChecked()
+    } else {
+      await dialog.getByRole('radio', { name: 'VNPay', exact: true }).check()
+    }
     await dialog.getByRole('button', { name: /^Pay / }).click()
     await expect(page).toHaveURL('https://gateway.example.test/pay')
-    expect(state.writes).toEqual([{ path: `/payment/orders/${orderId}/checkout`, body: { paymentMethod: method, pointsToRedeem: 0, expectedQuoteToken: 'original-token' } }])
+    expect(state.writes).toEqual([{ path: `/payment/orders/${orderId}/checkout`, body: { paymentMethod: 2, pointsToRedeem: 0, expectedQuoteToken: 'original-token' } }])
   })
 }
 test('quote changes require a second explicit confirmation with the new token', async ({ page }) => {
@@ -185,12 +193,12 @@ test('blocked existing session keeps its points and amount visible without creat
   expect(state.writes).toHaveLength(0)
 })
 
-test('legacy fee session is resumed with its actual purpose and gateway', async ({ page }) => {
+test('existing MoMo fee session stays visible but cannot be resumed during the outage', async ({ page }) => {
   const state = await setup(page, { active: { orderId, purpose: 2, paymentMethod: 3, pointsToRedeem: 0, amount: 100000, sessionId, canContinue: true } })
   await openCheckout(page)
-  await page.getByRole('button', { name: /^Continue payment/ }).click()
-  await expect(page).toHaveURL('https://gateway.example.test/pay')
-  expect(state.writes[0]).toEqual({ path: '/payment/overdue-fee/create-url', body: { orderId, paymentMethod: 3 } })
+  await expect(page.getByRole('button', { name: /^Continue payment/ })).toBeDisabled()
+  await expect(page.getByRole('status').filter({ hasText: 'MoMo is temporarily unavailable' })).toBeVisible()
+  expect(state.writes).toHaveLength(0)
 })
 test('verified combined receipt remains successful when new charges remain outstanding', async ({ page }) => {
   await setup(page)

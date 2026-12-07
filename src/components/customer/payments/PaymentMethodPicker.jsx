@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
 import { PAYMENT_OPTIONS, ORDER_PAYMENT_METHODS, UI_TRANSITIONS } from '~/utils/config/constants'
 import { cn } from '~/lib/utils'
-import { paymentAmountHint, paymentEligibility } from '~/utils/orders/paymentEligibility'
+import { WithTooltip } from '~/components/ui/tooltip'
+import { paymentAmountHint, paymentEligibility, paymentMethodUnavailableReason } from '~/utils/orders/paymentEligibility'
 
 const icons = { [ORDER_PAYMENT_METHODS.CASH]: Banknote, [ORDER_PAYMENT_METHODS.VNPAY]: CreditCard, [ORDER_PAYMENT_METHODS.MOMO]: Wallet }
 
@@ -32,10 +33,11 @@ export default function PaymentMethodPicker({ value, onChange, disabled, onlineO
           const Icon = icons[option.value]
           const eligibility = paymentEligibility(option.value, amount)
           const optionDisabled = disabled || !eligibility.allowed || lockedMethod != null && option.value !== lockedMethod
-          return (
+          const unavailable = paymentMethodUnavailableReason(option.value)
+          const label = (
             <label
               key={option.value}
-              className={cn('flex cursor-pointer items-center gap-3 rounded-xl border p-4 hover:border-primary/50', UI_TRANSITIONS.BUTTON,
+              className={cn('flex w-full cursor-pointer items-center gap-3 rounded-xl border p-4 hover:border-primary/50', UI_TRANSITIONS.BUTTON,
                 value === option.value ? 'border-primary/50 bg-primary/8 text-primary' : 'border-border bg-card', optionDisabled && 'cursor-not-allowed opacity-50')}
             >
               <Icon className="size-5 shrink-0" />
@@ -59,6 +61,15 @@ export default function PaymentMethodPicker({ value, onChange, disabled, onlineO
               />
             </label>
           )
+          return unavailable ? (
+            <WithTooltip
+              key={option.value}
+              content={t(unavailable)}
+              disabled
+            >
+              {label}
+            </WithTooltip>
+          ) : label
         })}
       </RadioGroup>
       {hint && (

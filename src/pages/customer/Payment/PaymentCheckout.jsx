@@ -9,6 +9,8 @@ import useCatalogResource from '~/hooks/useCatalogResource'
 import { useOrderChangedSinceOpen } from '~/hooks/useOrderRealtime'
 import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 import { Button } from '~/components/ui/button'
+import { WithTooltip } from '~/components/ui/tooltip'
+import { paymentMethodUnavailableReason } from '~/utils/orders/paymentEligibility'
 import { DialogTitle, DialogDescription } from '~/components/ui/dialog'
 import { formatCurrency } from '~/utils/format/formats'
 import { getApiError } from '~/utils/http/apiError'
@@ -33,7 +35,7 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
   const { t } = useTranslation()
   const liveStale = useOrderChangedSinceOpen(order.id)
   const userId = useSelector(state => state.auth.user?.id)
-  const [points, setPoints] = useState(0), [method, setMethod] = useState([ORDER_PAYMENT_METHODS.VNPAY, ORDER_PAYMENT_METHODS.MOMO].includes(initialMethod) ? initialMethod : ORDER_PAYMENT_METHODS.VNPAY)
+  const [points, setPoints] = useState(0), [method, setMethod] = useState([ORDER_PAYMENT_METHODS.VNPAY, ORDER_PAYMENT_METHODS.MOMO].includes(initialMethod) && !paymentMethodUnavailableReason(initialMethod) ? initialMethod : ORDER_PAYMENT_METHODS.VNPAY)
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [changed, setChanged] = useState(null)
   const [uncertain, setUncertain] = useState(pendingRequests.current.has(order.id) || paymentIsUncertain(userId, order.id))
   const resource = useCatalogResource(useCallback(signal => customerPaymentApi.getSummary(order.id, points, signal), [order.id, points]))
@@ -58,8 +60,9 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
     && [order.totalAmount, order.discountAmount, order.finalAmount].every(value => Number.isFinite(value) && value >= 0)
     && summary?.obligations.some(row => row.purpose === PAYMENT_PURPOSES.ORDER && row.outstanding > 0)
   const selected = quote?.methods.find(row => row.paymentMethod === method)
+  const unavailable = paymentMethodUnavailableReason(session?.canContinue ? session.paymentMethod : method)
   const pay = async () => {
-    if (lock.current || liveStale || !summary || blockedUncertain || resource.loading || resource.error || session && !session.canContinue || (!session?.canContinue && (!quote.canCreate || !selected?.enabled))) {
+    if (unavailable || lock.current || liveStale || !summary || blockedUncertain || resource.loading || resource.error || session && !session.canContinue || (!session?.canContinue && (!quote.canCreate || !selected?.enabled))) {
       return
     }
     lock.current = true; setBusy(true); setError(''); pendingRequests.current.add(order.id)
@@ -202,23 +205,35 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
                   <legend className="mb-3 font-medium">
                     {t('customer.payment.method')}
                   </legend>
-                  {quote.methods.map(option => (
-                    <label
-                      key={option.paymentMethod}
-                      className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 has-[:disabled]:cursor-not-allowed ${method === option.paymentMethod ? 'border-primary bg-primary/5' : ''}`}
-                    >
-                      <input
-                        type="radio"
-                        className="cursor-pointer disabled:cursor-not-allowed"
-                        name="combined-method"
-                        value={option.paymentMethod}
-                        checked={method === option.paymentMethod}
-                        disabled={!option.enabled}
-                        onChange={() => setMethod(option.paymentMethod)}
-                      />
-                      {option.paymentMethod === ORDER_PAYMENT_METHODS.VNPAY ? 'VNPay' : 'MoMo'}
-                    </label>
-                  ))}
+                  {quote.methods.map(option => {
+                    const reason = paymentMethodUnavailableReason(option.paymentMethod)
+                    const label = (
+                      <label
+                        key={option.paymentMethod}
+                        className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border p-4 has-[:disabled]:cursor-not-allowed ${method === option.paymentMethod ? 'border-primary bg-primary/5' : ''}`}
+                      >
+                        <input
+                          type="radio"
+                          className="cursor-pointer disabled:cursor-not-allowed"
+                          name="combined-method"
+                          value={option.paymentMethod}
+                          checked={method === option.paymentMethod}
+                          disabled={!option.enabled || !!reason}
+                          onChange={() => setMethod(option.paymentMethod)}
+                        />
+                        {option.paymentMethod === ORDER_PAYMENT_METHODS.VNPAY ? 'VNPay' : 'MoMo'}
+                      </label>
+                    )
+                    return reason ? (
+                      <WithTooltip
+                        key={option.paymentMethod}
+                        content={t(reason)}
+                        disabled
+                      >
+                        {label}
+                      </WithTooltip>
+                    ) : label
+                  })}
                 </fieldset>
               </>
             )}
@@ -238,6 +253,14 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
                 ·
                 {' '}
                 {formatCurrency(session.amount)}
+              </p>
+            )}
+            {unavailable && session && (
+              <p
+                role="status"
+                className="text-sm text-muted-foreground"
+              >
+                {t(unavailable)}
               </p>
             )}
             {error && (
@@ -281,7 +304,7 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
         {summary && !summary.settled && summary.outstanding > 0 && (
           <Button
             className="h-12 rounded-xl px-6 text-base"
-            disabled={busy || liveStale || blockedUncertain || resource.loading || !!resource.error || !!session && !session.canContinue || (!session?.canContinue && (!quote.canCreate || !selected?.enabled))}
+            disabled={!!unavailable || busy || liveStale || blockedUncertain || resource.loading || !!resource.error || !!session && !session.canContinue || (!session?.canContinue && (!quote.canCreate || !selected?.enabled))}
             onClick={pay}
           >
             {t(busy && showInlineProgress ? 'customer.payment.redirecting' : session?.canContinue ? 'combined.continue' : changed ? 'combined.confirmAgain' : 'customer.orders.pay')}

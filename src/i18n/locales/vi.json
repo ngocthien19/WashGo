@@ -254,6 +254,7 @@
     "apply": "Áp dụng điểm"
   },
   "paymentLimits": {
+    "momoUnavailable": "MoMo đang gặp sự cố, tạm thời chưa thể thanh toán. Vui lòng chọn phương thức khác.",
     "invalid": "Chưa có số tiền thanh toán hợp lệ.",
     "vnpayMinimum": "WashGo áp dụng từ 10.000đ để tránh lỗi hạn mức ngân hàng với khoản nhỏ.",
     "momoMinimum": "Ví MoMo hỗ trợ từ 1.000đ.",
