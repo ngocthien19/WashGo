@@ -27,6 +27,7 @@ export default function CreateOrderPage() {
   const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
   const [step, setStep] = useState(0)
+  const previousStep = useRef(step)
   const [items, setItems] = useState([])
   const [locker, setLocker] = useState(null)
   const [box, setBox] = useState(null)
@@ -57,6 +58,10 @@ export default function CreateOrderPage() {
   }, [t])
   useEffect(() => {
     stepTitle.current?.focus({ preventScroll: true })
+    if (previousStep.current !== step) {
+      previousStep.current = step
+      window.scrollTo({ top: 0, left: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    }
     if (order) {
       document.getElementById('order-success-title')?.focus({ preventScroll: true })
     }
