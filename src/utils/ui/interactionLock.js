@@ -1,3 +1,5 @@
+import { CHATBOT_CONFIG } from '../config/constants'
+
 // Leases allow one action to span multiple HTTP requests (e.g. Google fallback).
 const operations = new Map()
 const listeners = new Set()
@@ -27,5 +29,12 @@ export function blocksInteraction(config) {
     return false
   }
   const path = new URL(config.url, 'http://washgo.local').pathname
+  // Chat replies use the chatbox's own pending state, without freezing the page.
+  if (method === 'post' && path.startsWith(`${CHATBOT_CONFIG.ENDPOINT}/`)) {
+    const action = path.slice(CHATBOT_CONFIG.ENDPOINT.length)
+    if (action === '/first-message' || /^\/[^/]+\/messages$/.test(action)) {
+      return false
+    }
+  }
   return method !== 'post' || !readPostEndings.test(path)
 }
