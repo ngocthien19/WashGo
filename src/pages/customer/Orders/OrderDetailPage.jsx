@@ -40,7 +40,7 @@ function DetailPanel({ icon: Icon, title, children, direction = 'left' }) {
       direction={direction}
       className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm"
     >
-      <h2 className="flex items-center gap-3 border-b border-border/70 p-5 text-lg font-semibold">
+      <h2 className="flex items-center gap-3 border-b border-primary/15 bg-primary/10 p-5 text-lg font-semibold text-foreground">
         <Icon className="size-5 text-primary" />
         {title}
       </h2>
@@ -258,7 +258,7 @@ function OrderDetailContent() {
                   direction="right"
                   className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
                 >
-                  <h2 className="bg-blue-600 p-4 text-sm font-semibold text-white">
+                  <h2 className="border-b border-primary/15 bg-primary/10 p-4 text-sm font-semibold text-foreground">
                     {t('customer.orders.currentStatus')}
                   </h2>
                   <div className="space-y-4 p-5">
