@@ -140,20 +140,23 @@ export default function HomePage() {
               {orders.data.recent.map((order) => (
                 <li
                   key={order.id}
-                  className="flex flex-wrap items-center justify-between gap-3 p-5"
+                  className="flex items-center justify-between gap-3 p-5"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="font-bold">
                       {order.merchantOrderCode || order.orderCode}
                     </p>
-                    <p className="mt-1 break-words text-sm text-muted-foreground">
+                    <p
+                      className="mt-1 truncate text-sm text-muted-foreground"
+                      title={order.serviceNames?.join(' · ') || order.lockerName}
+                    >
                       {order.serviceNames?.join(' · ') || order.lockerName}
                     </p>
                     <p className="mt-2 text-xs text-muted-foreground">
                       {formatDateTime(order.createdOn)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
                     <span className="rounded-full bg-primary/8 px-3 py-1.5 text-xs font-medium text-primary">
                       {t(`customer.orders.status.${statuses[order.status]}`, { defaultValue: t('customer.orders.unknown') })}
                     </span>
