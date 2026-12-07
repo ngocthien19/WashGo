@@ -2040,6 +2040,7 @@
     }
   },
   "merchant": {
+    "moreOrderServices": "+{{count}} dịch vụ khác",
     "reviewSync": {
       "title": "Đánh giá dịch vụ",
       "search": "Tìm trong nhận xét...",

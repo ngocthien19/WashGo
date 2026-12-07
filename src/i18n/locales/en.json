@@ -2008,6 +2008,8 @@
     }
   },
   "merchant": {
+    "moreOrderServices_one": "+{{count}} more service",
+    "moreOrderServices_other": "+{{count}} more services",
     "reviewSync": {
       "title": "Service reviews",
       "search": "Search review comments...",

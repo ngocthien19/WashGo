@@ -141,6 +141,26 @@ test('Merchant list shows service thumbnails and opens collection assignment fro
   expect(state.writes).toHaveLength(0)
 })
 
+test('Merchant service column shows at most three services and counts the rest', async ({ page }) => {
+  const state = await setup(page, { status: 16 })
+  const names = Array.from({ length: 8 }, (_, index) => `Laundry service ${index + 1}`)
+  for (const mode of ['images', 'names', 'three']) {
+    state.order.services = mode === 'names' ? [] : names.slice(0, mode === 'three' ? 3 : 8).map((serviceName, index) => ({ serviceId: `service-${index}`, serviceName }))
+    state.order.serviceNames = mode === 'three' ? names.slice(0, 3) : names
+    await page.goto('/merchant/orders')
+    const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'WG-ORDER-123', exact: true }) })
+    for (const name of names.slice(0, 3)) {
+      await expect(row.getByText(name, { exact: true })).toBeVisible()
+    }
+    for (const name of names.slice(3)) {
+      await expect(row.getByText(name, { exact: true })).toHaveCount(0)
+    }
+    await expect(row.getByText('+5 more services', { exact: true })).toHaveCount(mode === 'three' ? 0 : 1)
+    await expect(row.getByRole('button', { name: 'View order WG-ORDER-123' })).toBeVisible()
+  }
+  expect(state.writes).toHaveLength(0)
+})
+
 test('Merchant list checks current permissions before opening collection assignment', async ({ page }) => {
   const state = await setup(page, { status: 16 })
   state.allowedActions = { canAssignShipper: false, allowedNextStatuses: [], statusOptions: [] }
