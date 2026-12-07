@@ -15,7 +15,7 @@ import { formatDateTime } from '~/utils/format/formats'
 import useCustomerChatbot from './useCustomerChatbot'
 import ChatMessage from './ChatMessage'
 
-const schema = yup.object({ message: yup.string().trim().required('chatbot.required').max(CONFIG.MAX_MESSAGE_LENGTH, 'chatbot.tooLong') })
+const schema = yup.object({ message: yup.string().trim().max(CONFIG.MAX_MESSAGE_LENGTH, 'chatbot.tooLong') })
 
 export default function CustomerChatbot({ onOpenTerms }) {
   const user = useSelector((state) => state.auth.user)
@@ -107,6 +107,9 @@ export default function CustomerChatbot({ onOpenTerms }) {
     chat.loadMessages(chat.conversationId, chat.messages.nextCursor)
   }
   const submit = ({ message }) => {
+    if (!message?.trim()) {
+      return
+    }
     const context = {}
     if (shareLocation && geo.position) {
       context.location = geo.position

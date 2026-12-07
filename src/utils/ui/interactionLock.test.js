@@ -1,5 +1,17 @@
 import { expect, it, vi } from 'vitest'
+import { CHATBOT_CONFIG } from '../config/constants'
 import { beginInteraction, blocksInteraction, getInteractionCount, getInteractionCancel, subscribeInteractions } from './interactionLock'
+
+it.each(['/first-message', '/conversation-id/messages'])('keeps AI reply %s local to the chatbox', action => {
+  const url = `${CHATBOT_CONFIG.ENDPOINT}${action}`
+  expect(blocksInteraction({ method: 'post', url })).toBe(false)
+  expect(blocksInteraction({ method: 'POST', url: `${url}?retry=true` })).toBe(false)
+  expect(blocksInteraction({ method: 'delete', url })).toBe(true)
+})
+
+it.each(['/conversation-id', '/first-message/extra', '/conversation-id/messages/extra'])('still locks other chatbot mutations %s', action => {
+  expect(blocksInteraction({ method: 'post', url: `${CHATBOT_CONFIG.ENDPOINT}${action}` })).toBe(true)
+})
 
 it('keeps overlapping work locked until every lease settles; release is idempotent', () => {
   const notify = vi.fn(), cancel = vi.fn()

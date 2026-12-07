@@ -83,6 +83,50 @@ async function setup(page, options = {}) {
 const openChat = (page) => page.getByRole('button', { name: 'Open WashGo assistant', exact: true }).click()
 const question = (page) => page.getByRole('textbox', { name: 'Question for WashGo', exact: true })
 
+test('empty questions stay silent and AI replies do not block the page', async ({ page }) => {
+  const state = await setup(page)
+  await openChat(page)
+  for (const value of ['', '   ']) {
+    await question(page).fill(value)
+    await question(page).press('Enter')
+    await expect(page.getByText('Please enter a question.', { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Send question', exact: true })).toBeDisabled()
+  }
+  expect(state.sends).toHaveLength(0)
+
+  // Hold both a first turn and a follow-up so the pending UI is observable.
+  for (const message of ['First question', 'Follow-up question']) {
+    let release
+    const pending = new Promise(resolve => {
+      release = resolve
+    })
+    const holdReply = async route => {
+      if (route.request().method() === 'POST') {
+        await pending
+      }
+      await route.fallback()
+    }
+    await page.route('**/api/customer/chatbot/conversations/**', holdReply)
+    await question(page).fill(message)
+    await question(page).press('Enter')
+    try {
+      await expect(page.getByText('WashGo is working…', { exact: true })).toBeVisible()
+      await expect(question(page)).toBeDisabled()
+      await expect(page.locator('[data-interaction-overlay]')).toHaveCount(0)
+      await page.getByRole('button', { name: 'Close WashGo assistant', exact: true }).click()
+      await openChat(page)
+      await expect(page.getByText('WashGo is working…', { exact: true })).toBeVisible()
+    } finally {
+      release()
+    }
+    await expect(question(page)).toBeEnabled()
+    await page.unroute('**/api/customer/chatbot/conversations/**', holdReply)
+  }
+  expect(state.sends).toHaveLength(2)
+  expect(state.sends[1].path).toBe(`/customer/chatbot/conversations/${conversation}/messages`)
+  await expect(page.getByText('<img src=x onerror=alert(1)> Safe answer', { exact: true })).toHaveCount(2)
+})
+
 test('shared launcher stays across Customer navigation; answers are plain text and service details reuse the catalog modal', async ({ page }) => {
   const state = await setup(page)
   expect(state.lists).toBe(0)
