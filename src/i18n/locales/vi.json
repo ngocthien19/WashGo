@@ -2041,7 +2041,8 @@
     }
   },
   "merchant": {
-    "moreOrderServices": "+{{count}} dịch vụ khác",
+    "moreOrderServices_one": "+{{count}} dịch vụ khác",
+    "moreOrderServices_other": "+{{count}} dịch vụ khác",
     "reviewSync": {
       "title": "Đánh giá dịch vụ",
       "search": "Tìm trong nhận xét...",

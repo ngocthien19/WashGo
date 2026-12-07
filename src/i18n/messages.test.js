@@ -27,6 +27,14 @@ describe('translation contract', () => {
     expect(resolveMessage(message)).toBe('The OTP is invalid or has expired.')
   })
 
+  it('formats remaining services in both languages for singular and plural counts', async () => {
+    for (const language of ['vi', 'en']) {
+      await i18n.changeLanguage(language)
+      expect(i18n.t('merchant.moreOrderServices', { count: 1 })).toBe(language === 'vi' ? '+1 dịch vụ khác' : '+1 more service')
+      expect(i18n.t('merchant.moreOrderServices', { count: 5 })).toBe(language === 'vi' ? '+5 dịch vụ khác' : '+5 more services')
+    }
+  })
+
   it('uses a localized fallback for unknown backend errors in English', async () => {
     const message = 'Lỗi nghiệp vụ chưa có bản dịch'
     expect(resolveMessage(message)).toBe(message)
