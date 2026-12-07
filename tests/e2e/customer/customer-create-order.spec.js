@@ -187,6 +187,45 @@ async function setup(page, options = {}) {
   return state
 }
 
+for (const width of [1440, 390]) {
+  test(`create-order step navigation scrolls to the top smoothly at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.addInitScript(() => {
+      const scroll = window.scrollTo.bind(window)
+      window.stepScrollCalls = []
+      window.scrollTo = (...args) => {
+        window.stepScrollCalls.push(args[0])
+        scroll(...args)
+      }
+    })
+    const state = await setup(page)
+    const navigate = async (name, behavior = 'smooth') => {
+      const button = page.getByRole('button', { name, exact: true })
+      await button.scrollIntoViewIfNeeded()
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+      await page.evaluate(() => {
+        window.stepScrollCalls = []
+      })
+      await button.click()
+      await expect.poll(() => page.evaluate(() => window.stepScrollCalls.at(-1)?.behavior)).toBe(behavior)
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+    }
+    await page.getByRole('button', { name: 'Select Everyday wash', exact: true }).click()
+    await navigate('Continue')
+    await page.getByRole('button', { name: /^Ben Thanh Locker/ }).click()
+    await page.getByRole('button', { name: 'Compartment 1 Standard', exact: true }).click()
+    await navigate('Continue')
+    await expect(page.getByRole('button', { name: 'Confirm order', exact: true })).toBeEnabled()
+    await navigate('Back')
+    await expect(page.getByRole('button', { name: 'Compartment 1 Standard', exact: true })).toBeVisible()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await navigate('Back', 'instant')
+    await expect(page.getByRole('button', { name: 'Select Everyday wash', exact: true })).toHaveCount(0)
+    expect(state.creates).toHaveLength(0)
+  })
+}
+
 test('catalog images appear in service and locker cards/details; all supplied slots remain read-only unless available', async ({ page }) => {
   await setup(page, { allSlots: true })
   await expect(page.getByRole('img', { name: 'Everyday wash', exact: true })).toBeVisible()
