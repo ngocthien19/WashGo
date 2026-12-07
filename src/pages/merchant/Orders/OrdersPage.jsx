@@ -32,6 +32,7 @@ import { notify } from '~/utils/notifications/notifications'
 import { getApiError } from '~/utils/http/apiError'
 
 const headerBg = 'bg-[color-mix(in_srgb,var(--primary)_8%,var(--muted))] dark:bg-[color-mix(in_srgb,var(--primary)_12%,var(--muted))]'
+const SERVICE_PREVIEW_LIMIT = 3
 
 export default function OrdersPage() {
   const { t } = useTranslation()
@@ -231,21 +232,30 @@ export default function OrdersPage() {
                       </p>
                     </TableCell>
                     <TableCell className="min-w-[280px] max-w-96">
-                      <div className="space-y-3">
-                        {(order.services?.length ? order.services : (order.serviceNames || []).map(serviceName => ({ serviceName }))).map((service, index) => (
+                      <div className="space-y-2">
+                        {(order.services?.length ? order.services : (order.serviceNames || []).map(serviceName => ({ serviceName }))).slice(0, SERVICE_PREVIEW_LIMIT).map((service, index) => (
                           <div
                             key={service.serviceId || index}
-                            className="flex items-center gap-3"
+                            className="flex min-w-0 items-center gap-3"
                           >
                             <ResourceThumbnail
+                              className="size-10 rounded-lg"
                               urls={service.serviceThumbnailUrl ? [service.serviceThumbnailUrl] : service.serviceImageUrls || []}
                               name={service.serviceName}
                             />
-                            <span className="font-semibold">
+                            <span
+                              className="line-clamp-2 min-w-0 text-sm font-semibold"
+                              title={service.serviceName}
+                            >
                               {service.serviceName}
                             </span>
                           </div>
                         ))}
+                        {(order.services?.length || order.serviceNames?.length || 0) > SERVICE_PREVIEW_LIMIT && (
+                          <p className="text-xs font-medium text-muted-foreground">
+                            {t('merchant.moreOrderServices', { count: (order.services?.length || order.serviceNames.length) - SERVICE_PREVIEW_LIMIT })}
+                          </p>
+                        )}
                         {!order.services?.length && !order.serviceNames?.length && '—'}
                       </div>
                     </TableCell>

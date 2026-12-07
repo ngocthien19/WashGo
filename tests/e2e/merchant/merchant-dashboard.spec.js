@@ -117,7 +117,7 @@ async function setup(page, options = {}) {
       }
       const keys = ['pending', 'deposited', 'collected', 'washing', 'drying', 'ironing', 'folding', 'awaitingPayment', 'paid', 'readyToReturn', 'returned', 'completed', 'movedToStorage', 'cancelled']
       const statuses = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 99]
-      return data({ totalOrders: state.empty ? 0 : 28, statusCounts: Object.fromEntries(keys.map((key, i) => [key, state.empty ? 0 : counts[statuses[i]] || 0])), latestOrders: state.empty ? [] : [{ id: orderId, orderCode: 'WG-MERCHANT-123', merchantOrderCode: 'BT-001', status: 4, serviceNames: ['Everyday wash'], lockerName: 'Ben Thanh Locker', createdOn: 1794009600 }], recentSettlements: state.empty ? [] : [{ id: 'settlement-1', payoutAmount: 400000, status: 2, periodFrom: '2026-10-01T00:00:00Z', periodTo: '2026-10-31T23:59:59Z' }], generatedAt: '2026-11-07T19:00:00' })
+      return data({ totalOrders: state.empty ? 0 : 28, statusCounts: Object.fromEntries(keys.map((key, i) => [key, state.empty ? 0 : counts[statuses[i]] || 0])), latestOrders: state.empty ? [] : [{ id: orderId, orderCode: 'WG-MERCHANT-123', merchantOrderCode: 'BT-001', status: 4, serviceNames: options.serviceNames || ['Everyday wash'], lockerName: 'Ben Thanh Locker', createdOn: 1794009600 }], recentSettlements: state.empty ? [] : [{ id: 'settlement-1', payoutAmount: 400000, status: 2, periodFrom: '2026-10-01T00:00:00Z', periodTo: '2026-10-31T23:59:59Z' }], generatedAt: '2026-11-07T19:00:00' })
     }
     if (path === '/merchant-reports/overview') {
       state.revenueQuery = Object.fromEntries(new URL(request.url()).searchParams)
@@ -210,6 +210,33 @@ test('merchant manages account sessions like Admin without submitting shop profi
   await page.getByRole('region', { name: 'Current sign-in session', exact: true }).getByRole('button', { name: 'Sign out', exact: true }).click()
   await expect(page).toHaveURL('/')
   expect(state.security.logouts).toEqual([{ refreshToken: 'mock-refresh' }])
+})
+
+test('recent order services truncate while status and detail action stay on the right', async ({ page }) => {
+  const serviceNames = ['Giặt sấy đồ thể thao', 'Giặt sấy quần áo hàng ngày', 'Giặt chăn', 'Vệ sinh giày thể thao', 'Giặt áo khoác', 'Ủi áo sơ mi', 'Giặt ga giường', 'Giặt khô áo Vest']
+  await setup(page, { serviceNames })
+  await page.goto('/merchant')
+  const services = page.getByText(serviceNames.join(' · '), { exact: true })
+  const row = services.locator('xpath=ancestor::li')
+  const action = row.getByRole('button', { name: 'View order WG-MERCHANT-123', exact: true })
+  for (const width of [1440, 1920, 390]) {
+    await page.setViewportSize({ width, height: 1000 })
+    await expect(services).toBeVisible()
+    await expect.poll(() => services.evaluate(element => {
+      const style = getComputedStyle(element)
+      return style.textOverflow === 'ellipsis' && style.whiteSpace === 'nowrap' && element.scrollWidth > element.clientWidth
+    })).toBe(true)
+    await expect.poll(async () => {
+      const text = await services.boundingBox()
+      const button = await action.boundingBox()
+      const status = await row.locator('span').boundingBox()
+      return status.x >= text.x + text.width && button.x >= status.x + status.width &&
+        Math.abs(status.y + status.height / 2 - button.y - button.height / 2) < 1
+    }).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  await action.click()
+  await expect(page.getByRole('dialog', { name: 'WG-MERCHANT-123', exact: true })).toBeVisible()
 })
 
 test('merchant dashboard uses scoped server totals, charts, order preview and store profile', async ({ page }) => {

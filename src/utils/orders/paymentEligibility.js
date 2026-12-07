@@ -1,4 +1,6 @@
-import { ORDER_PAYMENT_METHODS } from '~/utils/config/constants'
+import { ORDER_PAYMENT_METHODS, PAYMENT_METHOD_UNAVAILABLE } from '~/utils/config/constants'
+
+export const paymentMethodUnavailableReason = method => PAYMENT_METHOD_UNAVAILABLE[method] || null
 
 // WashGo's conservative VNPay threshold avoids small-value NCB sandbox failures.
 // It is application policy, not VNPay's published gateway-wide minimum (5,000 VND).
@@ -9,6 +11,10 @@ export const PAYMENT_AMOUNT_LIMITS = {
 }
 
 export function paymentEligibility(method, amount) {
+  const unavailable = paymentMethodUnavailableReason(method)
+  if (unavailable) {
+    return { allowed: false, reason: unavailable }
+  }
   const limits = PAYMENT_AMOUNT_LIMITS[method]
   // No amount means no quote yet; do not infer fees from cumulative order totals.
   if (amount == null || !limits) {

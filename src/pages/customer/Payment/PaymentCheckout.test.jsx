@@ -20,6 +20,38 @@ beforeEach(async () => {
   await i18n.changeLanguage('en')
 })
 
+it('defaults to VNPay instead of an old MoMo choice and cannot select MoMo', async () => {
+  const user = userEvent.setup()
+  customerPaymentApi.getSummary.mockResolvedValue(summary(0))
+  render(<PaymentCheckout
+    order={{ id: 'order-1' }}
+    initialMethod={3}
+    pendingRequests={{ current: new Set() }}
+  />)
+  const momo = await screen.findByRole('radio', { name: 'MoMo' })
+  expect(momo).toBeDisabled()
+  await user.click(momo)
+  expect(screen.getByRole('radio', { name: 'VNPay' })).toBeChecked()
+  await user.hover(momo.closest('label'))
+  expect(await screen.findByRole('tooltip')).toHaveTextContent('MoMo is temporarily unavailable')
+  expect(customerPaymentApi.checkout).not.toHaveBeenCalled()
+})
+
+it('does not resume an existing MoMo session or silently switch its gateway', async () => {
+  const value = summary(0)
+  value.quote.activeSession = { paymentMethod: 3, canContinue: true, purpose: 4, amount: 185000, pointsToRedeem: 0 }
+  customerPaymentApi.getSummary.mockResolvedValue(value)
+  render(<PaymentCheckout
+    order={{ id: 'order-1' }}
+    pendingRequests={{ current: new Set() }}
+  />)
+  const pay = await screen.findByRole('button', { name: /^Continue/ })
+  expect(pay).toBeDisabled()
+  expect(screen.getByRole('status')).toHaveTextContent('MoMo is temporarily unavailable')
+  await userEvent.setup().click(pay)
+  expect(customerPaymentApi.checkout).not.toHaveBeenCalled()
+})
+
 it('keeps the payment form mounted while applying and removing points and blocks stale checkout', async () => {
   const user = userEvent.setup()
   const refresh = vi.fn()
@@ -34,13 +66,13 @@ it('keeps the payment form mounted while applying and removing points and blocks
     refresh={refresh}
   />)
   const toggle = await screen.findByRole('checkbox', { name: /Use reward points/ })
-  const method = screen.getByRole('radio', { name: 'MoMo' })
+  const method = screen.getByRole('radio', { name: 'VNPay' })
   await user.click(method)
   for (const points of [800, 0]) {
     await user.click(toggle)
     await waitFor(() => expect(customerPaymentApi.getSummary).toHaveBeenLastCalledWith('order-1', points, expect.any(AbortSignal)))
     expect(screen.getByRole('checkbox')).toBe(toggle)
-    expect(screen.getByRole('radio', { name: 'MoMo' })).toBe(method)
+    expect(screen.getByRole('radio', { name: 'VNPay' })).toBe(method)
     expect(method).toBeChecked()
     expect(toggle.checked).toBe(points > 0)
     const pay = screen.getByRole('button', { name: /^Pay / })

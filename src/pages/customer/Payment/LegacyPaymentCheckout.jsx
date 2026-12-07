@@ -20,7 +20,7 @@ import { onlinePaymentMethod, paymentBlockReason, paymentRedirectUrl } from './p
 export default function PaymentCheckout({ order, returned = false, refresh, pendingRequests, modal = false, onClose }) {
   const showInlineProgress = useInlineProgress()
   const { t } = useTranslation()
-  const [method, setMethod] = useState(onlinePaymentMethod(order.paymentMethod) ? order.paymentMethod : ORDER_PAYMENT_METHODS.VNPAY)
+  const [method, setMethod] = useState(onlinePaymentMethod(order.paymentMethod) && paymentEligibility(order.paymentMethod).allowed ? order.paymentMethod : ORDER_PAYMENT_METHODS.VNPAY)
   const [busy, setBusy] = useState(false)
   const [loyalty, setLoyalty] = useState({ quote: null, dirty: false, loading: true })
   const [quoteRevision, setQuoteRevision] = useState(0)

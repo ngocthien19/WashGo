@@ -36,7 +36,7 @@ export default function CancelOrderDialog({ orderId, onClose, onCancelled, payIm
   const liveStale = useOrderChangedSinceOpen(orderId)
   const quote = useCatalogResource(load)
   const amount = quote.data?.feeOutstanding
-  const onlineAvailable = [2, 3].some(value => paymentEligibility(value, amount).allowed)
+  const onlineAvailable = [ORDER_PAYMENT_METHODS.VNPAY, ORDER_PAYMENT_METHODS.MOMO].some(value => paymentEligibility(value, amount).allowed)
   const withPayment = payImmediately && amount > 0 && onlineAvailable
   const amountAllowed = paymentEligibility(method, amount).allowed
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: yupResolver(schema), defaultValues: { reason: '' } })
