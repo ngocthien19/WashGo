@@ -515,6 +515,7 @@ test('service and locker choices keep neutral surfaces with selected outlines', 
 
 
 test('service choice cards truncate long text, align prices and display the supplied kg unit', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await setup(page)
   await page.route('**/api/customer/services/filter', route => route.fulfill({ json: paged([
     { ...services[0], name: 'Everyday wash with specialist fabric treatment and extra care for delicate clothing', description: 'Long description for everyday washing and specialist fabric treatment. '.repeat(8) },
@@ -523,9 +524,18 @@ test('service choice cards truncate long text, align prices and display the supp
   await page.goto('/customer/orders/new')
   const first = page.locator('article').filter({ has: page.getByRole('button', { name: /Everyday wash/ }) }).first()
   await expect(first).toBeVisible()
-  await first.hover()
+  await first.getByRole('button').hover({ position: { x: 8, y: 8 } })
+  await expect(page.getByRole('tooltip')).toHaveCount(0)
+  await first.locator('h2').hover()
   await expect(page.getByRole('tooltip')).toContainText('Everyday wash with specialist fabric treatment and extra care for delicate clothing')
+  await expect(page.getByRole('tooltip')).not.toContainText('Long description for everyday washing')
+  await first.locator('p').first().hover()
   await expect(page.getByRole('tooltip')).toContainText('Long description for everyday washing')
+  await expect(page.getByRole('tooltip')).not.toContainText('Everyday wash with specialist fabric treatment')
+  await first.locator('p').first().click()
+  await expect(first).toHaveAttribute('data-selected', 'true')
+  await first.getByRole('button').click({ position: { x: 8, y: 8 } })
+  await expect(first).toHaveAttribute('data-selected', 'false')
   const cards = first.locator('..').locator('article')
   await expect(cards).toHaveCount(2)
   for (const width of [1280, 768]) {
