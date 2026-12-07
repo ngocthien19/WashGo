@@ -1,3 +1,4 @@
+import OverflowTooltip from '~/components/OverflowTooltip'
 import { ORDER_STATUSES } from '~/utils/config/constants'
 import Reveal from '~/components/motion/Reveal'
 import { useCallback, useEffect, useState } from 'react'
@@ -146,12 +147,14 @@ export default function HomePage() {
                     <p className="font-bold">
                       {order.merchantOrderCode || order.orderCode}
                     </p>
-                    <p
-                      className="mt-1 truncate text-sm text-muted-foreground"
-                      title={order.serviceNames?.join(' · ') || order.lockerName}
-                    >
-                      {order.serviceNames?.join(' · ') || order.lockerName}
-                    </p>
+                    <OverflowTooltip>
+                      <p
+                        className="mt-1 truncate text-sm text-muted-foreground"
+
+                      >
+                        {order.serviceNames?.join(' · ') || order.lockerName}
+                      </p>
+                    </OverflowTooltip>
                     <p className="mt-2 text-xs text-muted-foreground">
                       {formatDateTime(order.createdOn)}
                     </p>

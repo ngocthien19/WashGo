@@ -1,3 +1,4 @@
+import OverflowTooltip from '~/components/OverflowTooltip'
 import OrderCommissionRate from '~/components/orders/OrderCommissionRate'
 import OrderPaymentBalance from '~/components/orders/OrderPaymentBalance'
 import useOrderRealtime from '~/hooks/useOrderRealtime'
@@ -243,12 +244,14 @@ export default function OrdersPage() {
                               urls={service.serviceThumbnailUrl ? [service.serviceThumbnailUrl] : service.serviceImageUrls || []}
                               name={service.serviceName}
                             />
-                            <span
-                              className="line-clamp-2 min-w-0 text-sm font-semibold"
-                              title={service.serviceName}
-                            >
-                              {service.serviceName}
-                            </span>
+                            <OverflowTooltip>
+                              <span
+                                className="line-clamp-2 min-w-0 text-sm font-semibold"
+
+                              >
+                                {service.serviceName}
+                              </span>
+                            </OverflowTooltip>
                           </div>
                         ))}
                         {(order.services?.length || order.serviceNames?.length || 0) > SERVICE_PREVIEW_LIMIT && (

@@ -1,3 +1,4 @@
+import OverflowTooltip from '~/components/OverflowTooltip'
 import ResourceThumbnail from '~/components/ResourceThumbnail/ResourceThumbnail'
 import { catalogImages } from '~/apis/customer/customerCatalogApi'
 import { useTranslation } from 'react-i18next'
@@ -82,16 +83,18 @@ export default function LockerResults({ lockers, position, animate = false, show
                       </button>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
-                          <h3 className="text-base min-w-0 flex-1 line-clamp-2 font-semibold [overflow-wrap:anywhere]">
-                            <button
-                              type="button"
-                              aria-haspopup="dialog"
-                              onClick={() => setDetailId(locker.id)}
-                              className="w-full cursor-pointer text-left transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none"
-                            >
-                              {locker.name}
-                            </button>
-                          </h3>
+                          <OverflowTooltip>
+                            <h3 className="text-base min-w-0 flex-1 line-clamp-2 font-semibold [overflow-wrap:anywhere]">
+                              <button
+                                type="button"
+                                aria-haspopup="dialog"
+                                onClick={() => setDetailId(locker.id)}
+                                className="w-full cursor-pointer text-left transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none"
+                              >
+                                {locker.name}
+                              </button>
+                            </h3>
+                          </OverflowTooltip>
                           {distance && (
                             <span
                               className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/8 px-2 py-1 text-xs font-semibold tabular-nums text-primary"
@@ -105,9 +108,11 @@ export default function LockerResults({ lockers, position, animate = false, show
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
-                          {formatLockerAddress(locker)}
-                        </p>
+                        <OverflowTooltip>
+                          <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+                            {formatLockerAddress(locker)}
+                          </p>
+                        </OverflowTooltip>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                           <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 font-semibold text-emerald-700 dark:text-emerald-400">
                             {t('customer.compartmentsAvailable', { availableSlotCount: locker.availableSlotCount })}

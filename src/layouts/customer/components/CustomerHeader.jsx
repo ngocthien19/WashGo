@@ -1,3 +1,4 @@
+import OverflowTooltip from '~/components/OverflowTooltip'
 import useInlineProgress from '~/hooks/useInlineProgress'
 import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
@@ -141,7 +142,7 @@ export default function CustomerHeader() {
                     variant="ghost"
                     className="h-11 max-w-52 gap-2 rounded-full px-1.5 sm:pl-2"
                     aria-label={t('customer.openAccountMenu')}
-                    tooltip={t('customer.accountMenu')}
+                    tooltip={user?.fullName || t('customer.accountMenu')}
                   />
                 )}
               >
@@ -156,9 +157,11 @@ export default function CustomerHeader() {
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 <div className="border-b border-border px-3 py-3">
-                  <p className="truncate text-sm font-semibold">
-                    {user?.fullName || t('customer.customer')}
-                  </p>
+                  <OverflowTooltip>
+                    <p className="truncate text-sm font-semibold">
+                      {user?.fullName || t('customer.customer')}
+                    </p>
+                  </OverflowTooltip>
                   <p className="mt-1 break-all text-xs text-muted-foreground">
                     {user?.email}
                   </p>

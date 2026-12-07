@@ -1,3 +1,4 @@
+import OverflowTooltip from '~/components/OverflowTooltip'
 import RecordLink from '~/components/RecordLink'
 import CategorySelect from '~/components/categories/CategorySelect'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -263,9 +264,11 @@ export default function ServicesPage() {
                                   </div>
                                 )}
                                 {!catalog && row.rejectionReason && (
-                                  <p className="mt-1 line-clamp-2 max-w-64 text-sm text-red-700 dark:text-red-300">
-                                    {row.rejectionReason}
-                                  </p>
+                                  <OverflowTooltip>
+                                    <p className="mt-1 line-clamp-2 max-w-64 text-sm text-red-700 dark:text-red-300">
+                                      {row.rejectionReason}
+                                    </p>
+                                  </OverflowTooltip>
                                 )}
                               </div>
                             </div>

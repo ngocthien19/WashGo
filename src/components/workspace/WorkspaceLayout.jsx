@@ -1,3 +1,4 @@
+import OverflowTooltip from '~/components/OverflowTooltip'
 import useInlineProgress from '~/hooks/useInlineProgress'
 import { USER_ROLES } from '~/utils/config/constants'
 import { useLayoutEffect, useState } from 'react'
@@ -159,6 +160,7 @@ export default function WorkspaceLayout({ navigation, homeHref, profileHref, not
                     variant="ghost"
                     className="h-11 gap-2 rounded-full px-1.5"
                     aria-label={t('customer.openAccountMenu')}
+                    tooltip={displayUser?.fullName || t('common.account')}
                   />
                 )}
                 >
@@ -173,9 +175,11 @@ export default function WorkspaceLayout({ navigation, homeHref, profileHref, not
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
                   <div className="border-b border-border px-3 py-3">
-                    <p className="truncate font-semibold">
-                      {displayUser?.fullName}
-                    </p>
+                    <OverflowTooltip>
+                      <p className="truncate font-semibold">
+                        {displayUser?.fullName}
+                      </p>
+                    </OverflowTooltip>
                     <p className="mt-1 break-all text-xs text-muted-foreground">
                       {user?.email}
                     </p>

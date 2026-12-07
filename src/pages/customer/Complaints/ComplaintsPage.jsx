@@ -1,3 +1,4 @@
+import OverflowTooltip from '~/components/OverflowTooltip'
 import IncidentFilters from './components/IncidentFilters'
 import { IncidentActions } from './components/IncidentSelfService'
 import { useCallback, useEffect, useMemo } from 'react'
@@ -129,9 +130,11 @@ export default function ComplaintsPage() {
                         <p className="font-semibold">
                           {t(`customer.incidents.types.${incident.type}`, { defaultValue: t('customer.orders.unknown') })}
                         </p>
-                        <p className="mt-1.5 line-clamp-2 break-words text-xs leading-6 text-muted-foreground">
-                          {incident.description}
-                        </p>
+                        <OverflowTooltip>
+                          <p className="mt-1.5 line-clamp-2 break-words text-xs leading-6 text-muted-foreground">
+                            {incident.description}
+                          </p>
+                        </OverflowTooltip>
                       </TableCell>
                       <TableCell>
                         <span className="whitespace-nowrap text-sm font-semibold">
