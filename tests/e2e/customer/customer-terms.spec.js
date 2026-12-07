@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-async function setup(page, dark = false) {
+async function setup(page, dark = false, missing = false) {
   const user = { id: 'terms-customer', fullName: 'Terms Customer', role: 'Customer' }
   await page.addInitScript(({ user, dark }) => {
     if (!localStorage.getItem('persist:root')) {
@@ -11,10 +11,13 @@ async function setup(page, dark = false) {
       }))
     }
   }, { user, dark })
-  const state = { accepted: false, version: 'v1', writes: [] }
+  const state = { accepted: false, version: 'v1', writes: [], missing }
   await page.route('**/api/**', (route) => {
     const path = new URL(route.request().url()).pathname.replace(/^\/api/, '')
     if (path === '/policy/customer' || path === '/policy/customer/acknowledge') {
+      if (state.missing) {
+        return route.fulfill({ status: 404, json: { succeeded: false, message: 'No active terms are available.' } })
+      }
       if (route.request().method() === 'POST') {
         state.writes.push(route.request().postDataJSON())
         state.accepted = true
@@ -99,4 +102,27 @@ test('mobile dark terms show server policy without horizontal overflow', async (
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'I agree to the terms' })).toBeInViewport()
   expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+})
+
+test('missing policy can be closed and retried without accepting nonexistent terms', async ({ page }) => {
+  const state = await setup(page, false, true)
+  const footer = page.locator('footer').getByRole('button', { name: 'Terms of service', exact: true })
+  await footer.click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Close', exact: true }).last().click()
+  await expect(dialog).toHaveCount(0)
+  await footer.click()
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await footer.click()
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  state.missing = false
+  await dialog.getByRole('button', { name: 'Try again', exact: true }).click()
+  await expect(dialog.getByText('Server policy content')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: 'I agree to the terms' })).toBeDisabled()
+  expect(state.writes).toHaveLength(0)
 })

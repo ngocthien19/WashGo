@@ -72,19 +72,6 @@ export default function ComplaintMessages({ incident, onChanged }) {
           <RefreshCw size={18} />
         </Button>
       </header>
-      {resource.data?.total > 0 && (
-        <TablePagination
-          currentPage={page}
-          totalPages={Math.ceil(resource.data.total / 10)}
-          total={resource.data.total}
-          pageSize={10}
-          rowCount={resource.data.list.length}
-          onPageChange={setPage}
-        />
-      )}
-      <p className="text-sm text-muted-foreground">
-        {t('admin.complaints.messageHint')}
-      </p>
       {resource.loading || resource.error ? (
         <ResourceFeedback
           {...resource}
@@ -118,12 +105,24 @@ export default function ComplaintMessages({ incident, onChanged }) {
               <CustomerVideoGallery urls={message.videoUrls || []} />
             </article>
           ))}
-          {!resource.data?.length && (
+          {!resource.data?.list.length && (
             <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">
               {t('customer.sync.noMessages')}
             </p>
           )}
         </div>
+      )}
+      {resource.data?.total > 0 && (
+        <TablePagination
+          className="border-t-0 p-0"
+          currentPage={page}
+          totalPages={Math.ceil(resource.data.total / 10)}
+          total={resource.data.total}
+          pageSize={10}
+          rowCount={resource.data.list.length}
+          onPageChange={setPage}
+          disabled={resource.loading || pending}
+        />
       )}
       <form
         noValidate
