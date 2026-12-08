@@ -10,6 +10,7 @@ const email = yup.string()
 
 const password = yup.string()
   .required('auth.pleaseEnterYourPassword')
+  .matches(/^\S*$/u, 'auth.passwordNoWhitespace')
   .min(AUTH_LIMITS.PASSWORD_MIN, 'auth.passwordMustHaveAtLeastCharacters')
   .max(AUTH_LIMITS.PASSWORD_MAX, 'auth.passwordMustBeAtMostCharacters')
   .matches(/\p{Lu}/u, 'auth.includeAtLeastOneUppercaseLetter')
@@ -18,7 +19,7 @@ const password = yup.string()
 
 export const loginSchema = yup.object({
   email,
-  password: yup.string().required('auth.pleaseEnterYourPassword')
+  password: yup.string().required('auth.pleaseEnterYourPassword').matches(/^\S*$/u, 'auth.passwordNoWhitespace')
 })
 
 export const forgotPasswordSchema = yup.object({ email })
@@ -37,6 +38,7 @@ export const registerSchema = yup.object({
   password,
   confirmPassword: yup.string()
     .required('auth.pleaseConfirmYourPassword')
+    .matches(/^\S*$/u, 'auth.passwordNoWhitespace')
     .oneOf([yup.ref('password')], 'auth.thePasswordsDoNotMatch')
 })
 
@@ -50,5 +52,6 @@ export const resetPasswordSchema = yup.object({
   newPassword: password,
   confirmNewPassword: yup.string()
     .required('auth.pleaseConfirmYourPassword')
+    .matches(/^\S*$/u, 'auth.passwordNoWhitespace')
     .oneOf([yup.ref('newPassword')], 'auth.thePasswordsDoNotMatch')
 })
