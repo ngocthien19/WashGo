@@ -104,6 +104,7 @@ export function AccountField({ label, error, required, children, ...props }) {
         <Input
           id={id}
           {...props}
+          blockWhitespace={props.type === 'password'}
           placeholder={props.placeholder || t(`accounts.placeholders.${label}`, { defaultValue: t('accounts.placeholders.generic', { field: t(`accounts.fields.${label}`) }) })}
           aria-required={Boolean(required)}
           aria-invalid={Boolean(error)}

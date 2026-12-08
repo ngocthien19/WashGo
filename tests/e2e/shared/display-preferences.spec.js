@@ -152,8 +152,8 @@ test('password reset requires a verified token and sends it instead of the OTP',
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(page).toHaveURL('/reset-password')
   await expect(page.getByRole('link', { name: 'WashGo - Home', exact: true })).toBeVisible()
-  await page.getByLabel('New password', { exact: true }).fill('TestPassword123')
-  await page.getByLabel('Confirm new password', { exact: true }).fill('TestPassword123')
+  await page.getByLabel('New password', { exact: true }).fill(' Test Password123 ')
+  await page.getByLabel('Confirm new password', { exact: true }).fill(' Test Password123 ')
   await page.getByRole('button', { name: 'Save new password', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible()
   expect(resetBody).toEqual({

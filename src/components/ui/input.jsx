@@ -1,7 +1,7 @@
 import { cn } from '~/lib/utils'
 import { UI_TRANSITIONS } from '~/utils/config/constants'
 
-function Input({ className, type, ...props }) {
+function Input({ className, type, blockWhitespace = false, onChange, onKeyDown, ...props }) {
   return (
     <input
       type={type}
@@ -12,6 +12,28 @@ function Input({ className, type, ...props }) {
         className
       )}
       {...props}
+      onKeyDown={event => {
+        if (blockWhitespace && event.key.length === 1 && /\s/u.test(event.key)) {
+          event.preventDefault()
+        }
+        onKeyDown?.(event)
+      }}
+      onChange={event => {
+        if (blockWhitespace) {
+          const input = event.target
+          const start = input.selectionStart
+          const end = input.selectionEnd
+          const value = input.value
+          const clean = value.replace(/\s/gu, '')
+          if (clean !== value) {
+            input.value = clean
+            if (start != null && end != null) {
+              input.setSelectionRange(value.slice(0, start).replace(/\s/gu, '').length, value.slice(0, end).replace(/\s/gu, '').length)
+            }
+          }
+        }
+        onChange?.(event)
+      }}
     />
   )
 }

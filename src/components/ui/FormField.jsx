@@ -26,6 +26,7 @@ export default function FormField({ label, name, register, error, type = 'text',
           type={isPassword && visible ? 'text' : type}
           {...register(name)}
           {...props}
+          blockWhitespace={isPassword}
           required={required}
           aria-required={required || undefined}
           aria-label={t(label)}
