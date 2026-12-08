@@ -864,6 +864,7 @@
     "pleaseEnterAValidEmailAddress": "Email không đúng định dạng.",
     "emailMustBeAtMostCharacters": "Email tối đa {{EMAIL_MAX}} ký tự.",
     "pleaseEnterYourEmail": "Vui lòng nhập email.",
+    "passwordNoWhitespace": "Mật khẩu không được chứa khoảng trắng.",
     "pleaseEnterYourPassword": "Vui lòng nhập mật khẩu.",
     "passwordMustHaveAtLeastCharacters": "Mật khẩu cần ít nhất {{PASSWORD_MIN}} ký tự.",
     "passwordMustBeAtMostCharacters": "Mật khẩu tối đa {{PASSWORD_MAX}} ký tự.",

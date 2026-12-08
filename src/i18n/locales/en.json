@@ -832,6 +832,7 @@
     "pleaseEnterAValidEmailAddress": "Please enter a valid email address.",
     "emailMustBeAtMostCharacters": "Email must be at most {{EMAIL_MAX}} characters.",
     "pleaseEnterYourEmail": "Please enter your email.",
+    "passwordNoWhitespace": "Password must not contain whitespace.",
     "pleaseEnterYourPassword": "Please enter your password.",
     "passwordMustHaveAtLeastCharacters": "Password must have at least {{PASSWORD_MIN}} characters.",
     "passwordMustBeAtMostCharacters": "Password must be at most {{PASSWORD_MAX}} characters.",
