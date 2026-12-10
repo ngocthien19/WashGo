@@ -3030,6 +3030,10 @@
       "searchIncidents": "Tìm khiếu nại theo mã đơn...",
       "incidentDates": "Ngày gửi khiếu nại"
     },
+    "policyBaseline": {
+      "title": "Điều khoản sử dụng dịch vụ WashGo",
+      "content": "1. Đặt đơn và gửi đồ: sau khi tạo đơn, ô tủ được giữ trong thời hạn gửi đồ (xem mục quy định bên dưới). Quá hạn, bạn không thể gửi đồ cho đơn đó và nên hủy đơn để giải phóng ô.\n2. Giá và thanh toán: giá tạm tính theo bảng dịch vụ; Merchant cân thực tế và chốt giá cuối cùng. Bạn thanh toán trực tuyến (VNPay/MoMo) sau khi giặt xong; quá 7 ngày chưa thanh toán, đồ được chuyển sang lưu kho và tính phí lưu kho.\n3. Hủy đơn: miễn phí trong thời hạn gửi đồ khi chưa gửi; sau đó tính phí hủy theo tỷ lệ đang áp dụng.\n4. Nhận đồ: đồ được giữ miễn phí tại locker trong thời gian quy định; quá hạn tính phí theo ngày và có thể chuyển về kho.\n5. Sự cố và bồi thường: báo cáo sự cố kèm hình ảnh/video trong thời hạn quy định; mức bồi thường theo tỷ lệ giá trị món đồ.\n6. Dữ liệu cá nhân: WashGo chỉ dùng thông tin của bạn để xử lý đơn hàng và thông báo liên quan."
+    },
     "serviceTerms": {
       "title": "Điều khoản dịch vụ",
       "description": "Những quy định cần biết khi đặt đơn, gửi đồ, thanh toán và hủy đơn tại WashGo.",

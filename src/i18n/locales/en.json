@@ -3010,6 +3010,10 @@
       "searchIncidents": "Search complaints by order code...",
       "incidentDates": "Complaint submission date"
     },
+    "policyBaseline": {
+      "title": "WashGo terms of service",
+      "content": "1. Booking and drop-off: after you create an order, a compartment is reserved for the drop-off window (see the rules below). After the deadline, you cannot drop off items for that order and should cancel it to release the compartment.\n2. Pricing and payment: the provisional price is based on the service price list; the merchant records the actual weight and confirms the final price. You pay online (VNPay/MoMo) after washing is complete; if payment remains overdue for more than 7 days, your items are moved to storage and storage fees apply.\n3. Cancellation: cancellation is free within the drop-off window if you have not dropped off your items; after that, the applicable cancellation percentage is charged.\n4. Collection: items are kept at the locker free of charge for the specified period; after the deadline, daily fees apply and the items may be moved to storage.\n5. Incidents and compensation: report incidents with photos/videos within the specified deadline; compensation is based on a percentage of the item value.\n6. Personal data: WashGo only uses your information to process orders and send related notifications."
+    },
     "serviceTerms": {
       "title": "Terms of service",
       "description": "What to know about placing orders, drop-off, payment and cancellation at WashGo.",

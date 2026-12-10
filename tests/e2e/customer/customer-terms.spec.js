@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 
-async function setup(page, dark = false, missing = false) {
+const baseline = JSON.parse(readFileSync(new URL('../../../src/i18n/locales/vi.json', import.meta.url), 'utf8')).customer.policyBaseline
+
+async function setup(page, dark = false, missing = false, useBaseline = false) {
   const user = { id: 'terms-customer', fullName: 'Terms Customer', role: 'Customer' }
   await page.addInitScript(({ user, dark }) => {
     if (!localStorage.getItem('persist:root')) {
@@ -22,7 +25,7 @@ async function setup(page, dark = false, missing = false) {
         state.writes.push(route.request().postDataJSON())
         state.accepted = true
       }
-      return route.fulfill({ json: { succeeded: true, data: { terms: { version: state.version, title: 'Terms of service', content: 'Server policy content', effectiveFrom: '2026-11-01T00:00:00Z' }, rules: { depositWindowMinutes: 45 }, accepted: state.accepted, acceptedAt: state.accepted ? '2026-11-07T14:14:00Z' : null, requiresAcceptance: !state.accepted, acceptedVersion: state.accepted ? state.version : null } } })
+      return route.fulfill({ json: { succeeded: true, data: { terms: { version: state.version, title: 'Terms of service', content: 'Server policy content', ...(useBaseline ? baseline : {}), effectiveFrom: '2026-11-01T00:00:00Z' }, rules: { depositWindowMinutes: 45 }, accepted: state.accepted, acceptedAt: state.accepted ? '2026-11-07T14:14:00Z' : null, requiresAcceptance: !state.accepted, acceptedVersion: state.accepted ? state.version : null } } })
     }
     if (path === '/notification/filter') {
       return route.fulfill({ json: { succeeded: true, data: { items: [], total: 0, page: 1, take: 12, unreadTotal: 0, counts: [] } } })
@@ -95,6 +98,22 @@ test('server acceptance survives reload; required terms cannot be dismissed and 
   await expect(dialog.getByRole('checkbox')).not.toBeChecked()
   await expect(dialog.getByRole('button', { name: 'I agree to the terms' })).toBeDisabled()
 })
+test('English baseline terms translate title and all sections while preserving consent on mobile dark', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  const state = await setup(page, true, false, true)
+  const dialog = page.getByRole('dialog', { name: 'WashGo terms of service', exact: true })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: /Booking and drop-off/ })).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: /Personal data/ })).toBeAttached()
+  await expect(dialog).not.toContainText('Đặt đơn và gửi đồ')
+  await expect(dialog).toContainText('Deposit window: 45 minutes.')
+  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  await dialog.getByRole('checkbox').check()
+  await dialog.getByRole('button', { name: 'I agree to the terms' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(state.writes).toEqual([{ version: 'v1' }])
+})
+
 test('mobile dark terms show server policy without horizontal overflow', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await setup(page, true)

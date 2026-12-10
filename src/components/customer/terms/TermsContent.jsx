@@ -1,5 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next'
 import { formatCurrency } from '~/utils/format/formats'
+import { localizedTerms } from './localizedTerms'
 
 const GROUPS = [
   { key: 'booking', match: /đặt|gửi|booking|deposit/i, rules: ['depositWindowMinutes'] },
@@ -44,9 +45,9 @@ function Rules({ group, rules }) {
 }
 
 export default function TermsContent({ policy }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const used = new Set()
-  const sections = policy.terms.content.trim().split(/\n(?=\s*\d+[.)]\s)/).filter(Boolean).map((text) => {
+  const sections = localizedTerms(policy.terms, i18n).content.trim().split(/\n(?=\s*\d+[.)]\s)/).filter(Boolean).map((text) => {
     const section = text.match(/^\s*(\d+)[.)]\s*([^:\n]+):\s*([\s\S]*)$/)
     if (!section) {
       return { body: text }

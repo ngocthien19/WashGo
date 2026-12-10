@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '~/compone
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import TermsContent from './TermsContent'
+import { localizedTerms } from './localizedTerms'
 import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 import FormError from '~/components/ui/FormError'
 import useCatalogResource from '~/hooks/useCatalogResource'
@@ -15,7 +16,7 @@ import { getApiError } from '~/utils/http/apiError'
 
 export default function ServiceTerms({ children, guest = false }) {
   const showInlineProgress = useInlineProgress()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const load = useCallback((signal) => guest ? customerPolicyApi.getPublic(signal) : customerPolicyApi.get(signal), [guest])
   const resource = useCatalogResource(load)
   const policy = resource.data
@@ -81,7 +82,7 @@ export default function ServiceTerms({ children, guest = false }) {
           >
             <DialogTitle className="flex items-center gap-3 text-xl font-bold">
               <ScrollText className="text-primary" />
-              {policy?.terms.title || t('customer.serviceTerms.title')}
+              {policy ? localizedTerms(policy.terms, i18n).title : t('customer.serviceTerms.title')}
             </DialogTitle>
             <DialogDescription className="mt-2 text-sm text-muted-foreground">
               {t('customer.sync.policyDescription')}
