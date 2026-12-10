@@ -64,6 +64,7 @@ export default function CreateOrderPage() {
       window.scrollTo({ top: 0, left: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
     }
     if (order) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
       document.getElementById('order-success-title')?.focus({ preventScroll: true })
     }
   }, [step, order])
