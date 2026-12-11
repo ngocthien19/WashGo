@@ -11,7 +11,8 @@ import IncidentStatusBadge from '~/pages/customer/Complaints/components/Incident
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { adminComplaintApi } from '~/apis/admin/adminComplaintApi'
 import { isId } from '~/pages/admin/Merchants/merchantModel'
-import { ADMIN_ROUTES, INCIDENT_STATUSES, COMPENSATION_STATUSES } from '~/utils/config/constants'
+import { ADMIN_ROUTES, INCIDENT_STATUSES } from '~/utils/config/constants'
+import CompensationStatusBadge from '~/pages/customer/Complaints/components/CompensationStatusBadge'
 import { formatCurrency, formatDateTime } from '~/utils/format/formats'
 import { canAct, severityClass } from './complaintModel'
 import ComplaintActionDialog from './components/ComplaintActionDialog'
@@ -220,9 +221,7 @@ export default function ComplaintDetailPage() {
                 <h2 className="-mx-5 -mt-5 rounded-t-2xl border-b border-primary/10 bg-primary/5 px-5 py-4 text-lg font-semibold">
                   {t('customer.incidents.compensation')}
                 </h2>
-                <p className={`rounded-full px-3 py-2 text-sm font-medium ${value.compensationStatus === COMPENSATION_STATUSES.PENDING ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300' : value.compensationStatus === COMPENSATION_STATUSES.PAID ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300' : 'bg-muted text-muted-foreground'}`}>
-                  {t(`customer.incidents.compensationStatus.${value.compensationStatus}`)}
-                </p>
+                <CompensationStatusBadge status={value.compensationStatus} />
                 <p className="text-3xl font-bold text-primary">
                   {formatCurrency(value.compensationAmount)}
                 </p>
