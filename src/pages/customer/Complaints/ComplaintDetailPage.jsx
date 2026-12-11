@@ -11,7 +11,8 @@ import CustomerImageGallery from '~/components/customer/CustomerImageGallery'
 import { Button } from '~/components/ui/button'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import { customerIncidentApi } from '~/apis/customer/customerIncidentApi'
-import { CUSTOMER_ROUTES, TEXT_LINK_STYLES, COMPENSATION_STATUSES, INCIDENT_STATUSES } from '~/utils/config/constants'
+import { CUSTOMER_ROUTES, TEXT_LINK_STYLES, INCIDENT_STATUSES } from '~/utils/config/constants'
+import CompensationStatusBadge from './components/CompensationStatusBadge'
 import { formatCurrency, formatDateTime } from '~/utils/format/formats'
 import IncidentStatusBadge from './components/IncidentStatusBadge'
 
@@ -152,9 +153,7 @@ export default function ComplaintDetailPage() {
                     {t('customer.incidents.compensation')}
                   </h2>
                   <div className="space-y-4 p-5 text-sm">
-                    <p className="text-muted-foreground">
-                      {t(`customer.incidents.compensationStatus.${incident.compensationStatus ?? COMPENSATION_STATUSES.NONE}`, { defaultValue: t('customer.orders.unknown') })}
-                    </p>
+                    <CompensationStatusBadge status={incident.compensationStatus ?? undefined} />
                     {incident.compensationAmount > 0 && (
                       <div className="space-y-3">
                         <p className="text-3xl font-bold text-emerald-700 dark:text-emerald-300">
