@@ -107,3 +107,63 @@ it('reopens an uncertain operation with its original submitted values and checks
   await waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
   expect(api.confirmActuals).not.toHaveBeenCalled()
 })
+
+it.each([400, 409, 500, 408])('handles actuals confirmation failure %s without creating a second operation', async status => {
+  const saved = vi.fn()
+  api.confirmActuals.mockRejectedValue({ response: { status, data: { message: 'common.somethingWentWrongPleaseTryAgain' } } })
+  render(<OrderActualsDialog
+    order={order}
+    onClose={vi.fn()}
+    onSaved={saved}
+  />)
+  fill(); fireEvent.click(screen.getByRole('button', { name: 'Preview price' })); await screen.findByRole('checkbox'); fireEvent.click(screen.getByRole('checkbox'))
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm quantities and price' })); await screen.findAllByRole('alert')
+  expect(saved).not.toHaveBeenCalled(); expect(api.confirmActuals).toHaveBeenCalledOnce()
+  if (status === 500 || status === 408) {
+    expect(screen.getByRole('button', { name: 'Check operation result' })).toBeEnabled()
+  }
+  if (status === 409) {
+    expect(screen.getByRole('button', { name: 'Review updated order' })).toBeEnabled()
+  }
+})
+it.each(['staleDetail', 'revokedCapability', 'staleQuote', 'previewFailure'])('blocks actuals confirmation when %s invalidates the preview', async condition => {
+  if (condition === 'staleDetail') {
+    api.detail.mockResolvedValue({ ...order, revision: 8 })
+  }
+  if (condition === 'revokedCapability') {
+    api.detail.mockResolvedValue({ ...order, allowedActions: { canConfirmActuals: false } })
+  }
+  if (condition === 'staleQuote') {
+    api.previewActuals.mockResolvedValue({ ...quote, revision: 8 })
+  }
+  if (condition === 'previewFailure') {
+    api.previewActuals.mockRejectedValue({ response: { status: 400, data: { meta: { code: 'InvalidActualQuantity', orderItemId: 'item' } } } })
+  }
+  render(<OrderActualsDialog
+    order={order}
+    onClose={vi.fn()}
+    onSaved={vi.fn()}
+  />); fill(); fireEvent.click(screen.getByRole('button', { name: 'Preview price' })); await screen.findAllByRole('alert')
+  expect(api.confirmActuals).not.toHaveBeenCalled(); expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+})
+it.each([false, true])('recovers a remembered operation safely, lookupFailed=%s', async lookupFailed => {
+  const saved = vi.fn(); const remembered = { body: { actualWeightKg: 5.25, items: [{ orderItemId: 'item', actualQuantity: 3 }, { orderItemId: 'pair', actualQuantity: 1 }], note: 'Original reason', expectedFinalAmount: 160000 }, guard: { operationId: 'same-operation', expectedRevision: 7, expectedStatus: 3 } }
+  vi.spyOn(api, 'pendingActuals').mockReturnValue(remembered)
+  const resolve = vi.spyOn(api, 'resolveActuals')
+  if (lookupFailed) {
+    resolve.mockRejectedValue(new Error('offline'))
+  } else {
+    resolve.mockResolvedValue(null)
+  }
+  render(<OrderActualsDialog
+    order={order}
+    onClose={vi.fn()}
+    onSaved={saved}
+  />); fireEvent.click(screen.getByRole('button', { name: 'Check operation result' })); await screen.findAllByRole('alert')
+  expect(api.confirmActuals).not.toHaveBeenCalled()
+  if (lookupFailed) {
+    expect(screen.queryByRole('button', { name: i18n.t('merchant.orderSync.retrySame') })).not.toBeInTheDocument()
+  } else {
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('merchant.orderSync.retrySame') })); await waitFor(() => expect(saved).toHaveBeenCalledOnce()); expect(api.confirmActuals).toHaveBeenCalledWith(order.id, remembered.body, remembered.guard)
+  }
+})
