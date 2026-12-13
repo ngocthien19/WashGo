@@ -165,9 +165,14 @@ Khi triển khai static hosting:
 | `npm test` | Chạy unit/integration test. |
 | `npm run test:watch` | Chạy Vitest ở chế độ theo dõi thay đổi. |
 | `npm run test:ci` | Chạy unit/integration test và xuất JUnit. |
+| `npm run test:coverage` | Đo V8 coverage trên toàn bộ mã JS/JSX trong `src`; yêu cầu line ≥ 70%, branch ≥ 60%. |
 | `npm run test:e2e` | Chạy browser test với API giả lập. |
 | `npm run test:e2e:ci` | Chạy Playwright với 2 workers. |
 | `npm run build` | Kiểm tra khả năng biên dịch production. |
+
+Coverage W-05 được cấu hình tại `vitest.config.js`, dùng `@vitest/coverage-v8` cùng phiên bản Vitest. Phạm vi gồm toàn bộ `src/**/*.{js,jsx}`, kể cả file chưa được test import; chỉ loại trừ file `*.test.js`, `*.test.jsx` và thư mục hỗ trợ kiểm thử `src/test/`. Tài nguyên tĩnh không thuộc mẫu JS/JSX; thư viện ngoài `src` không được tính. Không loại trừ trang giao diện hay nhánh lỗi để nâng tỷ lệ.
+
+Lệnh coverage xuất báo cáo HTML tại `coverage/index.html`, số liệu tại `coverage/coverage-summary.json`, dữ liệu chi tiết tại `coverage/coverage-final.json` và LCOV tại `coverage/lcov.info`. Lệnh trả mã lỗi khi chưa đạt một trong hai ngưỡng, kể cả khi các test đều đạt. Khi ghi báo cáo đồ án, dùng số đo toàn bộ suite, kèm commit, thời điểm và cấu hình; không dùng kết quả chạy riêng một nhóm test làm số liệu toàn dự án.
 
 Playwright tự khởi động Vite tại port **5180**, mode `e2e`. Trên Windows, mặc định dùng Microsoft Edge đã cài; trên nền tảng khác dùng Chromium của Playwright:
 

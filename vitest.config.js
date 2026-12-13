@@ -9,6 +9,14 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{js,jsx}'],
     setupFiles: ['./src/test/setup.js'],
-    restoreMocks: true
+    restoreMocks: true,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{js,jsx}'],
+      exclude: ['src/**/*.test.{js,jsx}', 'src/test/**'],
+      reporter: ['text-summary', 'html', 'json', 'json-summary', 'lcov'],
+      reportsDirectory: 'coverage',
+      thresholds: { lines: 70, branches: 60 }
+    }
   }
 })
