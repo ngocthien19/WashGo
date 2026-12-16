@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { History } from 'lucide-react'
 import useCatalogResource from '~/hooks/useCatalogResource'
+import UserAvatar from '~/components/UserAvatar/UserAvatar'
 import { adminPromotionApi } from '~/apis/admin/adminPromotionApi'
 import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 import TablePagination from '~/components/Pagination/TablePagination'
@@ -71,9 +72,16 @@ export default function PromotionUsages({ id }) {
                   >
                     {row.orderCode || t('customer.incidents.relatedOrder')}
                   </Link>
-                  <p className="mt-1">
-                    {row.customerName || '—'}
-                  </p>
+                  <div className="mt-2 flex items-center gap-3">
+                    <UserAvatar
+                      avatar={row.customerAvatarUrl}
+                      fullName={row.customerName}
+                      className="size-9"
+                    />
+                    <p>
+                      {row.customerName || '—'}
+                    </p>
+                  </div>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {formatDateTime(row.usedAt)}
                   </p>

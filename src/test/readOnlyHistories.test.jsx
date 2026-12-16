@@ -151,3 +151,14 @@ it('loads resolved payment reconciliations only after the reviewer opts in', asy
   fireEvent.click(screen.getByRole('checkbox'))
   await waitFor(() => expect(adminPaymentApi.reconciliations).toHaveBeenCalledWith(1, true, expect.any(AbortSignal)))
 })
+it('promotion history shows the customer avatar next to the customer name', async () => {
+  adminPromotionApi.usages.mockResolvedValue({
+    ...page,
+    list: [{ ...row, customerAvatarUrl: 'https://img.test/customer.png' }]
+  })
+  const view = render(<MemoryRouter>
+    <PromotionUsages id="promotion80" />
+  </MemoryRouter>)
+  await screen.findByText('Test Customer')
+  expect(view.container.querySelector('img[src="https://img.test/customer.png"]')).not.toBeNull()
+})
