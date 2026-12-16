@@ -1,4 +1,4 @@
-﻿import { act, render, screen } from '@testing-library/react'
+﻿import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import i18n from '~/i18n'
@@ -40,7 +40,8 @@ it.each(['Succeeded', 'Failed', 'Cancelled'])('displays only the verified %s out
   } else {
     expect(screen.getByRole('button', { name: i18n.t('paymentResult.continue') })).toHaveAttribute('href', `/orders/${orderId}`)
   }
-  expect(document.title).toContain(i18n.t(`paymentResult.status.${status}`))
+  // The title is set in an effect after the heading renders; wait for it instead of racing it on slow CI runners.
+  await waitFor(() => expect(document.title).toContain(i18n.t(`paymentResult.status.${status}`)))
 })
 it('hides retry and order links when the server does not grant those capabilities', async () => {
   api.getResult.mockResolvedValue(result('Failed', { capabilities: {} })); mount(); await screen.findByRole('heading'); expect(screen.queryByRole('button', { name: i18n.t('paymentResult.order'), exact: true })).not.toBeInTheDocument(); expect(screen.queryByRole('button', { name: i18n.t('paymentResult.continue') })).not.toBeInTheDocument()

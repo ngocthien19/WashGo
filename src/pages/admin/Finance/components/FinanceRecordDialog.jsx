@@ -18,8 +18,9 @@ import { notify } from '~/utils/notifications/notifications'
 import { getApiError } from '~/utils/http/apiError'
 import { actionSchema, actionAllowed, settlementSnapshot, refundSnapshot, unknownWrite, statusClass } from '../financeModel'
 import FinanceBreakdown from './FinanceBreakdown'
+import UserAvatar from '~/components/UserAvatar/UserAvatar'
 
-export default function FinanceRecordDialog({ kind, value: original, period, onClose, onSaved }) {
+export default function FinanceRecordDialog({ kind, value: original, period, merchantImageUrls, onClose, onSaved }) {
   const { t } = useTranslation()
   const commission = kind === 'commissionDetail', refund = ['refundDetail', 'approve', 'reject', 'confirmRefund'].includes(kind), detail = kind.endsWith('Detail')
   const load = useCallback(signal => commission ? adminFinanceApi.commissions({ ...period, merchantId: original.merchantId, page: 1, take: 1 }, signal).then(result => {
@@ -86,9 +87,16 @@ export default function FinanceRecordDialog({ kind, value: original, period, onC
               {t(`admin.finance.refundStatuses.${value.status}`)}
             </span>
           </div>
-          <p className="font-semibold">
-            {value.customerName || original.customerName || '—'}
-          </p>
+          <div className="flex items-center gap-3">
+            <UserAvatar
+              avatar={value.customerAvatarUrl ?? original.customerAvatarUrl}
+              fullName={value.customerName || original.customerName}
+              className="size-11"
+            />
+            <p className="font-semibold">
+              {value.customerName || original.customerName || '—'}
+            </p>
+          </div>
           <p className="text-2xl font-bold text-primary">
             {formatCurrency(value.amount)}
           </p>
@@ -152,6 +160,7 @@ export default function FinanceRecordDialog({ kind, value: original, period, onC
           <FinanceBreakdown
             value={value}
             settlement={!commission}
+            imageUrls={original.imageUrls ?? merchantImageUrls}
           />
           {kind === 'pay' && (
             <p className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm leading-relaxed text-amber-800 dark:text-amber-200">
