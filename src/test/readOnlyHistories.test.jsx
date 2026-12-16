@@ -59,6 +59,7 @@ const row = {
   discountAmount: 10000,
   isReverted: false,
   customerName: 'Test Customer',
+  customerAvatarUrl: 'https://example.test/customer-avatar.png',
   commissionRate: 20
 }
 const page = {
@@ -103,6 +104,13 @@ it.each(cases)('%s history displays authoritative records and loads another page
     <Component {...props} />
   </MemoryRouter>)
   await screen.findByText(kind === 'payment' ? 'TX80' : 'WGHISTORY80')
+  if (kind === 'promotion') {
+    const avatar = screen.getByAltText('')
+    expect(avatar).toHaveAttribute('src', row.customerAvatarUrl)
+    fireEvent.error(avatar)
+    expect(screen.getByText('TC')).toBeVisible()
+    expect(screen.getByText(row.customerName)).toBeVisible()
+  }
   fireEvent.click(screen.getByRole('button', {
     name: i18n.t('common.page', {
       item: 2
