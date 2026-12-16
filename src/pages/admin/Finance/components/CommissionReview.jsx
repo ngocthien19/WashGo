@@ -6,10 +6,11 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useForm, Controller } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
-import { ClipboardCheck } from 'lucide-react'
+import { ClipboardCheck, Store } from 'lucide-react'
 import useCatalogResource from '~/hooks/useCatalogResource'
 import ResourceFeedback from '~/components/ResourceFeedback/ResourceFeedback'
 import FinanceTable from './FinanceTable'
+import ResourceThumbnail from '~/components/ResourceThumbnail/ResourceThumbnail'
 import ActionConfirmationDialog from '~/components/ActionConfirmationDialog'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
@@ -160,7 +161,7 @@ function ReconcileDialog({ row, onClose, onSaved }) {
   )
 }
 
-export default function CommissionReview({ merchantId }) {
+export default function CommissionReview({ merchantId, merchants }) {
   const { t } = useTranslation()
   const [page, setPage] = useState(1), [selected, setSelected] = useState(null), [revision, setRevision] = useState(0)
   const resource = useCatalogResource(useCallback(signal => adminFinanceApi.commissionReview({ page, take: 12, merchantId: merchantId || undefined }, signal), [page, merchantId]), revision)
@@ -184,7 +185,19 @@ export default function CommissionReview({ merchantId }) {
                 {row.orderCode}
               </Link>
             ) },
-            { key: 'merchant', label: 'admin.reviews.merchantName', render: row => row.merchantName || '—' },
+            { key: 'merchant', label: 'admin.reviews.merchantName', render: row => (
+              <div className="flex items-center gap-3">
+                <ResourceThumbnail
+                  name={row.merchantName}
+                  urls={merchants?.find(item => item.id === row.merchantId)?.imageUrls}
+                  icon={Store}
+                  className="size-10 rounded-lg"
+                />
+                <span>
+                  {row.merchantName || '—'}
+                </span>
+              </div>
+            ) },
             { key: 'rate', label: 'admin.reconcile.rate', render: row => row.appliedRate === null ? '—' : `${row.appliedRate}%` },
             { key: 'reason', label: 'admin.reviews.status', render: row => t(`admin.reconcile.${row.reason}`) },
             { key: 'collected', label: 'merchant.orderFinance.collectedLaundryAmount', render: row => formatCurrency(row.collectedLaundryAmount) },

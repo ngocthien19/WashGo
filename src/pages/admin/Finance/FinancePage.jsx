@@ -211,6 +211,7 @@ export default function FinancePage() {
           <CommissionReview
             key={query.merchantId}
             merchantId={query.merchantId}
+            merchants={merchants.data}
           />
         ) : resource.loading || resource.error || !resource.data ? (
           <ResourceFeedback
@@ -472,6 +473,7 @@ export default function FinancePage() {
           key={`${modal.kind}:${modal.value.id || modal.value.merchantId}`}
           {...modal}
           period={periodFilter(query)}
+          merchantImageUrls={rowMerchant(modal.value)?.imageUrls}
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null); resource.retry()

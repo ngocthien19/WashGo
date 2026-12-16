@@ -1,9 +1,10 @@
 import FeeIncomeSummary from '~/components/finance/FeeIncomeSummary'
+import ResourceThumbnail from '~/components/ResourceThumbnail/ResourceThumbnail'
 import PointsFundingSummary from '~/components/finance/PointsFundingSummary'
 import { Store, ReceiptText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { formatCurrency, formatNumber } from '~/utils/format/formats'
-export default function FinanceBreakdown({ value, settlement = false }) {
+export default function FinanceBreakdown({ value, settlement = false, imageUrls }) {
   const { t } = useTranslation()
   return (
     <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
@@ -13,9 +14,12 @@ export default function FinanceBreakdown({ value, settlement = false }) {
           {t('admin.finance.breakdown')}
         </h2>
         <div className="flex min-w-0 items-center gap-3 rounded-xl border border-primary/15 bg-card p-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-            <Store className="size-5" />
-          </span>
+          <ResourceThumbnail
+            name={value.merchantName}
+            urls={value.imageUrls ?? imageUrls}
+            icon={Store}
+            className="size-12 rounded-lg"
+          />
           <div className="min-w-0">
             <p className="text-sm text-muted-foreground">
               {t('admin.complaints.merchant')}
