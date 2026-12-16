@@ -6,7 +6,7 @@ import { configureStore } from '@reduxjs/toolkit'
 import i18n from '~/i18n'
 import { noPointsOverviewFixture } from '~/test/fixtures/paymentOverview'
 import { orderPaymentOverviewApi } from '~/apis/orders/orderPaymentOverviewApi'
-vi.mock('~/apis/orders/orderPaymentOverviewApi', () => ({ orderPaymentOverviewApi: { get: vi.fn() } }))
+vi.mock('~/apis/orders/orderPaymentOverviewApi', async original => ({ ...await original(), orderPaymentOverviewApi: { get: vi.fn() } }))
 import authorizedAxios from '~/utils/http/authorizedAxios'
 const originalAdapter = authorizedAxios.defaults.adapter
 afterEach(() => {
