@@ -11,6 +11,7 @@ import DateRangeFilter from '~/components/DateRangeFilter/DateRangeFilter'
 import { SelectField } from '~/components/ui/select'
 import { dateRangeFilter } from '~/utils/format/dateRange'
 import { formatCurrency, formatDateTime } from '~/utils/format/formats'
+import UserAvatar from '~/components/UserAvatar/UserAvatar'
 
 export default function PromotionUsages({ id }) {
   const { t } = useTranslation(), [page, setPage] = useState(1), [reverted, setReverted] = useState(''), [range, setRange] = useState({ from: '', to: '' })
@@ -71,7 +72,11 @@ export default function PromotionUsages({ id }) {
                   >
                     {row.orderCode || t('customer.incidents.relatedOrder')}
                   </Link>
-                  <p className="mt-1">
+                  <p className="mt-1 flex items-center gap-2">
+                    <UserAvatar
+                      avatar={row.customerAvatarUrl}
+                      fullName={row.customerName}
+                    />
                     {row.customerName || '—'}
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
