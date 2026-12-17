@@ -96,8 +96,11 @@ Tham khảo đầy đủ trong [.env.example](.env.example).
 | `API_PROXY_TARGET` | `http://localhost:5000` | Backend đích của Vite khi chạy local. |
 | `VITE_GOOGLE_CLIENT_ID` | Rỗng | Public Web OAuth client ID để đăng nhập Google; phải khớp cấu hình backend. |
 | `VITE_REVERSE_GEOCODING_URL` | `https://photon.komoot.io/reverse` | Endpoint tương thích Photon để tra cứu địa chỉ từ tọa độ. |
+| `VITE_GEOAPIFY_API_KEY` | Trống | Khi có key, dùng Geoapify thay Photon; key trình duyệt công khai, giới hạn origin/referrer trong Geoapify. |
 | `FE_PORT` | `5173` | Cổng frontend trên máy host khi chạy Docker Compose. |
 | `BACKEND_URL` | `http://host.docker.internal:5000` | Backend đích của Nginx trong container. |
+
+Địa chỉ bản đồ: thêm `VITE_GEOAPIFY_API_KEY` vào `.env.local` để chạy local (khởi động lại Vite), và vào Vercel → Settings → Environment Variables → Config → Production/Preview rồi Redeploy. Không đưa key vào Git. Giới hạn key cho `http://localhost:5173` và domain FE đang dùng theo hướng dẫn Geoapify. `VITE_REVERSE_GEOCODING_URL` chỉ áp dụng khi không có key Geoapify; không đặt URL Geoapify vào biến Photon này. Leaflet và tile bản đồ vẫn giữ nguyên. Docker truyền key qua build argument cùng tên; thay key phải build lại.
 
 Các biến `VITE_*` được đưa vào mã frontend tại **thời điểm build** và có thể được đọc từ trình duyệt. Không đặt client secret, khóa cổng thanh toán hoặc bí mật backend vào các biến này.
 

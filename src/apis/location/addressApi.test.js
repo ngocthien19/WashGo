@@ -13,11 +13,15 @@ const reverse = async (point = position, signal) => {
   const result = api.reverse(point, signal).then(value => ({ value }), error => ({ error })); await vi.runAllTimersAsync(); return result
 }
 beforeEach(async () => {
+  vi.stubEnv('VITE_GEOAPIFY_API_KEY', '')
   vi.resetModules(); vi.clearAllMocks(); vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-12T00:00:00Z'))
   mocks.create.mockReturnValue({ get: mocks.get }); mocks.get.mockResolvedValue(response()); mocks.province.mockResolvedValue('Ho Chi Minh City')
   api = (await import('./addressApi')).addressApi
 })
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllEnvs()
+})
 it('uses an external client without credentials and resolves the current province boundary', async () => {
   const { value } = await reverse(); expect(value).toEqual({ address: '12 Test Street, Test Ward', district: '', city: 'Ho Chi Minh City', boundaryStatus: 'matched' })
   expect(mocks.create).toHaveBeenCalledWith({ timeout: ADDRESS_MAP.REQUEST_TIMEOUT_MS, withCredentials: false })
@@ -59,4 +63,38 @@ it('propagates boundary cancellation instead of treating it as a recoverable loo
   const controller = new AbortController(); mocks.province.mockImplementation(async () => {
     controller.abort(); throw new Error('cancelled')
   }); expect((await reverse(position, controller.signal)).error.message).toBe('cancelled')
+})
+
+it('uses Geoapify with its browser key and maps its address fields to the shared form', async () => {
+  vi.stubEnv('VITE_GEOAPIFY_API_KEY', ' fixture-browser-key ')
+  vi.resetModules()
+  api = (await import('./addressApi')).addressApi
+  mocks.get.mockResolvedValue(response({
+    countrycode: undefined, country_code: 'vn', result_type: 'building',
+    suburb: 'Current Ward', county: 'Legacy County', district: 'Legacy District'
+  }))
+  expect((await reverse()).value).toEqual({ address: '12 Test Street, Current Ward', district: '', city: 'Ho Chi Minh City', boundaryStatus: 'matched' })
+  expect(mocks.get).toHaveBeenCalledWith('https://api.geoapify.com/v1/geocode/reverse', {
+    signal: undefined,
+    params: { lat: '10.77612', lon: '106.70123', lang: 'vi', limit: 1, format: 'geojson', apiKey: 'fixture-browser-key' }
+  })
+})
+
+it('uses the Geoapify address line for an amenity without a street', async () => {
+  vi.stubEnv('VITE_GEOAPIFY_API_KEY', 'fixture-browser-key')
+  vi.resetModules()
+  api = (await import('./addressApi')).addressApi
+  mocks.get.mockResolvedValue(response({ street: undefined, housenumber: undefined, result_type: 'amenity', address_line1: 'Test Building', country_code: 'vn' }))
+  expect((await reverse()).value.address).toBe('Test Building')
+})
+
+it('does not retry with Photon or cache a rejected Geoapify request', async () => {
+  vi.stubEnv('VITE_GEOAPIFY_API_KEY', 'fixture-browser-key')
+  vi.resetModules()
+  api = (await import('./addressApi')).addressApi
+  mocks.get.mockRejectedValueOnce(new Error('quota exceeded')).mockResolvedValue(response({ country_code: 'us' }))
+  expect((await reverse()).error.message).toBe('quota exceeded')
+  expect(mocks.get).toHaveBeenCalledOnce()
+  expect((await reverse()).value.address).toBe('12 Test Street')
+  expect(mocks.get).toHaveBeenCalledTimes(2)
 })

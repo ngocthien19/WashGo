@@ -7,6 +7,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+        VITE_GEOAPIFY_API_KEY: ${VITE_GEOAPIFY_API_KEY:-}
         VITE_REVERSE_GEOCODING_URL: ${VITE_REVERSE_GEOCODING_URL:-https://photon.komoot.io/reverse}
     ports:
       - "${FE_PORT:-5173}:80"

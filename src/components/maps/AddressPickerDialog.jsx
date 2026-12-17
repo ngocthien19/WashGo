@@ -173,13 +173,26 @@ export default function AddressPickerDialog({ initialCenter, onApply, onClose })
             {t('customer.addressMap.geocodingBy')}
             {' '}
             <a
-              href="https://photon.komoot.io"
+              href={ADDRESS_MAP.GEOAPIFY_API_KEY ? 'https://www.geoapify.com/' : 'https://photon.komoot.io'}
               target="_blank"
               rel="noopener noreferrer"
               className={TEXT_LINK_STYLES}
             >
-              Photon / OpenStreetMap
+              {ADDRESS_MAP.GEOAPIFY_API_KEY ? 'Powered by Geoapify' : 'Photon / OpenStreetMap'}
             </a>
+            {ADDRESS_MAP.GEOAPIFY_API_KEY && (
+              <>
+                {' / '}
+                <a
+                  href="https://www.openstreetmap.org/copyright"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={TEXT_LINK_STYLES}
+                >
+                  OpenStreetMap
+                </a>
+              </>
+            )}
             {' · '}
             <a
               href={`${import.meta.env.BASE_URL}data/customer/provinces/SOURCE.md`}
