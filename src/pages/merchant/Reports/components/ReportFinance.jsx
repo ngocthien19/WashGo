@@ -10,15 +10,10 @@ export default function ReportFinance({ data }) {
   const missing = !coverage.currentComplete
   return (
     <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-      <h2 className="-mx-5 -mt-5 flex items-center gap-2 rounded-t-2xl border-b border-violet-500/15 bg-violet-500/5 p-5 text-lg font-bold [&>svg]:text-violet-600 dark:[&>svg]:text-violet-300">
+      <h2 className="-mx-5 -mt-5 mb-5 flex items-center gap-2 rounded-t-2xl border-b border-violet-500/15 bg-violet-500/5 p-5 text-lg font-bold [&>svg]:text-violet-600 dark:[&>svg]:text-violet-300">
         <Wallet size={21} />
         {t('merchant.reportSync.finance')}
       </h2>
-      {data.fundingBasis && (
-        <p className="mt-4 rounded-xl bg-primary/5 p-4 text-sm leading-6 text-muted-foreground">
-          {t('loyalty.merchantFundingHint')}
-        </p>
-      )}
       {['current', 'previous'].filter(period => !coverage[`${period}Complete`]).map(period => (
         <p
           key={period}
@@ -71,9 +66,6 @@ export default function ReportFinance({ data }) {
           </p>
           <p className="break-words text-3xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
             {missing ? t('merchant.reportSync.reconcile') : formatCurrency(data.kpis.merchantPayout.current)}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {t('commissionLedger.reportBasis')}
           </p>
         </div>
       </div>
