@@ -199,6 +199,8 @@ export const IMAGE_UPLOAD = {
 export const PROFILE_LIMITS = { ADDRESS_MAX: 500, AREA_MAX: 100, PHONE_DISPLAY_MAX: 30 }
 
 export const ADDRESS_MAP = {
+  GEOAPIFY_API_KEY: import.meta.env.VITE_GEOAPIFY_API_KEY?.trim() || '',
+  GEOAPIFY_REVERSE_URL: 'https://api.geoapify.com/v1/geocode/reverse',
   REVERSE_URL: import.meta.env.VITE_REVERSE_GEOCODING_URL || 'https://photon.komoot.io/reverse',
   DEFAULT_CENTER: { latitude: 10.7769, longitude: 106.7009 },
   INITIAL_ZOOM: 13,

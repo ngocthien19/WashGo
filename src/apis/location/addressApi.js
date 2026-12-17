@@ -40,19 +40,31 @@ export const addressApi = {
       signal?.addEventListener('abort', cancel, { once: true })
     })
     lastRequestAt = Date.now()
-    const { data } = await geocoder.get(ADDRESS_MAP.REVERSE_URL, {
+    const useGeoapify = Boolean(ADDRESS_MAP.GEOAPIFY_API_KEY)
+    const params = useGeoapify
+      ? { lat, lon, lang: 'vi', limit: 1, format: 'geojson', apiKey: ADDRESS_MAP.GEOAPIFY_API_KEY }
+      : { lat, lon, lang: 'default', limit: 1, radius: ADDRESS_MAP.REVERSE_RADIUS_KM }
+    const { data } = await geocoder.get(useGeoapify ? ADDRESS_MAP.GEOAPIFY_REVERSE_URL : ADDRESS_MAP.REVERSE_URL, {
       signal,
-      params: { lat, lon, lang: 'default', limit: 1, radius: ADDRESS_MAP.REVERSE_RADIUS_KM }
+      params
     })
     const properties = data.features?.[0]?.properties
     if (!properties) {
       throw new Error('customer.addressMap.noResult')
     }
-    const result = formatMapAddress(properties)
+    // Geoapify uses different field names; never treat the legacy county as a ward.
+    const normalized = useGeoapify ? {
+      ...properties,
+      countrycode: properties.country_code,
+      type: properties.result_type,
+      district: properties.suburb || '',
+      name: properties.name || properties.address_line1
+    } : properties
+    const result = formatMapAddress(normalized)
     if (!result.address) {
       throw new Error('customer.addressMap.noResult')
     }
-    if (properties.countrycode?.toLowerCase() === 'vn') {
+    if (normalized.countrycode?.toLowerCase() === 'vn') {
       try {
         const province = await provinceApi.resolve(position, signal)
         if (province) {
