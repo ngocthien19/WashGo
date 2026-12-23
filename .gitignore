@@ -34,3 +34,7 @@ tests/ci/results/
 
 AGENTS.md
 docs
+
+# Staging E2E: saved login sessions and reports must never be committed
+tests/e2e-staging/.auth/
+playwright-report-staging
