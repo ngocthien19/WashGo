@@ -13,7 +13,9 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage --maxWorkers=2",
     "test:e2e": "playwright test",
-    "test:e2e:ci": "playwright test --workers=2"
+    "test:e2e:ci": "playwright test --workers=2",
+    "test:e2e:staging": "playwright test -c playwright.staging.config.js",
+    "test:e2e:staging:login": "node tests/e2e-staging/save-sessions.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
