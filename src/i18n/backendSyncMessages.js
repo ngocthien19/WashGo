@@ -15,6 +15,10 @@ export const vi = {
     paymentHint: 'Thanh toán một lần cho các khoản còn thiếu của đơn hàng.',
     existing: 'Tiếp tục phiên thanh toán hiện tại',
     pendingSession: 'Phiên thanh toán hiện tại',
+    checkingSession: 'Phiên thanh toán cũ đã hết hạn. Hệ thống đang kiểm tra giao dịch, thường mất khoảng 1 phút và lâu nhất khoảng 15 phút. Vui lòng không thanh toán lại bằng trang cũ.',
+    checkFailed: 'Chưa xác định được kết quả của phiên thanh toán cũ. Vui lòng kiểm tra lại sau ít phút.',
+    checkAgain: 'Kiểm tra lại',
+    sessionReleased: 'Phiên thanh toán cũ đã đóng. Bạn có thể chọn cách thanh toán và thanh toán lại.',
     unavailable: 'Chưa thể mở thanh toán lúc này. Vui lòng quay lại sau.',
     continue: 'Tiếp tục thanh toán', confirmAgain: 'Xác nhận lại và thanh toán', quoteChanged: 'Bảng kê đã thay đổi. Vui lòng kiểm tra số tiền mới và xác nhận lại.'
   },
@@ -70,6 +74,10 @@ export const en = {
     paymentHint: 'Pay all outstanding order charges in one payment.',
     existing: 'Continue the current payment',
     pendingSession: 'Current payment session',
+    checkingSession: 'The previous payment session has expired. We are checking it, which usually takes about 1 minute and at most about 15 minutes. Please do not pay again on the old page.',
+    checkFailed: 'The result of the previous payment session is not known yet. Please check again in a few minutes.',
+    checkAgain: 'Check again',
+    sessionReleased: 'The previous payment session is closed. You can choose a payment method and pay again.',
     unavailable: 'Payment cannot be opened right now. Please return later.',
     continue: 'Continue payment', confirmAgain: 'Confirm updated payment', quoteChanged: 'The charges have changed. Review the updated amount and confirm again.'
   },

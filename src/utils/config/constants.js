@@ -366,6 +366,12 @@ export const GOOGLE_SIGN_IN = {
 
 export const NEARBY_LOCKERS = { TAKE: 3, DEFAULT_RADIUS_KM: 3, RADII_KM: [3, 5, 10] }
 export const PAYMENT_RETURN_POLL = { INTERVAL_MS: 3000, MAX_READS: 12, MIN_DELAY_SECONDS: 2, MAX_DELAY_SECONDS: 120 }
+// The server releases an expired VNPay session at most 15 minutes after its deadline.
+export const EXPIRED_SESSION_CHECK = {
+  REASONS: ['PaymentExpiredRequiresVerification', 'PaymentVerificationRequired'],
+  ACTIVE_STATES: ['Queued', 'Verifying'],
+  MIN_DELAY_SECONDS: 3, MAX_DELAY_SECONDS: 15, MAX_READS: 80
+}
 
 export const CREDENTIAL_DELIVERY_STATUSES = { UNKNOWN: 0, SENT: 1, FAILED: 2 }
 export const MERCHANT_DOCUMENT_KINDS = { BUSINESS_LICENSE: 1, CONTRACT: 2, SLA: 3 }

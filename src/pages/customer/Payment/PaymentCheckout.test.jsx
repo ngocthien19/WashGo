@@ -7,7 +7,7 @@ import { formatCurrency } from '~/utils/format/formats'
 import PaymentCheckout from './PaymentCheckout'
 
 vi.mock('react-redux', () => ({ useSelector: selector => selector({ auth: { user: { id: 'points-test' } } }) }))
-vi.mock('~/apis/customer/customerPaymentApi', () => ({ customerPaymentApi: { getSummary: vi.fn(), checkout: vi.fn() } }))
+vi.mock('~/apis/customer/customerPaymentApi', () => ({ customerPaymentApi: { getSummary: vi.fn(), checkout: vi.fn(), verifySession: vi.fn() } }))
 
 const summary = points => ({
   orderId: 'order-1', outstanding: 185000, settled: false,
@@ -138,5 +138,89 @@ it.each([true, false])('shows existing session amounts when canContinue is %s', 
     expect(pay).toBeDisabled()
     await userEvent.setup().click(pay)
     expect(customerPaymentApi.checkout).not.toHaveBeenCalled()
+  }
+})
+
+const heldSummary = overrides => {
+  const value = summary(0)
+  value.quote = {
+    ...value.quote, canCreate: false, methods: value.quote.methods.map(row => ({ ...row, enabled: false })),
+    activeSession: { orderId: 'order-1', sessionId: 'session-1', purpose: 4, paymentMethod: 2, amount: 185000, pointsToRedeem: 0, canContinue: false, canVerify: true, requiresReconciliation: false, reasonCode: 'PaymentExpiredRequiresVerification', ...overrides }
+  }
+  return value
+}
+const checkingSummary = () => heldSummary({ canVerify: false, reasonCode: 'PaymentVerificationInProgress', verificationState: 'Verifying', retryAfterSeconds: 3 })
+const renderCheckout = (pending = new Set()) => render(<PaymentCheckout
+  order={{ id: 'order-1', orderCode: 'WG-1' }}
+  pendingRequests={{ current: pending }}
+/>)
+
+it('checks an expired session once and reopens payment when the server releases it', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const pending = new Set(['order-1'])
+    customerPaymentApi.verifySession.mockResolvedValue({ state: 'Queued' })
+    customerPaymentApi.getSummary.mockResolvedValueOnce(heldSummary()).mockResolvedValueOnce(checkingSummary()).mockResolvedValue(summary(0))
+    customerPaymentApi.checkout.mockReturnValue(new Promise(() => {}))
+    renderCheckout(pending)
+    expect(await screen.findByText(/previous payment session has expired/)).toBeVisible()
+    await waitFor(() => expect(customerPaymentApi.verifySession).toHaveBeenCalledExactlyOnceWith('order-1', 4, expect.any(String)))
+    expect(screen.getByRole('button', { name: /^Pay / })).toBeDisabled()
+    await waitFor(() => expect(customerPaymentApi.getSummary).toHaveBeenCalledTimes(2))
+    await act(async () => vi.advanceTimersByTimeAsync(3000))
+    expect(await screen.findByText(/previous payment session is closed/)).toBeVisible()
+    expect(pending.size).toBe(0)
+    expect(customerPaymentApi.verifySession).toHaveBeenCalledOnce()
+    expect(customerPaymentApi.checkout).not.toHaveBeenCalled()
+    const pay = screen.getByRole('button', { name: /^Pay / })
+    await waitFor(() => expect(pay).toBeEnabled())
+    await user.click(pay)
+    expect(customerPaymentApi.checkout).toHaveBeenCalledExactlyOnceWith('order-1', 2, 0, 'quote-0')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it.each([['rejected', () => Promise.reject(new Error('offline'))], ['unresolved', () => Promise.resolve({ state: 'NeedsReview' })]])('offers a manual check when the request is %s, without looping', async (_, answer) => {
+  const user = userEvent.setup()
+  customerPaymentApi.verifySession.mockImplementation(answer)
+  customerPaymentApi.getSummary.mockImplementation(async () => heldSummary({ verificationState: 'NeedsReview' }))
+  renderCheckout()
+  const again = await screen.findByRole('button', { name: 'Check again' })
+  expect(customerPaymentApi.verifySession).toHaveBeenCalledOnce()
+  expect(screen.getByRole('button', { name: /^Pay / })).toBeDisabled()
+  await user.click(again)
+  await waitFor(() => expect(customerPaymentApi.verifySession).toHaveBeenCalledTimes(2))
+  expect(customerPaymentApi.checkout).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['usable', { canContinue: true, reasonCode: 'PaymentSessionReady' }],
+  ['under reconciliation', { requiresReconciliation: true, canVerify: false, reasonCode: 'PaymentRequiresReview' }],
+  ['still being created', { canVerify: false, reasonCode: 'PaymentInitializing' }]
+])('does not check a session that is %s', async (_, overrides) => {
+  customerPaymentApi.getSummary.mockResolvedValue(heldSummary(overrides))
+  renderCheckout()
+  await screen.findByText('Total outstanding', { exact: true })
+  expect(customerPaymentApi.verifySession).not.toHaveBeenCalled()
+  expect(screen.queryByText(/previous payment session/)).not.toBeInTheDocument()
+})
+
+it('stops waiting when a running check ends without a result', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    customerPaymentApi.verifySession.mockResolvedValue({ state: 'Queued' })
+    customerPaymentApi.getSummary.mockResolvedValueOnce(heldSummary()).mockResolvedValueOnce(checkingSummary())
+      .mockResolvedValue(heldSummary({ reasonCode: 'PaymentVerificationRequired', verificationState: 'NeedsReview' }))
+    renderCheckout()
+    await waitFor(() => expect(customerPaymentApi.getSummary).toHaveBeenCalledTimes(2))
+    expect(screen.queryByRole('button', { name: 'Check again' })).not.toBeInTheDocument()
+    await act(async () => vi.advanceTimersByTimeAsync(3000))
+    expect(await screen.findByRole('button', { name: 'Check again' })).toBeVisible()
+    expect(screen.queryByText(/previous payment session has expired/)).not.toBeInTheDocument()
+    expect(customerPaymentApi.verifySession).toHaveBeenCalledOnce()
+  } finally {
+    vi.useRealTimers()
   }
 })
