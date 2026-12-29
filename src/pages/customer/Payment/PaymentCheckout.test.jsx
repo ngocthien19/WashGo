@@ -4,9 +4,11 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import i18n from '~/i18n'
 import { customerPaymentApi } from '~/apis/customer/customerPaymentApi'
 import { formatCurrency } from '~/utils/format/formats'
+import { useOrderChangedSinceOpen } from '~/hooks/useOrderRealtime'
 import PaymentCheckout from './PaymentCheckout'
 
 vi.mock('react-redux', () => ({ useSelector: selector => selector({ auth: { user: { id: 'points-test' } } }) }))
+vi.mock('~/hooks/useOrderRealtime', () => ({ useOrderChangedSinceOpen: vi.fn() }))
 vi.mock('~/apis/customer/customerPaymentApi', () => ({ customerPaymentApi: { getSummary: vi.fn(), checkout: vi.fn(), verifySession: vi.fn() } }))
 
 const summary = points => ({
@@ -17,6 +19,7 @@ const summary = points => ({
 
 beforeEach(async () => {
   vi.clearAllMocks()
+  useOrderChangedSinceOpen.mockReturnValue(false)
   await i18n.changeLanguage('en')
 })
 
@@ -223,4 +226,41 @@ it('stops waiting when a running check ends without a result', async () => {
   } finally {
     vi.useRealTimers()
   }
+})
+
+it('reloads the order once after its own session check instead of asking for a review', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const refresh = vi.fn()
+    useOrderChangedSinceOpen.mockReturnValue(true)
+    customerPaymentApi.verifySession.mockResolvedValue({ state: 'Queued' })
+    customerPaymentApi.getSummary.mockResolvedValueOnce(heldSummary()).mockResolvedValueOnce(checkingSummary()).mockResolvedValue(summary(0))
+    render(<PaymentCheckout
+      order={{ id: 'order-1', orderCode: 'WG-1' }}
+      pendingRequests={{ current: new Set() }}
+      refresh={refresh}
+    />)
+    await waitFor(() => expect(customerPaymentApi.getSummary).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText(/previous payment session has expired/)).toBeVisible()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(refresh).not.toHaveBeenCalled()
+    await act(async () => vi.advanceTimersByTimeAsync(3000))
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce())
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('still asks for a review when the order changes without a session check', async () => {
+  const refresh = vi.fn()
+  useOrderChangedSinceOpen.mockReturnValue(true)
+  customerPaymentApi.getSummary.mockResolvedValue(summary(0))
+  render(<PaymentCheckout
+    order={{ id: 'order-1', orderCode: 'WG-1' }}
+    pendingRequests={{ current: new Set() }}
+    refresh={refresh}
+  />)
+  expect(await screen.findByRole('alert')).toBeVisible()
+  expect(screen.getByRole('button', { name: /^Pay / })).toBeDisabled()
+  expect(refresh).not.toHaveBeenCalled()
 })
