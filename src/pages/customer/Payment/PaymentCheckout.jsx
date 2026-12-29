@@ -69,6 +69,14 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
       pendingRequests.current.delete(order.id)
     }
   }, [released, heldPurpose, userId, order.id, pendingRequests])
+  // Checking the old session is itself an order change. Reload once instead of asking the customer to review it.
+  const reloadedAfterRelease = useRef(false)
+  useEffect(() => {
+    if (released && liveStale && !busy && !reloadedAfterRelease.current) {
+      reloadedAfterRelease.current = true
+      refresh?.()
+    }
+  }, [released, liveStale, busy, refresh])
   const quote = summary?.quote
   const displayedAmounts = summary ? checkoutAmounts(summary) : null
   const showPriceDetails = order.status !== ORDER_STATUSES.CANCELLED
@@ -323,7 +331,7 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
         )}
       </div>
       <footer className="flex flex-wrap justify-end gap-3 border-t bg-card p-6">
-        {liveStale && (
+        {liveStale && !sessionCheck.checking && (
           <div className="w-full space-y-3">
             <p
               role="alert"
