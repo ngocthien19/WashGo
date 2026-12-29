@@ -18,6 +18,7 @@ import { validatePaymentSession } from '~/utils/orders/paymentSession'
 import { paymentRedirectUrl } from './paymentModel'
 import { checkoutAmounts, validSummary } from './combinedPaymentModel'
 import PaymentSummary from './PaymentSummary'
+import useExpiredSessionCheck from './useExpiredSessionCheck'
 import OrderPriceBreakdown from '~/components/orders/OrderPriceBreakdown'
 import LegacyPaymentCheckout from './LegacyPaymentCheckout'
 
@@ -47,13 +48,27 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
   }
   const summary = changed || resource.data || lastSummary
   const session = summary?.quote.activeSession
-  const blockedUncertain = uncertain && !session?.canContinue
+  const sessionCheck = useExpiredSessionCheck({ orderId: order.id, session, reload: resource.retry })
+  // Purpose of a session the server was holding. Once the server no longer reports it, its result is known.
+  const [heldPurpose, setHeldPurpose] = useState(null)
+  if (session && !session.canContinue && heldPurpose !== session.purpose) {
+    setHeldPurpose(session.purpose)
+  }
+  const released = heldPurpose !== null && !!resource.data && !session
+  const locked = uncertain && !released
+  const blockedUncertain = locked && !session?.canContinue
   const lock = useRef(false), mounted = useRef(false)
   useEffect(() => {
     mounted.current = true; return () => {
       mounted.current = false
     }
   }, [])
+  useEffect(() => {
+    if (released) {
+      clearUncertainPayment(userId, order.id, heldPurpose)
+      pendingRequests.current.delete(order.id)
+    }
+  }, [released, heldPurpose, userId, order.id, pendingRequests])
   const quote = summary?.quote
   const displayedAmounts = summary ? checkoutAmounts(summary) : null
   const showPriceDetails = order.status !== ORDER_STATUSES.CANCELLED
@@ -65,7 +80,7 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
     if (unavailable || lock.current || liveStale || !summary || blockedUncertain || resource.loading || resource.error || session && !session.canContinue || (!session?.canContinue && (!quote.canCreate || !selected?.enabled))) {
       return
     }
-    lock.current = true; setBusy(true); setError(''); pendingRequests.current.add(order.id)
+    lock.current = true; setBusy(true); setError(''); setUncertain(false); setHeldPurpose(null); pendingRequests.current.add(order.id)
     const purpose = session?.canContinue ? session.purpose : PAYMENT_PURPOSES.COMBINED
     const paymentMethod = session?.canContinue ? session.paymentMethod : method
     const requested = session?.canContinue ? session.pointsToRedeem : quote.pointsToRedeem
@@ -186,7 +201,7 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
                       type="checkbox"
                       className="size-5 shrink-0 accent-primary"
                       checked={points > 0}
-                      disabled={busy || uncertain || resource.loading || !quote.maximumPoints}
+                      disabled={busy || locked || resource.loading || !quote.maximumPoints}
                       onChange={event => {
                         setChanged(null); setError(''); setPoints(event.target.checked ? quote.maximumPoints : 0)
                       }}
@@ -199,7 +214,7 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
                   </label>
                 )}
                 <fieldset
-                  disabled={busy || uncertain || resource.loading}
+                  disabled={busy || locked || resource.loading}
                   className="grid gap-3 sm:grid-cols-2"
                 >
                   <legend className="mb-3 font-medium">
@@ -253,6 +268,39 @@ function CombinedCheckout({ order, modal, onClose, refresh, pendingRequests, ini
                 ·
                 {' '}
                 {formatCurrency(session.amount)}
+              </p>
+            )}
+            {sessionCheck.checking && (
+              <p
+                role="status"
+                className="text-sm leading-6 text-muted-foreground"
+              >
+                {t('combined.checkingSession')}
+              </p>
+            )}
+            {sessionCheck.failed && (
+              <div className="space-y-3">
+                <p
+                  role="alert"
+                  className="text-sm leading-6 text-destructive"
+                >
+                  {t('combined.checkFailed')}
+                </p>
+                <Button
+                  variant="outline"
+                  className="h-12 rounded-xl px-6 text-base"
+                  onClick={sessionCheck.ask}
+                >
+                  {t('combined.checkAgain')}
+                </Button>
+              </div>
+            )}
+            {released && !summary.settled && summary.outstanding > 0 && (
+              <p
+                role="status"
+                className="rounded-xl bg-primary/5 p-3 text-sm"
+              >
+                {t('combined.sessionReleased')}
               </p>
             )}
             {unavailable && session && (
